@@ -205,7 +205,7 @@ func TestInvalidAdapterFixturesAreRefused(t *testing.T) {
 		"changes-submitted-address-url-http.json":                               {"changes-submitted", "/address/url pattern"},
 		"changes-submitted-address-without-action.json":                         {"changes-submitted", "/ dependentRequired/address"},
 		"changes-submitted-address-without-url.json":                            {"changes-submitted", "/address required url"},
-		"changes-submitted-applied-1025-items.json":                             {"changes-submitted", "/applied maxItems"},
+		"changes-submitted-applied-101-items.json":                              {"changes-submitted", "/applied maxItems"},
 		"changes-submitted-applied-currency-and-unit.json":                      {"changes-submitted", "/applied/0/now oneOf"},
 		"changes-submitted-applied-number-value.json":                           {"changes-submitted", "/applied/0/now type"},
 		"changes-submitted-applied-without-item.json":                           {"changes-submitted", "/applied/0 required item"},

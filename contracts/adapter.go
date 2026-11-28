@@ -634,7 +634,7 @@ const (
 // [ChangeCreated], [ChangeUpdated] or [ChangeKept] and Address are set together, or
 // both left out when the entry asks for no change at the target. Data is the result that
 // the kind defines, which this contract does not describe, and is left out when nil.
-// Applied lists what the adapter changed at the target, 1 to 1024 items in the order of
+// Applied lists what the adapter changed at the target, 1 to 100 items in the order of
 // the entry, and is left out when nil.
 type ChangesSubmitted struct {
 	Version         int             `json:"version,case:strict"`
