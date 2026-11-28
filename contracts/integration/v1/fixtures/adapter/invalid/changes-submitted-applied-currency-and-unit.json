@@ -29,7 +29,7 @@
       "now": {
         "value": "1.25",
         "currency": "EUR",
-        "unit": "clicks"
+        "unit": "hours"
       }
     }
   ]

@@ -355,7 +355,7 @@ pointer of an entry is counted from the entry, such as `/target/collection`.
   reply, unless the list contains it. An adapter sends only the members of the revision
   that the control plane implements.
 - The `target` and the `address` in a reply are shared with the entries. They ignore an
-  undefined member.
+  undefined member. An item of `applied`, its `item` and its amount ignore one too.
 
 The control plane writes a `change_request` entry for each target of a change request
 version that a run stores, as [Change requests](#change-requests) describes. It writes
@@ -451,7 +451,7 @@ The steps:
        exactly one of `currency` or `unit`. `value` is a decimal number as a string: an
        optional minus sign, 1 to 15 digits and, after a point, 1 to 6 digits. `currency`
        is a code of ISO 4217, such as `EUR`. `unit` is 1 to 32 characters on one line,
-       such as `clicks`. A line is 1 to 200 characters on one line, such as `paused`.
+       such as `hours`. A line is 1 to 200 characters on one line, such as `paused`.
      - `url`: where a person sees the thing at its system. The schema checks only its
        form.
 

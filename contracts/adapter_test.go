@@ -989,7 +989,7 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 				{Item: contracts.Target{Collection: "CAMPAIGNS", Address: &contracts.TargetAddress{System: "ads.example.org", Path: "spring-sale"}},
 					Before: &contracts.AppliedValue{Value: "1.50", Currency: "EUR"}, Now: &contracts.AppliedValue{Value: "1.25", Currency: "EUR"},
 					URL: "https://ads.example.org/campaigns/spring-sale"},
-				{Item: contracts.Target{Collection: "CAMPAIGNS"}, Before: &contracts.AppliedValue{Value: "120", Unit: "clicks"},
+				{Item: contracts.Target{Collection: "CAMPAIGNS"}, Before: &contracts.AppliedValue{Value: "120", Unit: "hours"},
 					Now: &contracts.AppliedValue{Line: "paused"}},
 			}}},
 		{"connect-pass", contracts.ConnectPass{Version: contracts.Version, AdapterID: "na_0123456789abcdef",

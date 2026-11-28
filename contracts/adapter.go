@@ -665,7 +665,7 @@ type AppliedItem struct {
 // value and exactly one of currency or unit, $defs.applied_value in the definitions
 // schema. Line is the line form, 1 to 200 characters. Value is the amount, a decimal
 // number as a string such as "0.85", with Currency, a code of ISO 4217 such as "EUR", or
-// Unit, such as "clicks". A value with Value, Currency or Unit set is written as an
+// Unit, such as "hours". A value with Value, Currency or Unit set is written as an
 // amount object, and any other value as the line.
 type AppliedValue struct {
 	Line     string

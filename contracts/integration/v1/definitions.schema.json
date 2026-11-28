@@ -54,7 +54,7 @@
       "additionalProperties": {"$ref": "#/$defs/change_value"}
     },
     "applied_value": {
-      "description": "The value of a thing that an adapter changed at a target (changes-submitted.schema.json): an amount or a line. An amount is an object of value, a decimal number as a string, such as 0.85, and exactly one of currency, a code of ISO 4217 such as EUR, or unit, such as clicks. value has an optional minus sign, 1 to 15 digits, and, after a point, 1 to 6 digits. unit is 1 to 32 characters on one line. A line is 1 to 200 characters on one line, such as paused, with the character rule of a prose line (description.schema.json, $defs.line).",
+      "description": "The value of a thing that an adapter changed at a target (changes-submitted.schema.json): an amount or a line. An amount is an object of value, a decimal number as a string, such as 0.85, and exactly one of currency, a code of ISO 4217 such as EUR, or unit, such as hours. value has an optional minus sign, 1 to 15 digits, and, after a point, 1 to 6 digits. unit is 1 to 32 characters on one line. A line is 1 to 200 characters on one line, such as paused, with the character rule of a prose line (description.schema.json, $defs.line).",
       "type": ["string", "object"],
       "if": {"type": "string"},
       "then": {"maxLength": 200, "$ref": "description.schema.json#/$defs/line"},
@@ -64,7 +64,7 @@
         "properties": {
           "value": {"description": "The amount, a decimal number as a string, such as 0.85.", "type": "string", "pattern": "^-?[0-9]{1,15}(\\.[0-9]{1,6})?$"},
           "currency": {"description": "The currency of the amount, a code of ISO 4217 such as EUR.", "type": "string", "pattern": "^[A-Z]{3}$"},
-          "unit": {"description": "The unit of the amount, such as clicks, 1 to 32 characters on one line.", "type": "string", "maxLength": 32, "$ref": "description.schema.json#/$defs/line"}
+          "unit": {"description": "The unit of the amount, such as hours, 1 to 32 characters on one line.", "type": "string", "maxLength": 32, "$ref": "description.schema.json#/$defs/line"}
         },
         "oneOf": [{"required": ["currency"]}, {"required": ["unit"]}]
       }
