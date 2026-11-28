@@ -134,7 +134,7 @@ func understoodSchemas() []understood {
 			closed:    func() (*jsonschema.Schema, error) { return contracts.CompileClosed("description.schema.json") },
 			read:      contracts.Document,
 			list:      intList("fixtures"),
-			freePlac:  regexp.MustCompile(`^/settings$|^/settings/|^/roles$|^/roles/[^/]+$|^/roles/model_provider/apis/\d+/auth$`),
+			freePlac:  regexp.MustCompile(`^/settings$|^/settings/|^/roles$|^/roles/[^/]+$|^/roles/model_provider/apis/\d+/auth$|^/roles/source/applied_titles$`),
 			valid:     "fixtures/example-tracker.json",
 			known:     "/name",
 			openPlace: "/settings",

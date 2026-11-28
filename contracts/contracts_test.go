@@ -140,6 +140,8 @@ func TestInvalidFixturesAreRefused(t *testing.T) {
 		"fixtures/invalid/description-source-change-kinds-upper-case.json":                    "/roles/source/change_kinds/0 pattern",
 		"fixtures/invalid/description-source-change-kinds-65-characters.json":                 "/roles/source/change_kinds/0 maxLength",
 		"fixtures/invalid/description-source-change-kinds-17-kinds.json":                      "/roles/source/change_kinds maxItems",
+		"fixtures/invalid/description-source-applied-titles-61-characters.json":               "/roles/source/applied_titles/reply maxLength",
+		"fixtures/invalid/description-source-applied-titles-without-change-kinds.json":        "/roles/source dependentRequired/applied_titles",
 		"fixtures/invalid/description-source-apply-host-wildcard.json":                        "/roles/source/apply/0/hosts/0 pattern; /roles/source/apply/0/hosts/0 pattern; /roles/source/apply/0/hosts/0 pattern",
 		"fixtures/invalid/description-source-apply-header-without-header.json":                "/roles/source/apply/0 required header",
 		"fixtures/invalid/description-source-apply-username-with-bearer.json":                 "/roles/source/apply/0 ",
