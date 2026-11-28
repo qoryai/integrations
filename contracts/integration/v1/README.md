@@ -442,7 +442,9 @@ The steps:
    - `data`: the result that the kind defines. It has the same limits as the `data` of
      an entry.
    - `applied`: what the adapter changed at the target, 1 to 100 items in the order of
-     the entry. It is optional: without it, the adapter reports no changed thing. The
+     the entry. It is optional: without it, the adapter reports no changed thing. A reply
+     with `applied` has `action` set to `created` or `updated`. A reply with `kept`, or
+     with no `action`, has no `applied`: the adapter changed nothing at the target. The
      reply is at most 1 MiB, as every request of the adapter is, or the control plane
      refuses it, 413, so `data` and `applied` together fit in it. Each item has these
      members:

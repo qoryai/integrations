@@ -422,9 +422,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   has `item`, the thing that changed, written as a `target`, and optionally `before` and
   `now`, its value before and after the change, and `url`. A value is a line of 1 to 200
   characters, or an amount: `value`, a decimal number as a string such as `"1.25"`, with
-  `currency`, such as `EUR`, or `unit`. `data` stays the result of the kind. The reply is
-  at most 1 MiB, as every request of the adapter is, so `data` and `applied` together fit
-  in it. In Go, `ChangesSubmitted.Applied`, `AppliedItem` and `AppliedValue` are added.
+  `currency`, such as `EUR`, or `unit`. A reply with `applied` has `action` set to
+  `created` or `updated`. `data` stays the result of the kind. The reply is at most 1
+  MiB, as every request of the adapter is, so `data` and `applied` together fit in it.
+  In Go, `ChangesSubmitted.Applied`, `AppliedItem` and `AppliedValue` are added.
 - The `source` role may contain `applied_titles`: for each kind of `change_kinds`, the
   title of the first column of the table in which the control plane shows `applied`, one
   line of 1 to 60 characters, such as `{"reply": "Case"}`. For a kind without a title, the

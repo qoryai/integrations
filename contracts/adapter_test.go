@@ -209,6 +209,8 @@ func TestInvalidAdapterFixturesAreRefused(t *testing.T) {
 		"changes-submitted-applied-currency-and-unit.json":                      {"changes-submitted", "/applied/0/now oneOf"},
 		"changes-submitted-applied-number-value.json":                           {"changes-submitted", "/applied/0/now type"},
 		"changes-submitted-applied-without-item.json":                           {"changes-submitted", "/applied/0 required item"},
+		"changes-submitted-applied-without-action.json":                         {"changes-submitted", "/ dependentRequired/applied"},
+		"changes-submitted-applied-kept.json":                                   {"changes-submitted", "/action enum"},
 		"changes-submitted-data-array.json":                                     {"changes-submitted", "/data type"},
 		"changes-submitted-data-nul-character.json":                             {"changes-submitted", "/data/note pattern"},
 		"changes-submitted-target-without-collection.json":                      {"changes-submitted", "/target required collection"},
@@ -985,7 +987,8 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 			Target: place, Action: contracts.ChangeKept,
 			Address: &contracts.ChangeAddress{URL: "https://support.example.org/cases/CASE-1042"}}},
 		{"changes-submitted", contracts.ChangesSubmitted{Version: contracts.Version, Time: now, ChangeRequestID: request,
-			Target: place, Applied: []contracts.AppliedItem{
+			Target: contracts.Target{Collection: "CAMPAIGNS"}, Action: contracts.ChangeUpdated,
+			Address: &contracts.ChangeAddress{URL: "https://ads.example.org/campaigns/spring-sale"}, Applied: []contracts.AppliedItem{
 				{Item: contracts.Target{Collection: "CAMPAIGNS", Address: &contracts.TargetAddress{System: "ads.example.org", Path: "spring-sale"}},
 					Before: &contracts.AppliedValue{Value: "1.50", Currency: "EUR"}, Now: &contracts.AppliedValue{Value: "1.25", Currency: "EUR"},
 					URL: "https://ads.example.org/campaigns/spring-sale"},
