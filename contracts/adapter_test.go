@@ -211,6 +211,8 @@ func TestInvalidAdapterFixturesAreRefused(t *testing.T) {
 		"changes-submitted-applied-without-item.json":                           {"changes-submitted", "/applied/0 required item"},
 		"changes-submitted-applied-without-action.json":                         {"changes-submitted", "/ dependentRequired/applied"},
 		"changes-submitted-applied-kept.json":                                   {"changes-submitted", "/action enum"},
+		"changes-submitted-applied-value-minus-zero.json":                       {"changes-submitted", "/applied/0/now/value "},
+		"changes-submitted-applied-value-leading-zero.json":                     {"changes-submitted", "/applied/0/now/value pattern"},
 		"changes-submitted-data-array.json":                                     {"changes-submitted", "/data type"},
 		"changes-submitted-data-nul-character.json":                             {"changes-submitted", "/data/note pattern"},
 		"changes-submitted-target-without-collection.json":                      {"changes-submitted", "/target required collection"},

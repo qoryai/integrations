@@ -453,8 +453,10 @@ The steps:
      - `before` and `now`: the value of the thing before the change and after it, each
        optional. A value is an amount or a line. An amount is an object of `value` and
        exactly one of `currency` or `unit`. `value` is a decimal number as a string: an
-       optional minus sign, 1 to 15 digits and, after a point, 1 to 6 digits. `currency`
-       is a code of ISO 4217, such as `EUR`. `unit` is 1 to 32 characters on one line,
+       optional minus sign, 1 to 15 digits with no leading zero, such as `0.5` or `12`
+       and not `007` or `00.5`, and, after a point, 1 to 6 digits. A zero has no minus
+       sign, so `-0` and `-0.0` are refused. `currency` is a code of ISO 4217, such as
+       `EUR`. `unit` is 1 to 32 characters on one line,
        such as `hours`. A line is 1 to 200 characters on one line, such as `paused`.
      - `url`: where a person sees the thing at its system. The schema checks only its
        form.
