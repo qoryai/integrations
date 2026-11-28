@@ -363,7 +363,7 @@ var closedSites = map[string][]string{
 	},
 	"integration/adapter.schema.json":                   {"", "/properties/sync"},
 	"integration/changes.schema.json":                   {"", "/$defs/change_request", "/$defs/change_request/properties/previous", "/$defs/collection", "/$defs/comment", "/$defs/grant", "/$defs/sync", "/$defs/watch", "/$defs/work_item"},
-	"integration/changes-submitted.schema.json":         {""},
+	"integration/changes-submitted.schema.json":         {"", "/properties/applied/items"},
 	"integration/changes-failed.schema.json":            {""},
 	"integration/source-items.schema.json":              {"", "/$defs/item"},
 	"integration/adapter-secrets.schema.json":           {"", "/properties/sealed"},
@@ -387,7 +387,7 @@ var closedSites = map[string][]string{
 	"integration/source-collections.schema.json":        {"", "/properties/collections/items"},
 	"integration/source-item-comments.schema.json":      {"", "/$defs/comment", "/properties/complete"},
 	"integration/sources-disconnect.schema.json":        {""},
-	"integration/definitions.schema.json":               {"/$defs/change_address", "/$defs/destination", "/$defs/listing", "/$defs/person", "/$defs/target", "/$defs/target/properties/address"},
+	"integration/definitions.schema.json":               {"/$defs/applied_value/else", "/$defs/change_address", "/$defs/destination", "/$defs/listing", "/$defs/person", "/$defs/target", "/$defs/target/properties/address"},
 	"run/documents.schema.json": {
 		"", "/$defs/deliver_entry", "/$defs/harness", "/$defs/harness_base", "/$defs/harness_module", "/$defs/harness_section",
 		"/$defs/harness_section/properties/bind", "/$defs/harness_selection", "/$defs/harness_source",
