@@ -417,6 +417,13 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- A change request reply (`changes-submitted.schema.json`) may contain `applied`: what
+  the adapter changed at the target, 1 to 1024 items in the order of the entry. Each item
+  has `item`, the thing that changed, written as a `target`, and optionally `before` and
+  `now`, its value before and after the change, and `url`. A value is a line of 1 to 200
+  characters, or an amount: `value`, a decimal number as a string such as `"1.25"`, with
+  `currency`, such as `EUR`, or `unit`. `data` stays the result of the kind. In Go,
+  `ChangesSubmitted.Applied`, `AppliedItem` and `AppliedValue` are added.
 - A `resolve` result may contain `path`, the path of the resource at the address on its
   system, as the adapter writes it, such as `owner/name` for a repository on a forge, current
   at the moment of the call. The control plane stores it and fills the path templates of
