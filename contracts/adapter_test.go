@@ -1083,6 +1083,45 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 	}
 }
 
+// TestAnAppliedValueKeepsItsForm pins that an applied value built in Go is written as a
+// line or as an amount and read back as built, and that a value with a line and an amount,
+// and the zero value, are not written.
+func TestAnAppliedValueKeepsItsForm(t *testing.T) {
+	for _, c := range []struct {
+		value contracts.AppliedValue
+		want  string
+	}{
+		{contracts.AppliedValue{Line: "paused"}, `"paused"`},
+		{contracts.AppliedValue{Value: "1.25", Currency: "EUR"}, `{"value":"1.25","currency":"EUR"}`},
+		{contracts.AppliedValue{Value: "120", Unit: "hours"}, `{"value":"120","unit":"hours"}`},
+		{contracts.AppliedValue{Line: "paused", Value: "1.25", Currency: "EUR"}, ""},
+		{contracts.AppliedValue{}, ""},
+	} {
+		out, err := json.Marshal(c.value)
+		if c.want == "" {
+			if err == nil {
+				t.Errorf("%+v is written as %s, want an error", c.value, out)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%+v: %v", c.value, err)
+			continue
+		}
+		if string(out) != c.want {
+			t.Errorf("%+v is written as %s, want %s", c.value, out, c.want)
+		}
+		var back contracts.AppliedValue
+		if err := json.Unmarshal(out, &back); err != nil {
+			t.Errorf("%s: %v", out, err)
+			continue
+		}
+		if back != c.value {
+			t.Errorf("%s is read back as %+v, want %+v", out, back, c.value)
+		}
+	}
+}
+
 // TestAppliedRoundTrips decodes the bid-changes reply into ChangesSubmitted, and pins that
 // an amount reads into Value and Currency and a line into Line, and that the reply
 // marshals back to the fixture's bytes, compacted.

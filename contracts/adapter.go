@@ -666,7 +666,8 @@ type AppliedItem struct {
 // schema. Line is the line form, 1 to 200 characters. Value is the amount, a decimal
 // number as a string such as "0.85", with Currency, a code of ISO 4217 such as "EUR", or
 // Unit, such as "hours". A value with Value, Currency or Unit set is written as an
-// amount object, and any other value as the line.
+// amount object, and a value with Line alone as the line. A value with Line and an
+// amount member set, and the zero value, are not written: MarshalJSON returns an error.
 type AppliedValue struct {
 	Line     string
 	Value    string
@@ -688,12 +689,19 @@ type appliedAmount struct {
 }
 
 // MarshalJSON writes v as an amount object when Value, Currency or Unit is set, and as
-// the line otherwise.
+// the line when Line alone is set. It returns an error when Line and an amount member are
+// both set, and when nothing is set, so no part of a value is dropped.
 func (v AppliedValue) MarshalJSON() ([]byte, error) {
-	if v.Value == "" && v.Currency == "" && v.Unit == "" {
+	amount := v.Value != "" || v.Currency != "" || v.Unit != ""
+	switch {
+	case amount && v.Line != "":
+		return nil, errors.New("set Line or the amount of an applied value, not both")
+	case amount:
+		return json.Marshal(appliedAmount{Value: v.Value, Currency: v.Currency, Unit: v.Unit})
+	case v.Line != "":
 		return json.Marshal(v.Line)
 	}
-	return json.Marshal(appliedAmount{Value: v.Value, Currency: v.Currency, Unit: v.Unit})
+	return nil, errors.New("set Line, or Value with Currency or Unit: the applied value is empty")
 }
 
 // UnmarshalJSON reads a line, or an amount object of value and currency or unit.
