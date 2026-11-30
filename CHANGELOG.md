@@ -417,6 +417,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- A finding of the run contract may have the `severity` `needs-approval`: a finding that a
+  person must approve before the work goes on. `$defs/severity` of `findings.schema.json`
+  has it beside `blocking` and `non-blocking`, and a `raise` of `findings-post.schema.json`
+  accepts it.
 - `$defs/harness_workflow` of `documents.schema.json` has `judges`, an optional boolean,
   as a workflow has it in `qory-stack.yaml`: whether a run of the workflow must push a
   verdict. Left out, it is `true`. In Go, `HarnessWorkflow` has `Judges`, a pointer. Go

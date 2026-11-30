@@ -417,7 +417,7 @@ func TestTheFindingsFixturesHaveEveryKindAndState(t *testing.T) {
 		"post":     enumOf("findings-post", "event", "kind"),
 	} {
 		if set == "severity" {
-			c = []string{"blocking", "non-blocking"}
+			c = []string{"blocking", "needs-approval", "non-blocking"}
 		}
 		got := make([]string, 0, len(seen[set]))
 		for k := range seen[set] {

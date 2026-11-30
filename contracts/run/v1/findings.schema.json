@@ -113,11 +113,12 @@
       }
     },
     "severity": {
-      "description": "blocking, a finding that keeps its stage from passing while it is open, or non-blocking, a finding that stays visible in later rounds and never keeps a stage from passing.",
+      "description": "blocking, a finding that keeps its stage from passing while it is open; non-blocking, a finding that stays visible in later rounds and never keeps a stage from passing; or needs-approval, a finding that a person must approve before the work goes on.",
       "type": "string",
       "enum": [
         "blocking",
-        "non-blocking"
+        "non-blocking",
+        "needs-approval"
       ]
     },
     "place": {
