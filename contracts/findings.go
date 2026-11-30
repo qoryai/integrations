@@ -52,7 +52,7 @@ type Finding struct {
 	ID     string `json:"id,case:strict"`
 	Target Target `json:"target,case:strict"`
 	// Stage is the stage that owns the finding: its re-check closes the finding, and an
-	// open blocking finding of the stage keeps the stage from passing.
+	// open blocking finding of the stage refuses the verdict "passed" of the stage.
 	Stage    string        `json:"stage,case:strict"`
 	Source   FindingSource `json:"source,case:strict"`
 	Severity string        `json:"severity,case:strict"`

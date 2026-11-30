@@ -227,6 +227,7 @@ func TestAnInvalidFindingsFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 		"findings-post-repeat-with-ref.json":     func(t *testing.T, m map[string]any) { delete(object(t, m, "events", 1), "ref") },
 		"findings-post-repeat-with-target.json":  func(t *testing.T, m map[string]any) { delete(object(t, m, "events", 1), "target") },
 		"findings-post-repeat-without-id.json":   func(t *testing.T, m map[string]any) { object(t, m, "events", 1)["id"] = "f2" },
+		"findings-post-severity-high.json":       func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["severity"] = "blocking" },
 		"findings-post-reply-without-reason.json": func(t *testing.T, m map[string]any) {
 			object(t, m, "events", 2)["reason"] = "Changed the order of the two steps."
 		},
@@ -417,7 +418,7 @@ func TestTheFindingsFixturesHaveEveryKindAndState(t *testing.T) {
 		"post":     enumOf("findings-post", "event", "kind"),
 	} {
 		if set == "severity" {
-			c = []string{"blocking", "non-blocking"}
+			c = []string{"blocking", "needs-approval", "non-blocking"}
 		}
 		got := make([]string, 0, len(seen[set]))
 		for k := range seen[set] {
