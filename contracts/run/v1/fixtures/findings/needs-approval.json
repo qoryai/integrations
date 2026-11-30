@@ -12,8 +12,8 @@
       },
       "stage": "build",
       "source": {
-        "kind": "reviewer",
-        "name": "code-reviewer"
+        "kind": "check",
+        "name": "agent-files"
       },
       "severity": "needs-approval",
       "place": {
@@ -23,7 +23,7 @@
       },
       "point": "The change adds a rule to AGENTS.md",
       "problem": "The change adds a line to AGENTS.md, a file of instructions that each later session reads.",
-      "fix": "Ask a person to approve the line, or take it out of the change.",
+      "fix": "Read the line before you approve the stage, or take it out of the change.",
       "proof": "The diff of AGENTS.md adds line 12: Run make test before each commit.",
       "state": "open",
       "disputed": false,
@@ -34,7 +34,7 @@
           "stage": "build",
           "actor": {
             "kind": "qory",
-            "name": "code-reviewer"
+            "name": "agent-files"
           }
         }
       ]
