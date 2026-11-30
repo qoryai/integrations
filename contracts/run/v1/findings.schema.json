@@ -113,7 +113,7 @@
       }
     },
     "severity": {
-      "description": "blocking, a finding that keeps its stage from passing while it is open; non-blocking, a finding that stays visible in later rounds and never keeps a stage from passing; or needs-approval, a finding that a person must approve before the work goes on.",
+      "description": "blocking, a finding that keeps its stage from passing while it is open; non-blocking, a finding that stays visible in later rounds and never keeps a stage from passing; or needs-approval, a finding that never refuses the verdict passed: a person accepts it when they approve its stage, and the stage waits for that approval while the finding is open.",
       "type": "string",
       "enum": [
         "blocking",
@@ -361,7 +361,7 @@
           "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/target"
         },
         "stage": {
-          "description": "The stage that owns the finding: the stage whose checks raised it and whose re-check closes it. Only an open blocking finding of a stage keeps that stage from passing.",
+          "description": "The stage that owns the finding: the stage whose checks raised it and whose re-check closes it. Only an open blocking finding of a stage refuses the verdict passed of that stage.",
           "$ref": "#/$defs/stage"
         },
         "source": {
