@@ -249,6 +249,7 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"documents-harness-workflow-tier-unknown.json":                       {"documents", "/harness/harness/workflows/hello/tier enum"},
 		"documents-harness-workflow-review-group-slash.json":                 {"documents", "/harness/harness/workflows/verify-a-ticket/review_group pattern"},
 		"documents-harness-workflow-runs-locked-checks-string.json":          {"documents", "/harness/harness/workflows/verify-a-ticket/runs_locked_checks type"},
+		"documents-harness-workflow-judges-string.json":                      {"documents", "/harness/harness/workflows/verify-a-ticket/judges type"},
 		"documents-harness-workflow-plan-without-write.json":                 {"documents", "/harness/harness/workflows/hello/access const"},
 		"documents-harness-workflow-plan-without-access.json":                {"documents", "/harness/harness/workflows/hello required access"},
 		"documents-harness-workflow-name-56-characters.json":                 {"documents", "/ pattern"},
@@ -1913,6 +1914,50 @@ func TestAWorkflowWithNoReviewGroupAndNoLockedChecksIsWrittenEmpty(t *testing.T)
 		}
 		if string(b) != c.want {
 			t.Errorf("%+v is written as %s, want %s", c.v, b, c.want)
+		}
+	}
+}
+
+// TestAWorkflowJudgesIsABoolean pins judges of a workflow in harness: true and false
+// are accepted, and every other value is refused.
+func TestAWorkflowJudgesIsABoolean(t *testing.T) {
+	workflow := compileRun(t, runSchema("documents/harness_workflow"))
+	for name, doc := range map[string]map[string]any{
+		"judges true":             {"judges": true},
+		"judges false":            {"judges": false},
+		"judges false and access": {"access": "write-no-push", "tier": "thinking", "judges": false},
+	} {
+		if err := workflow.Validate(doc); err != nil {
+			t.Errorf("%s is refused: %v", name, err)
+		}
+	}
+	for name, doc := range map[string]map[string]any{
+		"judges a string": {"judges": "false"},
+		"judges a number": {"judges": json.Number("0")},
+		"judges null":     {"judges": nil},
+		"judges a list":   {"judges": []any{false}},
+	} {
+		if workflow.Validate(doc) == nil {
+			t.Errorf("%s is accepted", name)
+		}
+	}
+}
+
+// TestAWorkflowIsWrittenBackWithJudgesAsRead pins that Go writes judges of a workflow
+// back as the document has it: no judges for a workflow without it, false for false and
+// true for true.
+func TestAWorkflowIsWrittenBackWithJudgesAsRead(t *testing.T) {
+	for _, in := range []string{`{}`, `{"judges":false}`, `{"judges":true}`} {
+		var w contracts.HarnessWorkflow
+		if err := json.Unmarshal([]byte(in), &w); err != nil {
+			t.Fatalf("%s: %v", in, err)
+		}
+		out, err := json.Marshal(w)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(out) != in {
+			t.Errorf("%s is written back as %s", in, out)
 		}
 	}
 }
