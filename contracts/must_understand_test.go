@@ -391,7 +391,8 @@ var closedSites = map[string][]string{
 	"run/documents.schema.json": {
 		"", "/$defs/deliver_entry", "/$defs/harness", "/$defs/harness_base", "/$defs/harness_module", "/$defs/harness_section",
 		"/$defs/harness_section/properties/bind", "/$defs/harness_selection", "/$defs/harness_source",
-		"/$defs/harness_workflow", "/$defs/model_choice", "/$defs/prebuild_inputs", "/$defs/run_settings",
+		"/$defs/harness_workflow", "/$defs/harness_workflow/properties/before_session",
+		"/$defs/harness_workflow/properties/before_session/properties/pinned_by", "/$defs/model_choice", "/$defs/prebuild_inputs", "/$defs/run_settings",
 		"/$defs/run_settings/properties/provider_models/items", "/$defs/run_settings/properties/tiers",
 		"/$defs/subject", "/$defs/tier/else",
 	},

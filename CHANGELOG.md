@@ -417,6 +417,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- `$defs/harness_workflow` of `documents.schema.json` has `before_session`, an optional
+  object, as a workflow has it in `qory-stack.yaml`: the step manifest of the workflow's
+  steps before its session. It requires `artifact`, `member`, `pinned_by` (with
+  `artifact` and `member`) and `pushed_by`. In Go, `HarnessWorkflow` has
+  `BeforeSession`, a pointer to `HarnessBeforeSession`, and a workflow without
+  `before_session` is written back without it.
 - A finding of the run contract may have the `severity` `needs-approval`. Such a finding
   never refuses the verdict `passed`: a person accepts it when they approve its stage, and
   the stage waits for that approval while the finding is open. `$defs/severity` of
