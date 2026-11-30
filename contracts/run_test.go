@@ -254,6 +254,8 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"documents-harness-before-session-member-hyphen.json":                {"documents", "/harness/harness/workflows/verify-a-ticket/before_session/member pattern"},
 		"documents-harness-before-session-pushed-by-upper-case.json":         {"documents", "/harness/harness/workflows/verify-a-ticket/before_session/pushed_by pattern"},
 		"documents-harness-before-session-artifact-digit.json":               {"documents", "/harness/harness/workflows/verify-a-ticket/before_session/artifact pattern"},
+		"documents-harness-before-session-pin-member-path.json":              {"documents", "/harness/harness/workflows/verify-a-ticket/before_session/pinned_by/member pattern"},
+		"documents-harness-before-session-pin-no-member.json":                {"documents", "/harness/harness/workflows/verify-a-ticket/before_session/pinned_by required member"},
 		"documents-harness-workflow-plan-without-write.json":                 {"documents", "/harness/harness/workflows/hello/access const"},
 		"documents-harness-workflow-plan-without-access.json":                {"documents", "/harness/harness/workflows/hello required access"},
 		"documents-harness-workflow-name-56-characters.json":                 {"documents", "/ pattern"},
