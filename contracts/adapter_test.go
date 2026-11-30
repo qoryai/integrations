@@ -205,6 +205,16 @@ func TestInvalidAdapterFixturesAreRefused(t *testing.T) {
 		"changes-submitted-address-url-http.json":                               {"changes-submitted", "/address/url pattern"},
 		"changes-submitted-address-without-action.json":                         {"changes-submitted", "/ dependentRequired/address"},
 		"changes-submitted-address-without-url.json":                            {"changes-submitted", "/address required url"},
+		"changes-submitted-applied-101-items.json":                              {"changes-submitted", "/applied maxItems"},
+		"changes-submitted-applied-currency-and-unit.json":                      {"changes-submitted", "/applied/0/now oneOf"},
+		"changes-submitted-applied-number-value.json":                           {"changes-submitted", "/applied/0/now type"},
+		"changes-submitted-applied-without-item.json":                           {"changes-submitted", "/applied/0 required item"},
+		"changes-submitted-applied-without-action.json":                         {"changes-submitted", "/ dependentRequired/applied"},
+		"changes-submitted-applied-kept.json":                                   {"changes-submitted", "/action enum"},
+		"changes-submitted-applied-value-minus-zero.json":                       {"changes-submitted", "/applied/0/now/value "},
+		"changes-submitted-applied-value-leading-zero.json":                     {"changes-submitted", "/applied/0/now/value pattern"},
+		"changes-submitted-applied-line-spaces.json":                            {"changes-submitted", "/applied/0/now pattern"},
+		"changes-submitted-applied-unit-spaces.json":                            {"changes-submitted", "/applied/0/now/unit pattern"},
 		"changes-submitted-data-array.json":                                     {"changes-submitted", "/data type"},
 		"changes-submitted-data-nul-character.json":                             {"changes-submitted", "/data/note pattern"},
 		"changes-submitted-target-without-collection.json":                      {"changes-submitted", "/target required collection"},
@@ -980,6 +990,15 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 		{"changes-submitted", contracts.ChangesSubmitted{Version: contracts.Version, Time: now, ChangeRequestID: request,
 			Target: place, Action: contracts.ChangeKept,
 			Address: &contracts.ChangeAddress{URL: "https://support.example.org/cases/CASE-1042"}}},
+		{"changes-submitted", contracts.ChangesSubmitted{Version: contracts.Version, Time: now, ChangeRequestID: request,
+			Target: contracts.Target{Collection: "CAMPAIGNS"}, Action: contracts.ChangeUpdated,
+			Address: &contracts.ChangeAddress{URL: "https://ads.example.org/campaigns/spring-sale"}, Applied: []contracts.AppliedItem{
+				{Item: contracts.Target{Collection: "CAMPAIGNS", Address: &contracts.TargetAddress{System: "ads.example.org", Path: "spring-sale"}},
+					Before: &contracts.AppliedValue{Value: "1.50", Currency: "EUR"}, Now: &contracts.AppliedValue{Value: "1.25", Currency: "EUR"},
+					URL: "https://ads.example.org/campaigns/spring-sale"},
+				{Item: contracts.Target{Collection: "CAMPAIGNS"}, Before: &contracts.AppliedValue{Value: "120", Unit: "hours"},
+					Now: &contracts.AppliedValue{Line: "paused"}},
+			}}},
 		{"connect-pass", contracts.ConnectPass{Version: contracts.Version, AdapterID: "na_0123456789abcdef",
 			ConnectionID: "ac_0123456789abcdef", Nonce: "AAECAwQFBgcICQoLDA0ODw", ExpiresAt: now}},
 		{"connect-return", contracts.ConnectReturn{Version: contracts.Version, ConnectionID: "ac_0123456789abcdef",
@@ -1065,6 +1084,76 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 	}
 	if _, err := json.Marshal(contracts.Change{Kind: "settings"}); err == nil {
 		t.Error("a change of a kind the feed does not define marshals")
+	}
+}
+
+// TestAnAppliedValueKeepsItsForm pins that an applied value built in Go is written as a
+// line or as an amount and read back as built, and that the forms the schema refuses are
+// not written: a line and an amount, the zero value, an amount with both or neither of a
+// currency and a unit, and a currency or a unit with no value.
+func TestAnAppliedValueKeepsItsForm(t *testing.T) {
+	for _, c := range []struct {
+		value contracts.AppliedValue
+		want  string
+	}{
+		{contracts.AppliedValue{Line: "paused"}, `"paused"`},
+		{contracts.AppliedValue{Value: "1.25", Currency: "EUR"}, `{"value":"1.25","currency":"EUR"}`},
+		{contracts.AppliedValue{Value: "120", Unit: "hours"}, `{"value":"120","unit":"hours"}`},
+		{contracts.AppliedValue{Line: "paused", Value: "1.25", Currency: "EUR"}, ""},
+		{contracts.AppliedValue{}, ""},
+		{contracts.AppliedValue{Value: "120", Currency: "EUR", Unit: "hours"}, ""},
+		{contracts.AppliedValue{Value: "120"}, ""},
+		{contracts.AppliedValue{Currency: "EUR"}, ""},
+		{contracts.AppliedValue{Unit: "hours"}, ""},
+	} {
+		out, err := json.Marshal(c.value)
+		if c.want == "" {
+			if err == nil {
+				t.Errorf("%+v is written as %s, want an error", c.value, out)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%+v: %v", c.value, err)
+			continue
+		}
+		if string(out) != c.want {
+			t.Errorf("%+v is written as %s, want %s", c.value, out, c.want)
+		}
+		var back contracts.AppliedValue
+		if err := json.Unmarshal(out, &back); err != nil {
+			t.Errorf("%s: %v", out, err)
+			continue
+		}
+		if back != c.value {
+			t.Errorf("%s is read back as %+v, want %+v", out, back, c.value)
+		}
+	}
+}
+
+// TestAppliedRoundTrips decodes the bid-changes reply into ChangesSubmitted, and pins that
+// an amount reads into Value and Currency and a line into Line, and that the reply
+// marshals back to the fixture's bytes, compacted.
+func TestAppliedRoundTrips(t *testing.T) {
+	b := read(t, "fixtures/adapter/changes-submitted/bid-changes.json")
+	var s contracts.ChangesSubmitted
+	if err := json.Unmarshal(b, &s); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Applied) != 2 || s.Applied[0].Now == nil || *s.Applied[0].Now != (contracts.AppliedValue{Value: "1.25", Currency: "EUR"}) ||
+		s.Applied[1].Before == nil || *s.Applied[1].Before != (contracts.AppliedValue{Line: "active"}) {
+		t.Fatalf("the reply decodes to %+v", s.Applied)
+	}
+	out, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want bytes.Buffer
+	if err := json.Compact(&want, b); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(out, want.Bytes()) {
+		t.Errorf("the reply marshals to\n%s\nwant\n%s", out, want.Bytes())
 	}
 }
 

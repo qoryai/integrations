@@ -634,6 +634,9 @@ const (
 // [ChangeCreated], [ChangeUpdated] or [ChangeKept] and Address are set together, or
 // both left out when the entry asks for no change at the target. Data is the result that
 // the kind defines, which this contract does not describe, and is left out when nil.
+// Applied lists what the adapter changed at the target, 1 to 100 items in the order the
+// kind defines, and is left out when nil. A reply with Applied has Action [ChangeCreated]
+// or [ChangeUpdated].
 type ChangesSubmitted struct {
 	Version         int             `json:"version,case:strict"`
 	Time            string          `json:"time,case:strict"`
@@ -642,9 +645,92 @@ type ChangesSubmitted struct {
 	Action          string          `json:"action,omitempty,case:strict"`
 	Address         *ChangeAddress  `json:"address,omitempty,case:strict"`
 	Data            json.RawMessage `json:"data,omitempty,case:strict"`
+	Applied         []AppliedItem   `json:"applied,omitempty,case:strict"`
 	// MustUnderstand lists the members of the body that the control plane must
 	// understand, as JSON Pointers counted from the body: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
+}
+
+// AppliedItem is one thing that an adapter changed at the target, an item of the applied
+// member of a [ChangesSubmitted] reply. Item is the thing, as a target is written. Before
+// and Now are its value before the change and after it, each nil when absent. URL is
+// where a person sees the thing at its system, and is left out when empty.
+type AppliedItem struct {
+	Item   Target        `json:"item,case:strict"`
+	Before *AppliedValue `json:"before,omitempty,case:strict"`
+	Now    *AppliedValue `json:"now,omitempty,case:strict"`
+	URL    string        `json:"url,omitempty,case:strict"`
+}
+
+// AppliedValue is the value of an [AppliedItem]: in JSON, a line, or an amount object of
+// value and exactly one of currency or unit, $defs.applied_value in the definitions
+// schema. Line is the line form, 1 to 200 characters. Value is the amount, a decimal
+// number as a string such as "0.85", with Currency, three upper-case letters of a code
+// of ISO 4217 such as "EUR", or Unit, such as "hours". A value with Value, Currency or
+// Unit set is written as an amount object, and a value with Line alone as the line. A
+// form that the schema refuses, such as Line with an amount member or the zero value, is
+// not written: MarshalJSON returns an error.
+type AppliedValue struct {
+	Line     string
+	Value    string
+	Currency string
+	Unit     string
+}
+
+// definesPointer reports whether a pointer below an AppliedValue leads to value, currency
+// or unit, the members of the amount form.
+func (AppliedValue) definesPointer(segments []string) bool {
+	return len(segments) == 1 && (segments[0] == "value" || segments[0] == "currency" || segments[0] == "unit")
+}
+
+// appliedAmount is the amount form of an [AppliedValue].
+type appliedAmount struct {
+	Value    string `json:"value,case:strict"`
+	Currency string `json:"currency,omitempty,case:strict"`
+	Unit     string `json:"unit,omitempty,case:strict"`
+}
+
+// MarshalJSON writes v as an amount object when Value, Currency or Unit is set, and as
+// the line when Line alone is set. It returns an error when Line and an amount member are
+// both set, when nothing is set, when an amount has no Value, and when an amount has both
+// or neither of Currency and Unit, the forms that the schema refuses.
+func (v AppliedValue) MarshalJSON() ([]byte, error) {
+	amount := v.Value != "" || v.Currency != "" || v.Unit != ""
+	switch {
+	case amount && v.Line != "":
+		return nil, errors.New("set Line or the amount of an applied value, not both")
+	case amount && v.Value == "":
+		return nil, errors.New("set Value of an applied amount: it has Currency or Unit and no Value")
+	case amount && (v.Currency == "") == (v.Unit == ""):
+		return nil, errors.New("set exactly one of Currency or Unit of an applied amount")
+	case amount:
+		return json.Marshal(appliedAmount{Value: v.Value, Currency: v.Currency, Unit: v.Unit})
+	case v.Line != "":
+		return json.Marshal(v.Line)
+	}
+	return nil, errors.New("set Line, or Value with Currency or Unit: the applied value is empty")
+}
+
+// UnmarshalJSON reads a line, or an amount object of value and currency or unit.
+func (v *AppliedValue) UnmarshalJSON(b []byte) error {
+	b = bytes.TrimLeft(b, " \t\r\n")
+	if string(b) == "null" {
+		return nil
+	}
+	if len(b) > 0 && b[0] == '"' {
+		var line string
+		if err := json.Unmarshal(b, &line); err != nil {
+			return err
+		}
+		*v = AppliedValue{Line: line}
+		return nil
+	}
+	var a appliedAmount
+	if err := json.Unmarshal(b, &a); err != nil {
+		return err
+	}
+	*v = AppliedValue{Value: a.Value, Currency: a.Currency, Unit: a.Unit}
+	return nil
 }
 
 // ConnectPass is the payload of a connect pass, connect-pass.schema.json.
