@@ -417,6 +417,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- `$defs/harness_workflow` of `documents.schema.json` has `judges`, an optional boolean,
+  as a workflow has it in `qory-stack.yaml`: whether a run of the workflow must push a
+  verdict. Left out, it is `true`. In Go, `HarnessWorkflow` has `Judges`, a pointer. Go
+  writes `false` and `true`, and writes a workflow without `judges` back without it.
 - A change request reply (`changes-submitted.schema.json`) may contain `applied`: what
   the adapter changed at the target, 1 to 100 items in the order the kind defines. Each
   item has `item`, the thing that changed, written as a `target`, and optionally `before`

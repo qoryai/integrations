@@ -420,6 +420,11 @@ type HarnessWorkflow struct {
 	// workflow, "light", "balanced" or "thinking", and empty for none. The control plane
 	// resolves the model and effort from the tier.
 	Tier string `json:"tier,omitempty,case:strict"`
+	// Judges is whether a run of the workflow must push a verdict. With false, a run of
+	// the workflow outside a loop that ends with no verdict goes on to the next entry of
+	// the stage, where a later entry runs. nil is the same as true. A pointer, so that
+	// false is written and a workflow without judges is written back without it.
+	Judges *bool `json:"judges,omitempty,case:strict"`
 	// ReviewGroup is the name of the group role whose members' reports a review session
 	// of the workflow needs, such as "reviewers", and empty for none.
 	ReviewGroup string `json:"review_group,omitempty,case:strict"`
