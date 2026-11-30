@@ -428,9 +428,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   MiB, as every request of the adapter is, so `data` and `applied` together fit in it.
   In Go, `ChangesSubmitted.Applied`, `AppliedItem` and `AppliedValue` are added.
 - The `source` role may contain `applied_titles`: for each kind of `change_kinds`, the
-  title of the first column of the table in which the control plane shows `applied`, one
-  line of 1 to 60 characters, such as `{"reply": "Case"}`. For a kind without a title, the
-  control plane shows `Item`. A source with `applied_titles` also has `change_kinds`.
+  title of the first column of the table in which the control plane shows `applied`, 1 to
+  16 titles, each one line of 1 to 60 characters, such as `{"reply": "Case"}`. For a kind
+  without a title, the control plane shows `Item`. A source with `applied_titles` also has
+  `change_kinds`.
 - A `resolve` result may contain `path`, the path of the resource at the address on its
   system, as the adapter writes it, such as `owner/name` for a repository on a forge, current
   at the moment of the call. The control plane stores it and fills the path templates of

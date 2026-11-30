@@ -64,7 +64,7 @@
         "properties": {
           "value": {"description": "The amount, a decimal number as a string, such as 0.85.", "type": "string", "pattern": "^-?(?:0|[1-9][0-9]{0,14})(?:\\.[0-9]{1,6})?$", "not": {"pattern": "^-0(?:\\.0{1,6})?$"}},
           "currency": {"description": "The currency of the amount: three upper-case letters, a code of ISO 4217 such as EUR. The schema checks only the form.", "type": "string", "pattern": "^[A-Z]{3}$"},
-          "unit": {"description": "The unit of the amount, such as hours, 1 to 32 characters on one line, at least one of them not a space.", "type": "string", "maxLength": 32, "pattern": "[^ \u00a0\u1680\u2000-\u200a\u202f\u205f\u200c\u200d\u3000]", "$ref": "description.schema.json#/$defs/line"}
+          "unit": {"description": "The unit of the amount, such as hours, 1 to 32 characters on one line, at least one of them not a space, U+200C or U+200D.", "type": "string", "maxLength": 32, "pattern": "[^ \u00a0\u1680\u2000-\u200a\u202f\u205f\u200c\u200d\u3000]", "$ref": "description.schema.json#/$defs/line"}
         },
         "oneOf": [{"required": ["currency"]}, {"required": ["unit"]}]
       }

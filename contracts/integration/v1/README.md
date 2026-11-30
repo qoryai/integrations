@@ -387,9 +387,10 @@ role, 1 to 16 kinds, each once. A source with `change_kinds` also has `targets: 
 
 The control plane shows the `applied` of a reply as a table: the changed thing, its value
 before and its value now. The `source` role may contain `applied_titles`, the title of the
-first column for each kind, one line of 1 to 60 characters with at least one character that
-is not a space. For a kind without a title, the control plane shows `Item`. With these members in the `source` role, the first column has
-the title `Case` for a `reply`, and `Item` for a `price-change`:
+first column for each kind, 1 to 16 titles. A title is one line of 1 to 60 characters with
+at least one character that is not a space, U+200C or U+200D. For a kind without a title,
+the control plane shows `Item`. With these members in the `source` role, the first column
+has the title `Case` for a `reply`, and `Item` for a `price-change`:
 
 ```json
 "change_kinds": ["price-change", "reply"],
@@ -446,8 +447,9 @@ The steps:
      with `applied` has `action` set to `created` or `updated`. A reply with `kept`, or
      with no `action`, has no `applied`: the adapter changed nothing at the target. The
      reply is at most 1 MiB, as every request of the adapter is, or the control plane
-     refuses it, 413, so `data` and `applied` together fit in it. Each item has these
-     members:
+     refuses it, 413, so `data` and `applied` together fit in it. After a signed 413, the
+     adapter does not send the same reply again: it sends the reply again with a shorter
+     `applied` or `data`. Each item has these members:
      - `item`: the thing that changed, written as a `target` is: a `collection`, and an
        `address` when the thing has one. Required.
      - `before` and `now`: the value of the thing before the change and after it, each
@@ -459,11 +461,11 @@ The steps:
        code of ISO 4217 such as `EUR`; the schema checks only the form. `unit` is 1 to 32
        characters on one line, such as `hours`. A line is 1 to 200 characters on one
        line, such as `paused`. A unit and a line each have at least one character that
-       is not a space.
+       is not a space, U+200C or U+200D.
      - `url`: where a person sees the thing at its system. The schema checks only its
        form.
 
-     Every value in `applied` is a string, so the price 1.25 is written `"1.25"`. A reply
+     Each number in `applied` is written as a string, so the price 1.25 is `"1.25"`. A reply
      that lowered the price of one product and marked another sold out has this
      `applied`:
 
