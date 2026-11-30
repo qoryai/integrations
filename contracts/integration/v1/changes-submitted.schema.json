@@ -14,7 +14,7 @@
     "address": {"description": "Where the change is at the target after the adapter's call. Absent when the adapter made no change, as for a kind whose entry asks only for the addresses of what it lists. Present exactly with action.", "$ref": "definitions.schema.json#/$defs/change_address"},
     "data": {"description": "What the adapter reports beside the address: the result that the kind defines, such as the addresses of what the adapter made at the target. Optional.", "$ref": "definitions.schema.json#/$defs/change_data"},
     "applied": {
-      "description": "What the adapter changed at the target: 1 to 100 things, in the order of the entry. Optional: absent, the adapter reports no changed thing. Present only with action created or updated. Each value is a string.",
+      "description": "What the adapter changed at the target: 1 to 100 things, in the order the kind defines. Optional: absent, the adapter reports no changed thing. Present only with action created or updated. Each value is a string.",
       "type": "array",
       "minItems": 1,
       "maxItems": 100,

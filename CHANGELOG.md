@@ -418,11 +418,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
 ### Added
 
 - A change request reply (`changes-submitted.schema.json`) may contain `applied`: what
-  the adapter changed at the target, 1 to 100 items in the order of the entry. Each item
-  has `item`, the thing that changed, written as a `target`, and optionally `before` and
-  `now`, its value before and after the change, and `url`. A value is a line of 1 to 200
-  characters, or an amount: `value`, a decimal number as a string such as `"1.25"`, with
-  `currency`, such as `EUR`, or `unit`. A reply with `applied` has `action` set to
+  the adapter changed at the target, 1 to 100 items in the order the kind defines. Each
+  item has `item`, the thing that changed, written as a `target`, and optionally `before`
+  and `now`, its value before and after the change, and `url`. A value is a line of 1 to
+  200 characters, or an amount: `value`, a decimal number as a string such as `"1.25"`,
+  with `currency`, three upper-case letters, a code of ISO 4217 such as `EUR`, of which
+  the schema checks only the form, or `unit`. A reply with `applied` has `action` set to
   `created` or `updated`. `data` stays the result of the kind. The reply is at most 1
   MiB, as every request of the adapter is, so `data` and `applied` together fit in it.
   In Go, `ChangesSubmitted.Applied`, `AppliedItem` and `AppliedValue` are added.

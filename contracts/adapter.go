@@ -634,8 +634,8 @@ const (
 // [ChangeCreated], [ChangeUpdated] or [ChangeKept] and Address are set together, or
 // both left out when the entry asks for no change at the target. Data is the result that
 // the kind defines, which this contract does not describe, and is left out when nil.
-// Applied lists what the adapter changed at the target, 1 to 100 items in the order of
-// the entry, and is left out when nil.
+// Applied lists what the adapter changed at the target, 1 to 100 items in the order the
+// kind defines, and is left out when nil.
 type ChangesSubmitted struct {
 	Version         int             `json:"version,case:strict"`
 	Time            string          `json:"time,case:strict"`
@@ -664,10 +664,11 @@ type AppliedItem struct {
 // AppliedValue is the value of an [AppliedItem]: in JSON, a line, or an amount object of
 // value and exactly one of currency or unit, $defs.applied_value in the definitions
 // schema. Line is the line form, 1 to 200 characters. Value is the amount, a decimal
-// number as a string such as "0.85", with Currency, a code of ISO 4217 such as "EUR", or
-// Unit, such as "hours". A value with Value, Currency or Unit set is written as an
-// amount object, and a value with Line alone as the line. A value with Line and an
-// amount member set, and the zero value, are not written: MarshalJSON returns an error.
+// number as a string such as "0.85", with Currency, three upper-case letters of a code
+// of ISO 4217 such as "EUR", or Unit, such as "hours". A value with Value, Currency or
+// Unit set is written as an amount object, and a value with Line alone as the line. A
+// value with Line and an amount member set, and the zero value, are not written:
+// MarshalJSON returns an error.
 type AppliedValue struct {
 	Line     string
 	Value    string
