@@ -331,6 +331,7 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"findings-post-repeat-with-target.json":                              {"findings-post", "/events/1/target "},
 		"findings-post-repeat-without-id.json":                               {"findings-post", "/events/1 required id"},
 		"findings-post-reply-without-reason.json":                            {"findings-post", "/events/2 required reason"},
+		"findings-post-severity-high.json":                                   {"findings-post", "/events/0/severity enum"},
 		"findings-refusal-51-findings.json":                                  {"findings-refusal", "/findings maxItems"},
 		"findings-refusal-from-gateway.json":                                 {"findings-refusal", "/from const"},
 		"findings-refusal-stage-with-other-code.json":                        {"findings-refusal", "/ "},
