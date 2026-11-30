@@ -1088,8 +1088,9 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 }
 
 // TestAnAppliedValueKeepsItsForm pins that an applied value built in Go is written as a
-// line or as an amount and read back as built, and that a value with a line and an amount,
-// and the zero value, are not written.
+// line or as an amount and read back as built, and that the forms the schema refuses are
+// not written: a line and an amount, the zero value, an amount with both or neither of a
+// currency and a unit, and a currency or a unit with no value.
 func TestAnAppliedValueKeepsItsForm(t *testing.T) {
 	for _, c := range []struct {
 		value contracts.AppliedValue
@@ -1100,6 +1101,10 @@ func TestAnAppliedValueKeepsItsForm(t *testing.T) {
 		{contracts.AppliedValue{Value: "120", Unit: "hours"}, `{"value":"120","unit":"hours"}`},
 		{contracts.AppliedValue{Line: "paused", Value: "1.25", Currency: "EUR"}, ""},
 		{contracts.AppliedValue{}, ""},
+		{contracts.AppliedValue{Value: "120", Currency: "EUR", Unit: "hours"}, ""},
+		{contracts.AppliedValue{Value: "120"}, ""},
+		{contracts.AppliedValue{Currency: "EUR"}, ""},
+		{contracts.AppliedValue{Unit: "hours"}, ""},
 	} {
 		out, err := json.Marshal(c.value)
 		if c.want == "" {

@@ -635,7 +635,8 @@ const (
 // both left out when the entry asks for no change at the target. Data is the result that
 // the kind defines, which this contract does not describe, and is left out when nil.
 // Applied lists what the adapter changed at the target, 1 to 100 items in the order the
-// kind defines, and is left out when nil.
+// kind defines, and is left out when nil. A reply with Applied has Action [ChangeCreated]
+// or [ChangeUpdated].
 type ChangesSubmitted struct {
 	Version         int             `json:"version,case:strict"`
 	Time            string          `json:"time,case:strict"`
@@ -667,8 +668,8 @@ type AppliedItem struct {
 // number as a string such as "0.85", with Currency, three upper-case letters of a code
 // of ISO 4217 such as "EUR", or Unit, such as "hours". A value with Value, Currency or
 // Unit set is written as an amount object, and a value with Line alone as the line. A
-// value with Line and an amount member set, and the zero value, are not written:
-// MarshalJSON returns an error.
+// form that the schema refuses, such as Line with an amount member or the zero value, is
+// not written: MarshalJSON returns an error.
 type AppliedValue struct {
 	Line     string
 	Value    string
@@ -691,12 +692,17 @@ type appliedAmount struct {
 
 // MarshalJSON writes v as an amount object when Value, Currency or Unit is set, and as
 // the line when Line alone is set. It returns an error when Line and an amount member are
-// both set, and when nothing is set, so no part of a value is dropped.
+// both set, when nothing is set, when an amount has no Value, and when an amount has both
+// or neither of Currency and Unit, the forms that the schema refuses.
 func (v AppliedValue) MarshalJSON() ([]byte, error) {
 	amount := v.Value != "" || v.Currency != "" || v.Unit != ""
 	switch {
 	case amount && v.Line != "":
 		return nil, errors.New("set Line or the amount of an applied value, not both")
+	case amount && v.Value == "":
+		return nil, errors.New("set Value of an applied amount: it has Currency or Unit and no Value")
+	case amount && (v.Currency == "") == (v.Unit == ""):
+		return nil, errors.New("set exactly one of Currency or Unit of an applied amount")
 	case amount:
 		return json.Marshal(appliedAmount{Value: v.Value, Currency: v.Currency, Unit: v.Unit})
 	case v.Line != "":
