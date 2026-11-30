@@ -123,12 +123,12 @@
               "items": {"$ref": "definitions.schema.json#/$defs/change_kind"}
             },
             "applied_titles": {
-              "description": "The title of the first column of the table in which the control plane shows what the adapter changed for a change request (applied in changes-submitted.schema.json): a map from a kind of change_kinds to the title for that kind, 1 to 16 members, such as {\"reply\": \"Case\"}. The column lists the changed things, so the title is the integration's word for them. A title is one line of 1 to 60 characters. For a kind without a title, the control plane shows Item. A title for a kind that change_kinds does not list is never shown, since the adapter never receives an entry of that kind.",
+              "description": "The title of the first column of the table in which the control plane shows what the adapter changed for a change request (applied in changes-submitted.schema.json): a map from a kind of change_kinds to the title for that kind, 1 to 16 members, such as {\"reply\": \"Case\"}. The column lists the changed things, so the title is the integration's word for them. A title is one line of 1 to 60 characters, with at least one character that is not a space, U+200C or U+200D, as $defs.change_title in definitions.schema.json has. For a kind without a title, the control plane shows Item. A title for a kind that change_kinds does not list is never shown, since the adapter never receives an entry of that kind.",
               "type": "object",
               "minProperties": 1,
               "maxProperties": 16,
               "propertyNames": {"$ref": "definitions.schema.json#/$defs/change_kind"},
-              "additionalProperties": {"type": "string", "maxLength": 60, "$ref": "#/$defs/line"}
+              "additionalProperties": {"type": "string", "maxLength": 60, "pattern": "[^ \u00a0\u1680\u2000-\u200a\u202f\u205f\u200c\u200d\u3000]", "$ref": "#/$defs/line"}
             },
             "targets": {
               "description": "true: the adapter's collections can have a target, a place where a run's changes go (source-collections.schema.json). An adapter with targets handles a run-credential call with purpose work for any of its collections that has a target, under the rules of run-credential.schema.json. This applies whatever source the run's work item came from, and also when the work item came from no item at a source. The control plane offers the collections of an adapter with targets as places for a run's changes. A change_request entry (changes.schema.json) needs change_kinds as well. Absent: the control plane does not offer them. In both cases, the control plane accepts the target of each collection in a listing.",

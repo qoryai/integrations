@@ -54,17 +54,17 @@
       "additionalProperties": {"$ref": "#/$defs/change_value"}
     },
     "applied_value": {
-      "description": "The value of a thing that an adapter changed at a target (changes-submitted.schema.json): an amount or a line. An amount is an object of value, a decimal number as a string, such as 0.85, and exactly one of currency, a code of ISO 4217 such as EUR, or unit, such as hours. value has an optional minus sign, 1 to 15 digits with no leading zero, such as 0.5 or 12 and not 007 or 00.5, and, after a point, 1 to 6 digits. A zero has no minus sign, so -0 and -0.0 are refused. unit is 1 to 32 characters on one line. A line is 1 to 200 characters on one line, such as paused, with the character rule of a prose line (description.schema.json, $defs.line).",
+      "description": "The value of a thing that an adapter changed at a target (changes-submitted.schema.json): an amount or a line. An amount is an object of value, a decimal number as a string, such as 0.85, and exactly one of currency, a code of ISO 4217 such as EUR, or unit, such as hours. value has an optional minus sign, 1 to 15 digits with no leading zero, such as 0.5 or 12 and not 007 or 00.5, and, after a point, 1 to 6 digits. A zero has no minus sign, so -0 and -0.0 are refused. unit is 1 to 32 characters on one line. A line is 1 to 200 characters on one line, such as paused, with the character rule of a prose line (description.schema.json, $defs.line). A unit and a line each have at least one character that is not a space, U+200C or U+200D, as $defs.change_title has.",
       "type": ["string", "object"],
       "if": {"type": "string"},
-      "then": {"maxLength": 200, "$ref": "description.schema.json#/$defs/line"},
+      "then": {"maxLength": 200, "pattern": "[^ \u00a0\u1680\u2000-\u200a\u202f\u205f\u200c\u200d\u3000]", "$ref": "description.schema.json#/$defs/line"},
       "else": {
         "type": "object",
         "required": ["value"],
         "properties": {
           "value": {"description": "The amount, a decimal number as a string, such as 0.85.", "type": "string", "pattern": "^-?(?:0|[1-9][0-9]{0,14})(?:\\.[0-9]{1,6})?$", "not": {"pattern": "^-0(?:\\.0{1,6})?$"}},
           "currency": {"description": "The currency of the amount, a code of ISO 4217 such as EUR.", "type": "string", "pattern": "^[A-Z]{3}$"},
-          "unit": {"description": "The unit of the amount, such as hours, 1 to 32 characters on one line.", "type": "string", "maxLength": 32, "$ref": "description.schema.json#/$defs/line"}
+          "unit": {"description": "The unit of the amount, such as hours, 1 to 32 characters on one line, at least one of them not a space.", "type": "string", "maxLength": 32, "pattern": "[^ \u00a0\u1680\u2000-\u200a\u202f\u205f\u200c\u200d\u3000]", "$ref": "description.schema.json#/$defs/line"}
         },
         "oneOf": [{"required": ["currency"]}, {"required": ["unit"]}]
       }

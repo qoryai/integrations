@@ -191,6 +191,9 @@ func TestTheChangeRequestLimitsAreExact(t *testing.T) {
 		{"applied line of 201 characters", true, appliedNow(strings.Repeat("é", 201)), false},
 		{"empty applied line", true, appliedNow(""), false},
 		{"applied line with a line feed", true, appliedNow("a\nb"), false},
+		{"applied line of spaces", true, appliedNow("   "), false},
+		{"applied line of a no-break space and a joiner", true, appliedNow("\u00a0\u200d"), false},
+		{"applied line with a no-break space and a letter", true, appliedNow("a\u00a0b"), true},
 		{"applied value that is a number", true, appliedNow(1.25), false},
 		{"applied value that is null", true, appliedNow(nil), false},
 		{"applied amount with a currency", true, appliedNow(amount("0.85", "currency", "EUR")), true},
@@ -224,6 +227,7 @@ func TestTheChangeRequestLimitsAreExact(t *testing.T) {
 		{"applied unit of 33 characters", true, appliedNow(amount("1", "unit", strings.Repeat("é", 33))), false},
 		{"empty applied unit", true, appliedNow(amount("1", "unit", "")), false},
 		{"applied unit with a line feed", true, appliedNow(amount("1", "unit", "a\nb")), false},
+		{"applied unit of spaces", true, appliedNow(amount("1", "unit", "  ")), false},
 	} {
 		fixture, schema := entry, feed
 		if c.reply {
