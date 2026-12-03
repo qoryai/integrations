@@ -219,6 +219,9 @@ func TestAnInvalidFindingsFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 		"findings-post-events-empty.json": func(t *testing.T, m map[string]any) {
 			m["events"] = []any{map[string]any{"kind": "repeat", "by": "code-reviewer", "id": "f1"}}
 		},
+		"findings-post-events-empty-bases-empty.json": func(t *testing.T, m map[string]any) {
+			m["bases"] = []any{map[string]any{"target": map[string]any{"collection": "C_2001"}, "base": "rev-41"}}
+		},
 		"findings-post-kind-accepted.json":       func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["kind"] = "repeat" },
 		"findings-post-raise-with-id.json":       func(t *testing.T, m map[string]any) { delete(object(t, m, "events", 0), "id") },
 		"findings-post-raise-without-proof.json": func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["proof"] = "A test fails." },
@@ -307,6 +310,46 @@ func TestTheFindingsDocumentsReadIntoTheirGoTypes(t *testing.T) {
 					t.Errorf("%s: Check returns %v", f, err)
 				}
 			}
+		}
+	}
+}
+
+// TestAFindingsPostWithNoEventHasABase pins that a findings post may have an empty events
+// only when bases has at least one entry, in the schema and in FindingsPost.Check alike.
+func TestAFindingsPostWithNoEventHasABase(t *testing.T) {
+	post := compileRun(t, runSchema("findings-post"))
+	base := contracts.FindingBase{Target: contracts.Target{Collection: "C_2001"}, Base: "rev-41"}
+	const refusal = "Add an event or a base: events and bases are both empty."
+	for _, c := range []struct {
+		name string
+		p    contracts.FindingsPost
+		ok   bool
+	}{
+		{"bases with events []", contracts.FindingsPost{Bases: []contracts.FindingBase{base}, Events: []contracts.FindingsPostEvent{}}, true},
+		{"neither events nor bases", contracts.FindingsPost{}, false},
+		{"events [] with bases []", contracts.FindingsPost{Bases: []contracts.FindingBase{}, Events: []contracts.FindingsPostEvent{}}, false},
+	} {
+		err := c.p.Check()
+		if c.ok && err != nil {
+			t.Errorf("%s: Check returns %v", c.name, err)
+		}
+		if !c.ok && (err == nil || err.Error() != refusal) {
+			t.Errorf("%s: Check returns %v, want %q", c.name, err, refusal)
+		}
+		doc := map[string]any{"events": []any{}}
+		if c.p.Bases != nil {
+			b, err := json.Marshal(c.p.Bases)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var bases []any
+			if err := json.Unmarshal(b, &bases); err != nil {
+				t.Fatal(err)
+			}
+			doc["bases"] = bases
+		}
+		if err := post.Validate(doc); (err == nil) != c.ok {
+			t.Errorf("%s: the schema accepts it is %v, want %v", c.name, err == nil, c.ok)
 		}
 	}
 }
@@ -679,15 +722,18 @@ func TestTheFindingsListsAreBounded(t *testing.T) {
 	}
 }
 
-// TestNilRequiredListsAreWrittenAsEmptyLists pins that Findings and FindingsPostAnswer with
-// nil lists write them as [], which the schemas accept, and not as null.
+// TestNilRequiredListsAreWrittenAsEmptyLists pins that Findings, FindingsPost and
+// FindingsPostAnswer with nil lists write them as [], which the schemas accept, and not as
+// null.
 func TestNilRequiredListsAreWrittenAsEmptyLists(t *testing.T) {
+	bases := []contracts.FindingBase{{Target: contracts.Target{Collection: "C_2001"}, Base: "rev-41"}}
 	for _, c := range []struct {
 		schema string
 		v      any
 		want   string
 	}{
 		{"findings", contracts.Findings{}, `{"bases":[],"findings":[]}`},
+		{"findings-post", contracts.FindingsPost{Bases: bases}, `{"bases":[{"target":{"collection":"C_2001"},"base":"rev-41"}],"events":[]}`},
 		{"findings-post-answer", contracts.FindingsPostAnswer{}, `{"created":[],"open_blocking":[]}`},
 	} {
 		b, err := json.Marshal(c.v)

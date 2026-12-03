@@ -104,7 +104,7 @@ func understoodSchemas() []understood {
 			list:    runList("fixtures/findings-post"),
 			valid:   "fixtures/findings-post/batch.json",
 			known:   "/events",
-			invalid: func(m map[string]any) { m["events"] = []any{} },
+			invalid: func(m map[string]any) { m["events"] = "none" },
 		},
 		{
 			name: "findings-post-answer.schema.json",
