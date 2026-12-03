@@ -10,8 +10,8 @@ import (
 	"unicode"
 
 	foragercontracts "github.com/qoryai/forager/contracts"
-	"github.com/qoryai/integrations/contracts"
 	"github.com/qoryai/forager/policy"
+	"github.com/qoryai/integrations/contracts"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
@@ -261,11 +261,12 @@ type exploreItem struct {
 // or when neither lists any. Before the split into items of at most 32 paths, a path is
 // dropped when another path of its group covers it. A path is dropped too when an equal
 // path comes earlier: the earlier item first, then the earlier path of one item. A path
-// is dropped only when that holds on every host of its item. The adapter refuses the call when a path is covered on
-// some hosts and not on others. It refuses the call too for an equal, covered or
-// overlapping path between two groups of one host that differ in scheme, username or
-// header; two groups that differ only in methods are not refused. Forager's policy
-// package decides what covers and what overlaps. An item whose paths are all dropped has no chunk.
+// is dropped only when that holds on every host of its item. The adapter refuses the
+// call when a path is covered on some hosts and not on others. It refuses the call too
+// for an equal, covered or overlapping path between two groups of one host that differ
+// in scheme, username or header; two groups that differ only in methods are not
+// refused. Forager's policy package decides what covers and what overlaps. An item
+// whose paths are all dropped has no chunk.
 func fillExploreCall(items []applyItem, resources []string) (out []exploreItem, refused bool) {
 	const chunk = 32
 	type entry struct {
