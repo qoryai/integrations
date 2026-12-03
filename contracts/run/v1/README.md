@@ -133,12 +133,13 @@ their ids. qory reads them with `GET /v1/runs/<id>/findings` and writes them wit
   member, such as an id, can be added without a breaking change.
 - The base of a target is the version that the first run of the take in on the target
   started from. Qory Apiary stores it once for each take in and each target, from the
-  first POST that has it, and refuses a different base later with `base_changed`. The same
-  base again is accepted and changes nothing. A target with no earlier version has no
-  entry in `bases`.
+  first POST that has it. The same base again is accepted and changes nothing. A
+  different base later in the same take in is refused with 409 `base_changed`, and the
+  stored base stays. A target with no earlier version has no entry in `bases`.
 - `events` may be empty only when `bases` has at least one entry. For such a POST, Qory
   Apiary stores the bases and writes no event. A POST with no event and no base is
-  invalid, and Qory Apiary refuses it with 400 `invalid_request`.
+  invalid, and Qory Apiary refuses it with 400 `invalid_request`, with `bases` in `names`:
+  add a base.
 
 `POST` answers with `findings-post-answer.schema.json`. For a POST with no event,
 `created` is empty. A stage with no open blocking finding has the count 0 in
