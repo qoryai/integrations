@@ -1293,6 +1293,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   in place of 5e9ca86. From that commit, a reader of Forager's `auth`, `credential` and
   the data of `dev.qory.run.exited` ignores a member that their schema does not define,
   unless `must_understand` lists it.
+- The module requires Forager at its main commit 42f0a41
+  (`v0.7.1-0.20261203104452-42f0a413d231`), in place of 3a8876d. From that commit, an
+  apply item of Forager's run configuration and credential answer has `methods`.
 - The control plane writes no `watch` entry in the change feed. Four texts described a
   `watch` entry that it writes whenever a run stores a change request version:
   `changes.schema.json`, the `targets` text of `description.schema.json`, the README of
