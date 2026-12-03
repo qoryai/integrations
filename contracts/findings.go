@@ -176,11 +176,11 @@ type FindingsPostEvent struct {
 	Proof    string         `json:"proof,omitempty,case:strict"`
 }
 
-// Check reports the first rule of findings-post.schema.json that the batch breaks, of
-// these: Events may be empty only when Bases has at least one entry, which the schema
-// expresses too; no two entries of Bases have the same target, and no two events have the
-// same Ref, which the schema does not express. Each message starts with the fix. A writer
-// calls it before it sends the batch, and Qory Apiary applies the same rules.
+// Check reports the first of these rules of findings-post.schema.json that the batch
+// breaks: Events is empty only when Bases has at least one entry; no two entries of Bases
+// have the same target; and no two events have the same Ref. The schema cannot check the
+// last two. Each message starts with the fix. A writer calls it before it sends the batch,
+// and Qory Apiary applies the same rules.
 func (p FindingsPost) Check() error {
 	if len(p.Events) == 0 && len(p.Bases) == 0 {
 		return errors.New("Add an event or a base: events and bases are both empty.")

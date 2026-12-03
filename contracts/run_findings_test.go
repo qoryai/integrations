@@ -216,12 +216,13 @@ func TestAnInvalidFindingsFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 		"findings-post-close-dismissed-without-by.json": func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["by"] = "code-reviewer" },
 		"findings-post-base-space.json":                 func(t *testing.T, m map[string]any) { object(t, m, "bases", 0)["base"] = version },
 		"findings-post-events-101.json":                 func(t *testing.T, m map[string]any) { m["events"] = m["events"].([]any)[:100] },
-		"findings-post-events-empty.json": func(t *testing.T, m map[string]any) {
+		"findings-post-events-empty-without-bases.json": func(t *testing.T, m map[string]any) {
 			m["events"] = []any{map[string]any{"kind": "repeat", "by": "code-reviewer", "id": "f1"}}
 		},
 		"findings-post-events-empty-bases-empty.json": func(t *testing.T, m map[string]any) {
 			m["bases"] = []any{map[string]any{"target": map[string]any{"collection": "C_2001"}, "base": "rev-41"}}
 		},
+		"findings-post-without-events.json":      func(t *testing.T, m map[string]any) { m["events"] = []any{} },
 		"findings-post-kind-accepted.json":       func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["kind"] = "repeat" },
 		"findings-post-raise-with-id.json":       func(t *testing.T, m map[string]any) { delete(object(t, m, "events", 0), "id") },
 		"findings-post-raise-without-proof.json": func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["proof"] = "A test fails." },
