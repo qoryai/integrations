@@ -426,7 +426,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `X-Method-Override` header gets no value from an item with `methods`. A host that reads the
   method from the body, such as a `_method` form field, can still get another method with the
   value. An adapter lists `methods` so that a credential is restricted to reads.
-  `description.schema.json` (`$defs/apply`) and `run-credential-answer.schema.json` have the member, and `CredentialApply` has `Methods`.
+  `description.schema.json` (`$defs/apply`) and `run-credential-answer.schema.json` have the
+  member, and `CredentialApply` has `Methods`.
   Items with different methods are different groups: Qory Apiary drops a covered path only
   among items that share host, scheme, username, header and methods, and it does not refuse an
   equal path in items that differ only in methods. An answer item with no `methods` is outside
