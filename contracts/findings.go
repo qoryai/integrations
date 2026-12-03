@@ -2,6 +2,7 @@ package contracts
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -52,7 +53,7 @@ type Finding struct {
 	ID     string `json:"id,case:strict"`
 	Target Target `json:"target,case:strict"`
 	// Stage is the stage that owns the finding: its re-check closes the finding, and an
-	// open blocking finding of the stage keeps the stage from passing.
+	// open blocking finding of the stage refuses the verdict "passed" of the stage.
 	Stage    string        `json:"stage,case:strict"`
 	Source   FindingSource `json:"source,case:strict"`
 	Severity string        `json:"severity,case:strict"`
@@ -125,13 +126,25 @@ type FindingActor struct {
 // findings-post.schema.json: a batch of events that qory writes after a round. The answer
 // is [FindingsPostAnswer]. Qory Apiary refuses a request with a [FindingsRefusal].
 type FindingsPost struct {
-	// Bases are the bases of the targets that the events concern. Qory Apiary stores a
+	// Bases are the bases of the targets that the batch concerns. Qory Apiary stores a
 	// base once for each take in of the work item and each target, and refuses a different one later with
-	// the code base_changed. At most 20.
+	// the code base_changed. At most 20, and at least 1 when Events is empty.
 	Bases []FindingBase `json:"bases,omitempty,case:strict"`
-	// Events are 1 to 100.
+	// Events are 0 to 100. Events may be empty only when Bases has at least one entry:
+	// Qory Apiary then stores the bases and writes no event. A batch with no event and no
+	// base is invalid.
 	Events         []FindingsPostEvent `json:"events,case:strict"`
 	MustUnderstand []string            `json:"must_understand,omitempty,case:strict"`
+}
+
+// MarshalJSON writes p, with a nil Events as the empty list, which the schema accepts, in
+// place of null, which it refuses.
+func (p FindingsPost) MarshalJSON() ([]byte, error) {
+	type plain FindingsPost
+	if p.Events == nil {
+		p.Events = []FindingsPostEvent{}
+	}
+	return json.Marshal(plain(p))
 }
 
 // FindingsPostEvent is one event of a [FindingsPost]. Kind is "raise", "repeat",
@@ -163,11 +176,15 @@ type FindingsPostEvent struct {
 	Proof    string         `json:"proof,omitempty,case:strict"`
 }
 
-// Check reports the first rule of findings-post.schema.json that the batch breaks and that
-// the schema does not express: no two entries of Bases have the same target, and no two
-// events have the same Ref. Each message starts with the fix. A writer calls it before it
-// sends the batch, and Qory Apiary applies the same rules.
+// Check reports the first of these rules of findings-post.schema.json that the batch
+// breaks: Events is empty only when Bases has at least one entry; no two entries of Bases
+// have the same target; and no two events have the same Ref. The schema cannot check the
+// last two. Each message starts with the fix. A writer calls it before it sends the batch,
+// and Qory Apiary applies the same rules.
 func (p FindingsPost) Check() error {
+	if len(p.Events) == 0 && len(p.Bases) == 0 {
+		return errors.New("Add an event or a base: events and bases are both empty.")
+	}
 	if err := checkBases(p.Bases); err != nil {
 		return err
 	}

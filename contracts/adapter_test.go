@@ -205,6 +205,16 @@ func TestInvalidAdapterFixturesAreRefused(t *testing.T) {
 		"changes-submitted-address-url-http.json":                               {"changes-submitted", "/address/url pattern"},
 		"changes-submitted-address-without-action.json":                         {"changes-submitted", "/ dependentRequired/address"},
 		"changes-submitted-address-without-url.json":                            {"changes-submitted", "/address required url"},
+		"changes-submitted-applied-101-items.json":                              {"changes-submitted", "/applied maxItems"},
+		"changes-submitted-applied-currency-and-unit.json":                      {"changes-submitted", "/applied/0/now oneOf"},
+		"changes-submitted-applied-number-value.json":                           {"changes-submitted", "/applied/0/now type"},
+		"changes-submitted-applied-without-item.json":                           {"changes-submitted", "/applied/0 required item"},
+		"changes-submitted-applied-without-action.json":                         {"changes-submitted", "/ dependentRequired/applied"},
+		"changes-submitted-applied-kept.json":                                   {"changes-submitted", "/action enum"},
+		"changes-submitted-applied-value-minus-zero.json":                       {"changes-submitted", "/applied/0/now/value "},
+		"changes-submitted-applied-value-leading-zero.json":                     {"changes-submitted", "/applied/0/now/value pattern"},
+		"changes-submitted-applied-line-spaces.json":                            {"changes-submitted", "/applied/0/now pattern"},
+		"changes-submitted-applied-unit-spaces.json":                            {"changes-submitted", "/applied/0/now/unit pattern"},
 		"changes-submitted-data-array.json":                                     {"changes-submitted", "/data type"},
 		"changes-submitted-data-nul-character.json":                             {"changes-submitted", "/data/note pattern"},
 		"changes-submitted-target-without-collection.json":                      {"changes-submitted", "/target required collection"},
@@ -304,6 +314,10 @@ func TestInvalidAdapterFixturesAreRefused(t *testing.T) {
 		"resolve-answer-not-covered-public.json":                                {"resolve-answer", "/results/0/public "},
 		"resolve-answer-public-without-public-ref.json":                         {"resolve-answer", "/results/0 required public_ref"},
 		"resolve-answer-public-ref-without-public.json":                         {"resolve-answer", "/results/0/public_ref "},
+		"resolve-answer-not-covered-path.json":                                  {"resolve-answer", "/results/0/path "},
+		"resolve-answer-path-empty.json":                                        {"resolve-answer", "/results/0/path minLength; /results/0/path pattern"},
+		"resolve-answer-path-brace.json":                                        {"resolve-answer", "/results/0/path pattern"},
+		"resolve-answer-path-201.json":                                          {"resolve-answer", "/results/0/path maxLength"},
 		"read-public-without-path.json":                                         {"read-public", "/ required path"},
 		"read-path-leading-slash.json":                                          {"read", "/path pattern"},
 		"read-path-dot-dot.json":                                                {"read", "/path pattern"},
@@ -339,6 +353,11 @@ func TestInvalidAdapterFixturesAreRefused(t *testing.T) {
 		"run-credential-answer-token-trailing-tab.json":                         {"run-credential-answer", "/credential/token pattern"},
 		"run-credential-answer-token-16385.json":                                {"run-credential-answer", "/credential/token maxLength"},
 		"run-credential-answer-expires-at-without-zone.json":                    {"run-credential-answer", "/credential/expires_at format"},
+		"run-credential-answer-methods-empty.json":                              {"run-credential-answer", "/credential/apply/0/methods minItems; /credential/apply/0/methods minItems"},
+		"run-credential-answer-methods-duplicate.json":                          {"run-credential-answer", "/credential/apply/0/methods uniqueItems; /credential/apply/0/methods uniqueItems"},
+		"run-credential-answer-methods-lower-case.json":                         {"run-credential-answer", "/credential/apply/0/methods/0 enum; /credential/apply/0/methods/0 enum"},
+		"run-credential-answer-methods-unknown.json":                            {"run-credential-answer", "/credential/apply/0/methods/0 enum; /credential/apply/0/methods/0 enum"},
+		"run-credential-answer-methods-string.json":                             {"run-credential-answer", "/credential/apply/0/methods type; /credential/apply/0/methods type"},
 	}
 	got := files(t, "fixtures/adapter/invalid")
 	if len(got) != len(want) {
@@ -741,21 +760,23 @@ func TestTheAnswerPathLimitIsStatedAndMatchesForager(t *testing.T) {
 // and the last, and $defs.apply has all of them, with the sentences about a covered and
 // an overlapping path between them.
 const (
-	exploreFill       = "For a run with no target, such as Explore, the control plane fills the templates of an item one after another, each for every resource in the order of the call's resources."
-	exploreSplit      = "It puts the filled paths into items of at most 32 paths, in that order."
-	exploreSplitBy    = "The control plane puts the filled paths into items of at most 32 paths, in the order in which it filled them."
-	exploreFillItems  = "Each item has the hosts, scheme, username and header of the description item it came from. Each such item is a valid Forager apply item."
-	exploreDropGroup  = "Before the control plane splits the filled paths into items, it drops a covered path only among paths that share host, scheme, username and header."
-	exploreEveryHost  = "A path of an item is dropped only when, on every host of the item, a path of the group of that host covers it."
-	exploreSomeHosts  = "If it is covered on some hosts of the item and not on others, the adapter refuses the call with 403 resource_not_covered."
-	exploreKeepFirst  = "Of two equal paths, the control plane keeps the first: the one of the earlier item in the description, then the earlier path in one item."
-	exploreExample    = "For example, an item on host a with the path /x, then an item on hosts a and b with the path /x: the adapter refuses the call, because the second item's path is covered on a and not on b."
-	exploreSameAccess = "Inside such a group the entry then grants the same access."
-	exploreBetween    = "An equal or covered path between groups that differ in scheme, username or header on one host is refused: the adapter refuses it with 403 resource_not_covered."
-	exploreNeither    = "The adapter also refuses with 403 resource_not_covered a call whose filled paths still overlap on one host after that step, where neither path covers the other."
-	exploreChunk      = "A chunked item never has an empty path list."
-	exploreCovers     = "A path covers another when every request path that matches the other also matches it. Forager's CoversPath (policy/policy.go) returns this, and /group/* covers /group/sub/repo/*."
-	exploreOverlaps   = "Two paths overlap when one request path can match both. Forager's OverlapPaths (policy/policy.go) returns this, and it counts a pair it cannot decide as overlapping."
+	exploreFill        = "For a run with no target, such as Explore, the control plane fills the templates of an item one after another, each for every resource in the order of the call's resources."
+	exploreSplit       = "It puts the filled paths into items of at most 32 paths, in that order."
+	exploreSplitBy     = "The control plane puts the filled paths into items of at most 32 paths, in the order in which it filled them."
+	exploreFillItems   = "Each item has the hosts, scheme, username, header and methods of the description item it came from. Each such item is a valid Forager apply item."
+	exploreDropGroup   = "Before the control plane splits the filled paths into items, it drops a covered path only among paths that share host, scheme, username, header and methods."
+	exploreMethods     = "Two items share methods when they list the same methods in any order, or when neither lists any; an item that lists all seven methods and an item that lists none do not share them."
+	exploreEveryHost   = "A path of an item is dropped only when, on every host of the item, a path of the group of that host covers it."
+	exploreSomeHosts   = "If it is covered on some hosts of the item and not on others, the adapter refuses the call with 403 resource_not_covered."
+	exploreKeepFirst   = "Of two equal paths, the control plane keeps the first: the one of the earlier item in the description, then the earlier path in one item."
+	exploreExample     = "For example, an item on host a with the path /x, then an item on hosts a and b with the path /x: the adapter refuses the call, because the second item's path is covered on a and not on b."
+	exploreSameAccess  = "Inside such a group the entry then grants the same access."
+	exploreBetween     = "An equal or covered path between groups that differ in scheme, username or header on one host is refused: the adapter refuses it with 403 resource_not_covered."
+	exploreMethodsOnly = "Items that differ only in methods are different groups, so an equal or covered path in them is not left out and is not refused."
+	exploreNeither     = "The adapter also refuses with 403 resource_not_covered a call whose filled paths still overlap on one host after that step, where neither path covers the other."
+	exploreChunk       = "A chunked item never has an empty path list."
+	exploreCovers      = "A path covers another when every request path that matches the other also matches it. Forager's CoversPath (policy/policy.go) returns this, and /group/* covers /group/sub/repo/*."
+	exploreOverlaps    = "Two paths overlap when one request path can match both. Forager's OverlapPaths (policy/policy.go) returns this, and it counts a pair it cannot decide as overlapping."
 	// overlapRefusal is the clause of the refusal list of 403 resource_not_covered.
 	overlapRefusal = "or the paths of the resources do not fit in the answer (run-credential-answer.schema.json), or the filled paths overlap on one host (description.schema.json, $defs.apply)"
 )
@@ -793,7 +814,7 @@ func TestOneAccountConnectsAndExploreFillsTemplatesForEachResource(t *testing.T)
 	const apply = "/properties/roles/properties/source/properties/apply"
 	for _, c := range []struct{ schema, pointer, want string }{
 		{"description.schema.json", apply, exploreFill + " " + exploreSplit + " " + exploreFillItems},
-		{"description.schema.json", "/$defs/apply", "so each item that the control plane fills from this item is a valid Forager apply item. " + exploreFill + " " + exploreDropGroup + " " + exploreEveryHost + " " + exploreSameAccess + " " + exploreSomeHosts + " " + exploreKeepFirst + " " + exploreExample + " " + exploreBetween + " " + exploreNeither + " " + exploreSplitBy + " " + exploreChunk + " " + exploreCovers + " " + exploreOverlaps + " " + exploreFillItems},
+		{"description.schema.json", "/$defs/apply", "so each item that the control plane fills from this item is a valid Forager apply item. " + exploreFill + " " + exploreDropGroup + " " + exploreMethods + " " + exploreEveryHost + " " + exploreSameAccess + " " + exploreSomeHosts + " " + exploreKeepFirst + " " + exploreExample + " " + exploreBetween + " " + exploreMethodsOnly + " " + exploreNeither + " " + exploreSplitBy + " " + exploreChunk + " " + exploreCovers + " " + exploreOverlaps + " " + exploreFillItems},
 		{"description.schema.json", "/$defs/apply/properties/paths", "For a run with no target, a template with {target.path} gives one path per resource. A template without it gives one path."},
 		{"description.schema.json", "/$defs/apply/properties/paths", "A template has no space character and no { or } other than in the placeholder {target.path}, which it contains at most once. A space character is"},
 		{"description.schema.json", "/$defs/apply/properties/paths", "Before it fills any template, the control plane refuses a target path with a space character, {, }, .., //, *, ? or #. The control plane also refuses a target path with a segment ., a backslash, a %, a first / or a final /. It refuses a target path with a segment that starts with ; or .; too. Forager's UnclearPath (policy/policy.go) refuses a filled path with a . segment, a backslash, //, or %2f, %5c, %2e or %25 in any case. UnclearPath also refuses a segment that is not empty when its part before the first ; or %3b, in any case, is empty. It refuses the segment too when that part is a single dot or two dots. The refusals of .. and % in the control plane cover ..;x and %3b. So each filled path is in the grammar of credential_paths in Forager's run-configuration.schema.json ($defs.credential_paths). That grammar allows { and } only as the whole segment {}, which a target path cannot contain."},
@@ -829,7 +850,7 @@ func TestOneAccountConnectsAndExploreFillsTemplatesForEachResource(t *testing.T)
 	flat := strings.Join(strings.Fields(strings.ReplaceAll(string(changelog), "`", "")), " ")
 	for _, want := range []string{
 		"Fill the source apply templates of a run with no target, such as Explore, for each resource of the run-credential call. The control plane fills the templates of an item one after another, each for every resource.",
-		"It splits the filled paths into items of at most 32 paths. Before that, it drops a covered path among paths that share host, scheme, username and header.",
+		"It splits the filled paths into items of at most 32 paths. Before that, it drops a covered path among paths that share host, scheme, username, header and methods.",
 		"A path of an item is dropped only when, on every host of the item, a path of the group of that host covers it. If it is covered on some hosts of the item and not on others, the adapter refuses the call with 403 resource_not_covered. Of two equal paths, the control plane keeps the first: the one of the earlier item in the description, then the earlier path in one item.",
 		"The control plane refuses a target path with a segment ., a backslash or a % before it fills a template. It refuses a first /, a final / and a segment that starts with ; or .; too. Before this release it refused only .., //, *, ?, # and a space character. Forager's UnclearPath refuses a filled path with a . segment, a backslash, //, or %2f, %5c, %2e or %25 in any case. It also refuses a segment that is not empty when its part before the first ; or %3b, in any case, is empty. It refuses the segment too when that part is a single dot or two dots. The refusals of .. and % cover ..;x and %3b.",
 		"Two items on one host that differ in scheme, username or header may not have equal, covered or overlapping paths. The adapter refuses such a call with 403 resource_not_covered.",
@@ -976,6 +997,15 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 		{"changes-submitted", contracts.ChangesSubmitted{Version: contracts.Version, Time: now, ChangeRequestID: request,
 			Target: place, Action: contracts.ChangeKept,
 			Address: &contracts.ChangeAddress{URL: "https://support.example.org/cases/CASE-1042"}}},
+		{"changes-submitted", contracts.ChangesSubmitted{Version: contracts.Version, Time: now, ChangeRequestID: request,
+			Target: contracts.Target{Collection: "CAMPAIGNS"}, Action: contracts.ChangeUpdated,
+			Address: &contracts.ChangeAddress{URL: "https://ads.example.org/campaigns/spring-sale"}, Applied: []contracts.AppliedItem{
+				{Item: contracts.Target{Collection: "CAMPAIGNS", Address: &contracts.TargetAddress{System: "ads.example.org", Path: "spring-sale"}},
+					Before: &contracts.AppliedValue{Value: "1.50", Currency: "EUR"}, Now: &contracts.AppliedValue{Value: "1.25", Currency: "EUR"},
+					URL: "https://ads.example.org/campaigns/spring-sale"},
+				{Item: contracts.Target{Collection: "CAMPAIGNS"}, Before: &contracts.AppliedValue{Value: "120", Unit: "hours"},
+					Now: &contracts.AppliedValue{Line: "paused"}},
+			}}},
 		{"connect-pass", contracts.ConnectPass{Version: contracts.Version, AdapterID: "na_0123456789abcdef",
 			ConnectionID: "ac_0123456789abcdef", Nonce: "AAECAwQFBgcICQoLDA0ODw", ExpiresAt: now}},
 		{"connect-return", contracts.ConnectReturn{Version: contracts.Version, ConnectionID: "ac_0123456789abcdef",
@@ -1020,6 +1050,11 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 			{Address: "https://code.example.com/acme/harness", GrantRef: "G_1", ResourceRef: "R_1001", Public: true,
 				PublicRef: "example.com/team/harness"},
 		}}},
+		{"resolve-answer", contracts.ResolveAnswer{Version: contracts.Version, Revision: contracts.Revision, Results: []contracts.Resolved{
+			{Address: "https://code.example.com/example-org/example-repo", GrantRef: "G_1", ResourceRef: "R_1001", Path: "example-org/example-repo"},
+			{Address: "https://code.example.com/example-org/public-repo", ResourceRef: "R_2001", Path: "example-org/public-repo", Public: true,
+				PublicRef: "code.example.com/example-org/public-repo"},
+		}}},
 		{"run-credential", contracts.RunCredential{Version: contracts.Version, Time: now, GrantRef: "G_1", Resources: []string{"R_1001"},
 			Access: "read", Purpose: "harness"}},
 		{"run-credential", contracts.RunCredential{Version: contracts.Version, Time: now, ConnectionID: "ac_0123456789abcdef",
@@ -1056,6 +1091,76 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 	}
 	if _, err := json.Marshal(contracts.Change{Kind: "settings"}); err == nil {
 		t.Error("a change of a kind the feed does not define marshals")
+	}
+}
+
+// TestAnAppliedValueKeepsItsForm pins that an applied value built in Go is written as a
+// line or as an amount and read back as built, and that the forms the schema refuses are
+// not written: a line and an amount, the zero value, an amount with both or neither of a
+// currency and a unit, and a currency or a unit with no value.
+func TestAnAppliedValueKeepsItsForm(t *testing.T) {
+	for _, c := range []struct {
+		value contracts.AppliedValue
+		want  string
+	}{
+		{contracts.AppliedValue{Line: "paused"}, `"paused"`},
+		{contracts.AppliedValue{Value: "1.25", Currency: "EUR"}, `{"value":"1.25","currency":"EUR"}`},
+		{contracts.AppliedValue{Value: "120", Unit: "hours"}, `{"value":"120","unit":"hours"}`},
+		{contracts.AppliedValue{Line: "paused", Value: "1.25", Currency: "EUR"}, ""},
+		{contracts.AppliedValue{}, ""},
+		{contracts.AppliedValue{Value: "120", Currency: "EUR", Unit: "hours"}, ""},
+		{contracts.AppliedValue{Value: "120"}, ""},
+		{contracts.AppliedValue{Currency: "EUR"}, ""},
+		{contracts.AppliedValue{Unit: "hours"}, ""},
+	} {
+		out, err := json.Marshal(c.value)
+		if c.want == "" {
+			if err == nil {
+				t.Errorf("%+v is written as %s, want an error", c.value, out)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%+v: %v", c.value, err)
+			continue
+		}
+		if string(out) != c.want {
+			t.Errorf("%+v is written as %s, want %s", c.value, out, c.want)
+		}
+		var back contracts.AppliedValue
+		if err := json.Unmarshal(out, &back); err != nil {
+			t.Errorf("%s: %v", out, err)
+			continue
+		}
+		if back != c.value {
+			t.Errorf("%s is read back as %+v, want %+v", out, back, c.value)
+		}
+	}
+}
+
+// TestAppliedRoundTrips decodes the bid-changes reply into ChangesSubmitted, and pins that
+// an amount reads into Value and Currency and a line into Line, and that the reply
+// marshals back to the fixture's bytes, compacted.
+func TestAppliedRoundTrips(t *testing.T) {
+	b := read(t, "fixtures/adapter/changes-submitted/bid-changes.json")
+	var s contracts.ChangesSubmitted
+	if err := json.Unmarshal(b, &s); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Applied) != 2 || s.Applied[0].Now == nil || *s.Applied[0].Now != (contracts.AppliedValue{Value: "1.25", Currency: "EUR"}) ||
+		s.Applied[1].Before == nil || *s.Applied[1].Before != (contracts.AppliedValue{Line: "active"}) {
+		t.Fatalf("the reply decodes to %+v", s.Applied)
+	}
+	out, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want bytes.Buffer
+	if err := json.Compact(&want, b); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(out, want.Bytes()) {
+		t.Errorf("the reply marshals to\n%s\nwant\n%s", out, want.Bytes())
 	}
 }
 

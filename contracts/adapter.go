@@ -634,6 +634,9 @@ const (
 // [ChangeCreated], [ChangeUpdated] or [ChangeKept] and Address are set together, or
 // both left out when the entry asks for no change at the target. Data is the result that
 // the kind defines, which this contract does not describe, and is left out when nil.
+// Applied lists what the adapter changed at the target, 1 to 100 items in the order the
+// kind defines, and is left out when nil. A reply with Applied has Action [ChangeCreated]
+// or [ChangeUpdated].
 type ChangesSubmitted struct {
 	Version         int             `json:"version,case:strict"`
 	Time            string          `json:"time,case:strict"`
@@ -642,9 +645,92 @@ type ChangesSubmitted struct {
 	Action          string          `json:"action,omitempty,case:strict"`
 	Address         *ChangeAddress  `json:"address,omitempty,case:strict"`
 	Data            json.RawMessage `json:"data,omitempty,case:strict"`
+	Applied         []AppliedItem   `json:"applied,omitempty,case:strict"`
 	// MustUnderstand lists the members of the body that the control plane must
 	// understand, as JSON Pointers counted from the body: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
+}
+
+// AppliedItem is one thing that an adapter changed at the target, an item of the applied
+// member of a [ChangesSubmitted] reply. Item is the thing, as a target is written. Before
+// and Now are its value before the change and after it, each nil when absent. URL is
+// where a person sees the thing at its system, and is left out when empty.
+type AppliedItem struct {
+	Item   Target        `json:"item,case:strict"`
+	Before *AppliedValue `json:"before,omitempty,case:strict"`
+	Now    *AppliedValue `json:"now,omitempty,case:strict"`
+	URL    string        `json:"url,omitempty,case:strict"`
+}
+
+// AppliedValue is the value of an [AppliedItem]: in JSON, a line, or an amount object of
+// value and exactly one of currency or unit, $defs.applied_value in the definitions
+// schema. Line is the line form, 1 to 200 characters. Value is the amount, a decimal
+// number as a string such as "0.85", with Currency, three upper-case letters of a code
+// of ISO 4217 such as "EUR", or Unit, such as "hours". A value with Value, Currency or
+// Unit set is written as an amount object, and a value with Line alone as the line. A
+// form that the schema refuses, such as Line with an amount member or the zero value, is
+// not written: MarshalJSON returns an error.
+type AppliedValue struct {
+	Line     string
+	Value    string
+	Currency string
+	Unit     string
+}
+
+// definesPointer reports whether a pointer below an AppliedValue leads to value, currency
+// or unit, the members of the amount form.
+func (AppliedValue) definesPointer(segments []string) bool {
+	return len(segments) == 1 && (segments[0] == "value" || segments[0] == "currency" || segments[0] == "unit")
+}
+
+// appliedAmount is the amount form of an [AppliedValue].
+type appliedAmount struct {
+	Value    string `json:"value,case:strict"`
+	Currency string `json:"currency,omitempty,case:strict"`
+	Unit     string `json:"unit,omitempty,case:strict"`
+}
+
+// MarshalJSON writes v as an amount object when Value, Currency or Unit is set, and as
+// the line when Line alone is set. It returns an error when Line and an amount member are
+// both set, when nothing is set, when an amount has no Value, and when an amount has both
+// or neither of Currency and Unit, the forms that the schema refuses.
+func (v AppliedValue) MarshalJSON() ([]byte, error) {
+	amount := v.Value != "" || v.Currency != "" || v.Unit != ""
+	switch {
+	case amount && v.Line != "":
+		return nil, errors.New("set Line or the amount of an applied value, not both")
+	case amount && v.Value == "":
+		return nil, errors.New("set Value of an applied amount: it has Currency or Unit and no Value")
+	case amount && (v.Currency == "") == (v.Unit == ""):
+		return nil, errors.New("set exactly one of Currency or Unit of an applied amount")
+	case amount:
+		return json.Marshal(appliedAmount{Value: v.Value, Currency: v.Currency, Unit: v.Unit})
+	case v.Line != "":
+		return json.Marshal(v.Line)
+	}
+	return nil, errors.New("set Line, or Value with Currency or Unit: the applied value is empty")
+}
+
+// UnmarshalJSON reads a line, or an amount object of value and currency or unit.
+func (v *AppliedValue) UnmarshalJSON(b []byte) error {
+	b = bytes.TrimLeft(b, " \t\r\n")
+	if string(b) == "null" {
+		return nil
+	}
+	if len(b) > 0 && b[0] == '"' {
+		var line string
+		if err := json.Unmarshal(b, &line); err != nil {
+			return err
+		}
+		*v = AppliedValue{Line: line}
+		return nil
+	}
+	var a appliedAmount
+	if err := json.Unmarshal(b, &a); err != nil {
+		return err
+	}
+	*v = AppliedValue{Value: a.Value, Currency: a.Currency, Unit: a.Unit}
+	return nil
 }
 
 // ConnectPass is the payload of a connect pass, connect-pass.schema.json.
@@ -975,12 +1061,16 @@ type Credential struct {
 
 // CredentialApply is one item of a credential's apply: where the access token goes. Scheme is
 // "bearer", "basic" with Username, or "header" with Header; Paths empty means every path.
+// Methods lists the HTTP methods the access token is set on, 1 to 7 of GET, HEAD, POST, PUT,
+// PATCH, DELETE and OPTIONS, none twice. Omit it for every method. An adapter never sends
+// an empty list to mean no method: the schema refuses it.
 type CredentialApply struct {
 	Hosts    []string `json:"hosts,case:strict"`
 	Scheme   string   `json:"scheme,case:strict"`
 	Username string   `json:"username,omitempty,case:strict"`
 	Header   string   `json:"header,omitempty,case:strict"`
 	Paths    []string `json:"paths,omitempty,case:strict"`
+	Methods  []string `json:"methods,omitempty,case:strict"`
 }
 
 // Check reports the first rule of run-credential-answer.schema.json that the answer
@@ -1052,8 +1142,9 @@ type ResolveAnswer struct {
 // PublicRef, or Public false with no PublicRef; Public true, ResourceRef and PublicRef,
 // with no GrantRef and Covered nil, when no grant the adapter holds covers the address
 // and the source shows the resource without a credential; or Covered pointing to false,
-// with no ref and Public false, when the adapter cannot read the address, or no grant
-// it holds covers it and it does not set Public. Public is optional: an adapter sets it
+// with no ref, no Path and Public false, when the adapter cannot read the address, or no
+// grant it holds covers it and it does not set Public. Path is optional in the other two
+// forms. Public is optional: an adapter sets it
 // only if it serves a [ReadPublic], and only for a resource that the source shows
 // without a credential, decided from the visibility of the resource as a request
 // without a credential sees it, never from a grant it holds; a resource that the source
@@ -1063,7 +1154,11 @@ type Resolved struct {
 	GrantRef    string `json:"grant_ref,omitempty,case:strict"`
 	ResourceRef string `json:"resource_ref,omitempty,case:strict"`
 	Covered     *bool  `json:"covered,omitempty,case:strict"`
-	Public      bool   `json:"public,omitempty,case:strict"`
+	// Path is the path of the resource at the address on its system, such as owner/name for
+	// a repository on a forge, current at the moment of the call. The control plane fills
+	// the path templates of the source's credential items with it. Empty when Covered is false.
+	Path   string `json:"path,omitempty,case:strict"`
+	Public bool   `json:"public,omitempty,case:strict"`
 	// PublicRef is the ref of the resource that a request without a credential, under no
 	// grant, can use: the ResourceRef the control plane sends in a [ReadPublic]. It is
 	// set exactly when Public is true, and may equal ResourceRef when GrantRef is empty.

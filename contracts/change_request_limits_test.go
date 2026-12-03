@@ -48,6 +48,21 @@ func repeat(n int, one func(int) any) []any {
 	return out
 }
 
+// appliedNow returns a change that sets applied to one item whose now is the value v.
+func appliedNow(v any) func(doc map[string]any) {
+	return set("applied", []any{map[string]any{"item": map[string]any{"collection": "C_1"}, "now": v}})
+}
+
+// amount returns an amount of an applied item with the members value and, by name, the
+// other members in pairs.
+func amount(value string, pairs ...string) map[string]any {
+	m := map[string]any{"value": value}
+	for i := 0; i+1 < len(pairs); i += 2 {
+		m[pairs[i]] = pairs[i+1]
+	}
+	return m
+}
+
 // members returns an object of n members, each with the value 1.
 func members(n int) map[string]any {
 	m := map[string]any{}
@@ -157,6 +172,62 @@ func TestTheChangeRequestLimitsAreExact(t *testing.T) {
 		{"reply with U+0000 in data", true, data(map[string]any{"a": "x\x00y"}), false},
 		{"reply without a change request id", true, func(d map[string]any) { delete(d, "change_request_id") }, false},
 		{"reply with a member that the schema does not define", true, set("targets", []any{}), true},
+		{"reply without applied", true, func(d map[string]any) { delete(d, "applied") }, true},
+		{"reply with 100 applied items", true, set("applied", repeat(100, func(int) any { return map[string]any{"item": map[string]any{"collection": "C_1"}} })), true},
+		{"reply with 101 applied items", true, set("applied", repeat(101, func(int) any { return map[string]any{"item": map[string]any{"collection": "C_1"}} })), false},
+		{"reply with no applied item", true, set("applied", []any{}), false},
+		{"applied item without item", true, set("applied", []any{map[string]any{"now": "paused"}}), false},
+		{"applied item whose item has no collection", true, set("applied", []any{map[string]any{"item": map[string]any{}}}), false},
+		{"applied item with an address", true, set("applied", []any{map[string]any{"item": map[string]any{"collection": "C_1",
+			"address": map[string]any{"system": "ads.example.org", "path": "spring-sale"}}}}), true},
+		{"applied item with a url", true, set("applied", []any{map[string]any{"item": map[string]any{"collection": "C_1"},
+			"url": "https://ads.example.org/campaigns/spring-sale"}}), true},
+		{"applied item with a url that is not https", true, set("applied", []any{map[string]any{"item": map[string]any{"collection": "C_1"},
+			"url": "http://ads.example.org/campaigns/spring-sale"}}), false},
+		{"applied item with before and no now", true, set("applied", []any{map[string]any{"item": map[string]any{"collection": "C_1"},
+			"before": "active"}}), true},
+		{"applied line of 1 character", true, appliedNow("a"), true},
+		{"applied line of 200 characters", true, appliedNow(strings.Repeat("é", 200)), true},
+		{"applied line of 201 characters", true, appliedNow(strings.Repeat("é", 201)), false},
+		{"empty applied line", true, appliedNow(""), false},
+		{"applied line with a line feed", true, appliedNow("a\nb"), false},
+		{"applied line of spaces", true, appliedNow("   "), false},
+		{"applied line of a no-break space and a joiner", true, appliedNow("\u00a0\u200d"), false},
+		{"applied line with a no-break space and a letter", true, appliedNow("a\u00a0b"), true},
+		{"applied value that is a number", true, appliedNow(1.25), false},
+		{"applied value that is null", true, appliedNow(nil), false},
+		{"applied amount with a currency", true, appliedNow(amount("0.85", "currency", "EUR")), true},
+		{"applied amount with a unit", true, appliedNow(amount("120", "unit", "hours")), true},
+		{"applied amount with a currency and a unit", true, appliedNow(amount("120", "currency", "EUR", "unit", "hours")), false},
+		{"applied amount with neither a currency nor a unit", true, appliedNow(amount("120")), false},
+		{"applied amount without a value", true, appliedNow(map[string]any{"currency": "EUR"}), false},
+		{"applied amount with a number as its value", true, appliedNow(map[string]any{"value": 0.85, "currency": "EUR"}), false},
+		{"applied amount below zero", true, appliedNow(amount("-0.5", "currency", "EUR")), true},
+		{"applied amount of zero", true, appliedNow(amount("0", "currency", "EUR")), true},
+		{"applied amount below one", true, appliedNow(amount("0.5", "currency", "EUR")), true},
+		{"applied amount just below zero", true, appliedNow(amount("-0.000001", "currency", "EUR")), true},
+		{"applied amount of zero with a fraction of zeros", true, appliedNow(amount("0.000000", "currency", "EUR")), true},
+		{"applied amount of minus zero", true, appliedNow(amount("-0", "currency", "EUR")), false},
+		{"applied amount of minus zero with a fraction", true, appliedNow(amount("-0.0", "currency", "EUR")), false},
+		{"applied amount of minus zero with 6 zeros after the point", true, appliedNow(amount("-0.000000", "currency", "EUR")), false},
+		{"applied amount with leading zeros", true, appliedNow(amount("007", "currency", "EUR")), false},
+		{"applied amount with two zeros before the point", true, appliedNow(amount("00.5", "currency", "EUR")), false},
+		{"applied amount below zero with a leading zero", true, appliedNow(amount("-01", "currency", "EUR")), false},
+		{"applied amount of 15 digits and 6 after the point", true, appliedNow(amount("123456789012345.123456", "currency", "EUR")), true},
+		{"applied amount of 16 digits", true, appliedNow(amount("1234567890123456", "currency", "EUR")), false},
+		{"applied amount of 7 digits after the point", true, appliedNow(amount("0.1234567", "currency", "EUR")), false},
+		{"applied amount with a point and no digit after it", true, appliedNow(amount("1.", "currency", "EUR")), false},
+		{"applied amount with no digit before the point", true, appliedNow(amount(".5", "currency", "EUR")), false},
+		{"applied amount with a comma", true, appliedNow(amount("1,5", "currency", "EUR")), false},
+		{"applied amount with a plus sign", true, appliedNow(amount("+1", "currency", "EUR")), false},
+		{"applied amount with an exponent", true, appliedNow(amount("1e3", "currency", "EUR")), false},
+		{"applied currency in lower case", true, appliedNow(amount("1", "currency", "eur")), false},
+		{"applied currency of 4 letters", true, appliedNow(amount("1", "currency", "EURO")), false},
+		{"applied unit of 32 characters", true, appliedNow(amount("1", "unit", strings.Repeat("é", 32))), true},
+		{"applied unit of 33 characters", true, appliedNow(amount("1", "unit", strings.Repeat("é", 33))), false},
+		{"empty applied unit", true, appliedNow(amount("1", "unit", "")), false},
+		{"applied unit with a line feed", true, appliedNow(amount("1", "unit", "a\nb")), false},
+		{"applied unit of spaces", true, appliedNow(amount("1", "unit", "  ")), false},
 	} {
 		fixture, schema := entry, feed
 		if c.reply {

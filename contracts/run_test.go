@@ -249,6 +249,13 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"documents-harness-workflow-tier-unknown.json":                       {"documents", "/harness/harness/workflows/hello/tier enum"},
 		"documents-harness-workflow-review-group-slash.json":                 {"documents", "/harness/harness/workflows/verify-a-ticket/review_group pattern"},
 		"documents-harness-workflow-runs-locked-checks-string.json":          {"documents", "/harness/harness/workflows/verify-a-ticket/runs_locked_checks type"},
+		"documents-harness-workflow-judges-string.json":                      {"documents", "/harness/harness/workflows/verify-a-ticket/judges type"},
+		"documents-harness-before-session-without-pushed-by.json":            {"documents", "/harness/harness/workflows/verify-a-ticket/before_session required pushed_by"},
+		"documents-harness-before-session-member-hyphen.json":                {"documents", "/harness/harness/workflows/verify-a-ticket/before_session/member pattern"},
+		"documents-harness-before-session-pushed-by-upper-case.json":         {"documents", "/harness/harness/workflows/verify-a-ticket/before_session/pushed_by pattern"},
+		"documents-harness-before-session-artifact-digit.json":               {"documents", "/harness/harness/workflows/verify-a-ticket/before_session/artifact pattern"},
+		"documents-harness-before-session-pin-member-path.json":              {"documents", "/harness/harness/workflows/verify-a-ticket/before_session/pinned_by/member pattern"},
+		"documents-harness-before-session-pin-no-member.json":                {"documents", "/harness/harness/workflows/verify-a-ticket/before_session/pinned_by required member"},
 		"documents-harness-workflow-plan-without-write.json":                 {"documents", "/harness/harness/workflows/hello/access const"},
 		"documents-harness-workflow-plan-without-access.json":                {"documents", "/harness/harness/workflows/hello required access"},
 		"documents-harness-workflow-name-56-characters.json":                 {"documents", "/ pattern"},
@@ -320,7 +327,9 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"findings-post-close-fixed-without-by.json":                          {"findings-post", "/events/0 required by"},
 		"findings-post-close-dismissed-without-by.json":                      {"findings-post", "/events/0 required by"},
 		"findings-post-events-101.json":                                      {"findings-post", "/events maxItems"},
-		"findings-post-events-empty.json":                                    {"findings-post", "/events minItems"},
+		"findings-post-events-empty-without-bases.json":                      {"findings-post", "/ required bases"},
+		"findings-post-events-empty-bases-empty.json":                        {"findings-post", "/bases minItems"},
+		"findings-post-without-events.json":                                  {"findings-post", "/ required events"},
 		"findings-post-kind-accepted.json":                                   {"findings-post", "/events/0/kind enum"},
 		"findings-post-raise-with-id.json":                                   {"findings-post", "/events/0/id "},
 		"findings-post-raise-without-proof.json":                             {"findings-post", "/events/0 required proof"},
@@ -330,6 +339,7 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"findings-post-repeat-with-target.json":                              {"findings-post", "/events/1/target "},
 		"findings-post-repeat-without-id.json":                               {"findings-post", "/events/1 required id"},
 		"findings-post-reply-without-reason.json":                            {"findings-post", "/events/2 required reason"},
+		"findings-post-severity-high.json":                                   {"findings-post", "/events/0/severity enum"},
 		"findings-refusal-51-findings.json":                                  {"findings-refusal", "/findings maxItems"},
 		"findings-refusal-from-gateway.json":                                 {"findings-refusal", "/from const"},
 		"findings-refusal-stage-with-other-code.json":                        {"findings-refusal", "/ "},
@@ -1913,6 +1923,74 @@ func TestAWorkflowWithNoReviewGroupAndNoLockedChecksIsWrittenEmpty(t *testing.T)
 		}
 		if string(b) != c.want {
 			t.Errorf("%+v is written as %s, want %s", c.v, b, c.want)
+		}
+	}
+}
+
+// TestAWorkflowJudgesIsABoolean pins judges of a workflow in harness: true and false
+// are accepted, and every other value is refused.
+func TestAWorkflowJudgesIsABoolean(t *testing.T) {
+	workflow := compileRun(t, runSchema("documents/harness_workflow"))
+	for name, doc := range map[string]map[string]any{
+		"judges true":             {"judges": true},
+		"judges false":            {"judges": false},
+		"judges false and access": {"access": "write-no-push", "tier": "thinking", "judges": false},
+	} {
+		if err := workflow.Validate(doc); err != nil {
+			t.Errorf("%s is refused: %v", name, err)
+		}
+	}
+	for name, doc := range map[string]map[string]any{
+		"judges a string": {"judges": "false"},
+		"judges a number": {"judges": json.Number("0")},
+		"judges null":     {"judges": nil},
+		"judges a list":   {"judges": []any{false}},
+	} {
+		if workflow.Validate(doc) == nil {
+			t.Errorf("%s is accepted", name)
+		}
+	}
+}
+
+// TestAWorkflowIsWrittenBackWithJudgesAsRead pins that Go writes judges of a workflow
+// back as the document has it: no judges for a workflow without it, false for false and
+// true for true.
+func TestAWorkflowIsWrittenBackWithJudgesAsRead(t *testing.T) {
+	for _, in := range []string{`{}`, `{"judges":false}`, `{"judges":true}`} {
+		var w contracts.HarnessWorkflow
+		if err := json.Unmarshal([]byte(in), &w); err != nil {
+			t.Fatalf("%s: %v", in, err)
+		}
+		out, err := json.Marshal(w)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(out) != in {
+			t.Errorf("%s is written back as %s", in, out)
+		}
+	}
+}
+
+// TestAWorkflowIsWrittenBackWithBeforeSessionAsRead pins that Go writes before_session of
+// a workflow back as the document has it: no before_session for a workflow without it, and
+// each member of before_session and of its pinned_by as read.
+func TestAWorkflowIsWrittenBackWithBeforeSessionAsRead(t *testing.T) {
+	for _, in := range []string{
+		`{}`,
+		`{"access":"write-no-push"}`,
+		`{"before_session":{"artifact":"check-lock","member":"step_manifest","pinned_by":{"artifact":"check-criteria","member":"criteria.version"},"pushed_by":"write-checks"}}`,
+		`{"access":"write-no-push","tier":"thinking","before_session":{"artifact":"a","member":"m","pinned_by":{"artifact":"b","member":"c.d"},"pushed_by":"w"}}`,
+	} {
+		var w contracts.HarnessWorkflow
+		if err := json.Unmarshal([]byte(in), &w); err != nil {
+			t.Fatalf("%s: %v", in, err)
+		}
+		out, err := json.Marshal(w)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(out) != in {
+			t.Errorf("%s is written back as %s", in, out)
 		}
 	}
 }

@@ -219,7 +219,7 @@ func TestReadersMatchMemberNamesExactly(t *testing.T) {
 				t.Errorf("Change of exact and variant members: %+v", c)
 			}
 
-			// Tier and HarnessSection read themselves with a method.
+			// Tier, HarnessSection and AppliedValue read themselves with a method.
 			var tier contracts.Tier
 			if err := decode([]byte(`{"MODEL":"m1","model":"m2","Effort":"high"}`), &tier); err != nil {
 				t.Fatal(err)
@@ -233,6 +233,13 @@ func TestReadersMatchMemberNamesExactly(t *testing.T) {
 			}
 			if s.Name != "" || s.Bind["agents"]["a"].Name != "y" {
 				t.Errorf("HarnessSection read a variant: %+v", s)
+			}
+			var v contracts.AppliedValue
+			if err := decode([]byte(`{"VALUE":"1","value":"2","Currency":"EUR"}`), &v); err != nil {
+				t.Fatal(err)
+			}
+			if v.Value != "2" || v.Currency != "" {
+				t.Errorf("AppliedValue read a variant: %+v", v)
 			}
 		})
 	}

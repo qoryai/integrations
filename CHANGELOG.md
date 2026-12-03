@@ -83,7 +83,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   resource of the `run-credential` call. The control plane fills the templates of an
   item one after another, each for every resource. It splits the filled paths into items
   of at most 32 paths. Before that, it drops a covered path among paths that share host,
-  scheme, username and header. A path of an item is dropped only when, on every host of
+  scheme, username, header and methods. A path of an item is dropped only when, on every host of
   the item, a path of the group of that host covers it. If it is covered on some hosts
   of the item and not on others, the adapter refuses the call with
   `403 resource_not_covered`. Of two equal paths, the control plane keeps the first: the
@@ -417,6 +417,82 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- An apply item of the source role, and an apply item of the credential in a run credential
+  answer, may have `methods`: the HTTP methods the credential is set on, 1 to 7 of `GET`,
+  `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` and `OPTIONS`, in upper case, none twice. Absent
+  means every method, as before. A request to a host and a path of the item with another
+  method gets no value from the item, and the gateway decides it as a request to a path that no
+  apply item covers. A request with an `X-HTTP-Method-Override`, `X-HTTP-Method` or
+  `X-Method-Override` header gets no value from an item with `methods`. A host that reads the
+  method from the body, such as a `_method` form field, can still get another method with the
+  value. An adapter lists `methods` so that a credential is restricted to reads.
+  `description.schema.json` (`$defs/apply`) and `run-credential-answer.schema.json` have the
+  member, and `CredentialApply` has `Methods`.
+  Items with different methods are different groups: Qory Apiary drops a covered path only
+  among items that share host, scheme, username, header and methods, and it does not refuse an
+  equal path in items that differ only in methods. An answer item with no `methods` is outside
+  an entry that lists `methods`. A description or an answer may point to `methods` in
+  `must_understand`.
+- The base of a target in a findings post is the commit where the work branch of the take in
+  was cut from the target's history, not the version the first run started from. A take in
+  that continues an earlier branch keeps that branch's cut. The run contract README and
+  `findings.schema.json` say so; the schema's rules do not change.
+- A next session of a run whose subject is a work item has that work item:
+  `inputs.work_item.id` of the next-session answer is the id of the work item. qory stops the
+  run and asks the person to report it to their Qory Apiary admin when the answer has
+  another id or none. The run contract README describes the rule; the schemas do not change.
+- A findings post of the run contract may have an empty `events` when `bases` has at
+  least one entry, so that a run with no event to post can send the base of its take in.
+  Qory Apiary then stores the bases and writes no event, and the answer has an empty
+  `created`. `events` stays required. A post with no event and no base is invalid, and
+  Qory Apiary refuses it with 400 `invalid_request`, with `bases` in `names`.
+  `findings-post.schema.json` has the rule, and `FindingsPost.Check` refuses such a post
+  with "Add an event or a base: events and bases are both empty." In Go, `FindingsPost`
+  writes a nil `Events` as `[]`.
+- The work item snapshot of the run API, the answer to `GET /v1/runs/<id>/work-item`, has
+  `take_in` in `work_item`. `take_in` is an object with one member, `number`: the number of
+  the take in that the work item is in when the run reads the snapshot, an integer from 1.
+  Qory Apiary writes it on every read of the snapshot, and qory reads it. `take_in` is an
+  object, so that a later member, such as an id, can be added without a breaking change.
+  The README of the run contract describes it. The contract has no schema for the snapshot.
+- `$defs/harness_workflow` of `documents.schema.json` has `before_session`, an optional
+  object, as a workflow has it in `qory-stack.yaml`: the step manifest of the workflow's
+  steps before its session. It requires `artifact`, `member`, `pinned_by` (with
+  `artifact` and `member`) and `pushed_by`. In Go, `HarnessWorkflow` has
+  `BeforeSession`, a pointer to `HarnessBeforeSession`, and a workflow without
+  `before_session` is written back without it.
+- A finding of the run contract may have the `severity` `needs-approval`. Such a finding
+  never refuses the verdict `passed`: a person accepts it when they approve its stage, and
+  the stage waits for that approval while the finding is open. `$defs/severity` of
+  `findings.schema.json` has it beside `blocking` and `non-blocking`, and a `raise` of
+  `findings-post.schema.json` accepts it.
+- `$defs/harness_workflow` of `documents.schema.json` has `judges`, an optional boolean,
+  as a workflow has it in `qory-stack.yaml`: whether a run of the workflow must push a
+  verdict. Left out, it is `true`. In Go, `HarnessWorkflow` has `Judges`, a pointer. Go
+  writes `false` and `true`, and writes a workflow without `judges` back without it.
+- A change request reply (`changes-submitted.schema.json`) may contain `applied`: what
+  the adapter changed at the target, 1 to 100 items in the order the kind defines. Each
+  item has `item`, the thing that changed, written as a `target`, and optionally `before`
+  and `now`, its value before and after the change, and `url`. A value is a line of 1 to
+  200 characters, or an amount: `value`, a decimal number as a string such as `"1.25"`,
+  with `currency`, three upper-case letters, a code of ISO 4217 such as `EUR`, of which
+  the schema checks only the form, or `unit`. A reply with `applied` has `action` set to
+  `created` or `updated`. `data` stays the result of the kind. The reply is at most 1
+  MiB, as every request of the adapter is, so `data` and `applied` together fit in it.
+  In Go, `ChangesSubmitted.Applied`, `AppliedItem` and `AppliedValue` are added.
+- The `source` role may contain `applied_titles`: for each kind of `change_kinds`, the
+  title of the first column of the table in which the control plane shows `applied`, 1 to
+  16 titles, each one line of 1 to 60 characters, such as `{"reply": "Case"}`. For a kind
+  without a title, the control plane shows `Item`. A source with `applied_titles` also has
+  `change_kinds`.
+- A `resolve` result may contain `path`, the path of the resource at the address on its
+  system, as the adapter writes it, such as `owner/name` for a repository on a forge, current
+  at the moment of the call. The control plane stores it and fills the path templates of
+  the credential items of the source with it. `path` is optional: an adapter that has no
+  path for the resource leaves it out. It has the rule of `$defs/address_path` in
+  `definitions.schema.json`, 1 to 200 characters with no control character, `{` or `}`, and
+  is refused in a result with `covered: false`. The contract revision stays 1. In Go,
+  `Resolved.Path` is added.
 - Read and write the findings of a work item with `findings.schema.json`,
   `findings-post.schema.json`, `findings-post-answer.schema.json` and
   `findings-refusal.schema.json` of the run contract. A finding is one problem that a
@@ -1217,6 +1293,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   in place of 5e9ca86. From that commit, a reader of Forager's `auth`, `credential` and
   the data of `dev.qory.run.exited` ignores a member that their schema does not define,
   unless `must_understand` lists it.
+- The module requires Forager at its main commit 42f0a41
+  (`v0.7.1-0.20261203104452-42f0a413d231`), in place of 3a8876d. From that commit, an
+  apply item of Forager's run configuration and credential answer has `methods`.
 - The control plane writes no `watch` entry in the change feed. Four texts described a
   `watch` entry that it writes whenever a run stores a change request version:
   `changes.schema.json`, the `targets` text of `description.schema.json`, the README of
@@ -1236,6 +1315,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
   and `shared_run` descriptions of the run contract schemas, and the comments of
   `NextSessionRequest`, `NextSessionAnswer` and `Documents.SharedRun`. A request follows
   each workflow session that did not pause, not each session. No schema keyword changed.
+- `max_lifetime_minutes` of the claim answer is an integer from 15 to 10080 (7 days), up
+  from 1470. The schema accepts 10080 and refuses 10081. The contract stays at revision 1.
+  The fixture `claim-answer/max-lifetime-minutes-10080.json` is valid, and
+  `invalid/claim-answer-max-lifetime-minutes-1471.json` is now
+  `invalid/claim-answer-max-lifetime-minutes-10081.json`.
 
 ### Removed
 

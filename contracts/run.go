@@ -420,6 +420,11 @@ type HarnessWorkflow struct {
 	// workflow, "light", "balanced" or "thinking", and empty for none. The control plane
 	// resolves the model and effort from the tier.
 	Tier string `json:"tier,omitempty,case:strict"`
+	// Judges is whether a run of the workflow must push a verdict. With false, a run of
+	// the workflow outside a loop that ends with no verdict goes on to the next entry of
+	// the stage, where a later entry runs. nil is the same as true. A pointer, so that
+	// false is written and a workflow without judges is written back without it.
+	Judges *bool `json:"judges,omitempty,case:strict"`
 	// ReviewGroup is the name of the group role whose members' reports a review session
 	// of the workflow needs, such as "reviewers", and empty for none.
 	ReviewGroup string `json:"review_group,omitempty,case:strict"`
@@ -427,6 +432,39 @@ type HarnessWorkflow struct {
 	// the workflow starts, qory runs the locked checks that a module declares. It is
 	// false when left out, and a false value is left out of the document.
 	RunsLockedChecks bool `json:"runs_locked_checks,omitempty,case:strict"`
+	// BeforeSession is the step manifest of the workflow's steps before its session,
+	// and nil for none.
+	BeforeSession *HarnessBeforeSession `json:"before_session,omitempty,case:strict"`
+}
+
+// HarnessBeforeSession is the before_session of a [HarnessWorkflow]: the step manifest
+// of the workflow's steps before its session. The manifest is the member Member of one
+// version of the artifact type Artifact. PinnedBy and PushedBy select the version.
+type HarnessBeforeSession struct {
+	// Artifact is the artifact type whose version has the step manifest, such as
+	// "check-lock".
+	Artifact string `json:"artifact,case:strict"`
+	// Member is the member of the version's document that has the step manifest, one
+	// name, such as "step_manifest".
+	Member string `json:"member,case:strict"`
+	// PinnedBy is the artifact type whose approved version selects the version of
+	// Artifact, and the member of that version that is compared with it.
+	PinnedBy HarnessPinnedBy `json:"pinned_by,case:strict"`
+	// PushedBy is the workflow whose pushes of a version of Artifact count, a workflow
+	// name, such as "write-checks".
+	PushedBy string `json:"pushed_by,case:strict"`
+}
+
+// HarnessPinnedBy is the pinned_by of a [HarnessBeforeSession].
+type HarnessPinnedBy struct {
+	// Artifact is the artifact type whose approved version selects the version of
+	// [HarnessBeforeSession.Artifact], such as "check-criteria".
+	Artifact string `json:"artifact,case:strict"`
+	// Member is the member of a version of [HarnessBeforeSession.Artifact] whose value
+	// is compared with the approved version of Artifact, a path such as
+	// "criteria.version": each name after a dot is a member of the object that the
+	// names before it select.
+	Member string `json:"member,case:strict"`
 }
 
 // HarnessBase is a remote source of a stack, the extends of a [HarnessSection]: Git and

@@ -140,12 +140,26 @@ func TestInvalidFixturesAreRefused(t *testing.T) {
 		"fixtures/invalid/description-source-change-kinds-upper-case.json":                    "/roles/source/change_kinds/0 pattern",
 		"fixtures/invalid/description-source-change-kinds-65-characters.json":                 "/roles/source/change_kinds/0 maxLength",
 		"fixtures/invalid/description-source-change-kinds-17-kinds.json":                      "/roles/source/change_kinds maxItems",
+		"fixtures/invalid/description-source-applied-titles-61-characters.json":               "/roles/source/applied_titles/reply maxLength",
+		"fixtures/invalid/description-source-applied-titles-without-change-kinds.json":        "/roles/source dependentRequired/applied_titles",
+		"fixtures/invalid/description-source-applied-titles-empty.json":                       "/roles/source/applied_titles minProperties",
+		"fixtures/invalid/description-source-applied-titles-17-kinds.json":                    "/roles/source/applied_titles maxProperties",
+		"fixtures/invalid/description-source-applied-titles-kind-upper-case.json":             "/ pattern",
+		"fixtures/invalid/description-source-applied-titles-kind-65-characters.json":          "/ maxLength",
+		"fixtures/invalid/description-source-applied-titles-title-line-feed.json":             "/roles/source/applied_titles/reply pattern",
+		"fixtures/invalid/description-source-applied-titles-title-empty.json":                 "/roles/source/applied_titles/reply minLength; /roles/source/applied_titles/reply pattern; /roles/source/applied_titles/reply pattern",
+		"fixtures/invalid/description-source-applied-titles-title-spaces.json":                "/roles/source/applied_titles/reply pattern",
 		"fixtures/invalid/description-source-apply-host-wildcard.json":                        "/roles/source/apply/0/hosts/0 pattern; /roles/source/apply/0/hosts/0 pattern; /roles/source/apply/0/hosts/0 pattern",
 		"fixtures/invalid/description-source-apply-header-without-header.json":                "/roles/source/apply/0 required header",
 		"fixtures/invalid/description-source-apply-username-with-bearer.json":                 "/roles/source/apply/0 ",
 		"fixtures/invalid/description-source-apply-path-two-placeholders.json":                "/roles/source/apply/0/paths/0 pattern",
 		"fixtures/invalid/description-source-apply-path-star-before-placeholder.json":         "/roles/source/apply/0/paths/0 pattern",
 		"fixtures/invalid/description-source-apply-path-star-after-placeholder.json":          "/roles/source/apply/0/paths/0 pattern",
+		"fixtures/invalid/description-source-apply-methods-empty.json":                        "/roles/source/apply/0/methods minItems",
+		"fixtures/invalid/description-source-apply-methods-duplicate.json":                    "/roles/source/apply/0/methods uniqueItems",
+		"fixtures/invalid/description-source-apply-methods-lower-case.json":                   "/roles/source/apply/0/methods/0 enum",
+		"fixtures/invalid/description-source-apply-methods-unknown.json":                      "/roles/source/apply/0/methods/0 enum",
+		"fixtures/invalid/description-source-apply-methods-string.json":                       "/roles/source/apply/0/methods type",
 		"fixtures/invalid/description-settings-enum-1025-entries.json":                        "/settings/properties/level/enum maxItems",
 		"fixtures/invalid/description-settings-properties-1025-members.json":                  "/settings/properties maxProperties",
 		"fixtures/invalid/description-string-16385-characters.json":                           "/description maxLength",
@@ -497,6 +511,31 @@ func TestTheReaderRefusesWhatTheSchemaCannotSee(t *testing.T) {
 	for _, f := range files(t, "fixtures") {
 		if err := contracts.CheckDescription(read(t, f)); err != nil {
 			t.Errorf("%s: %v", f, err)
+		}
+	}
+}
+
+// TestAnAppliedTitleHasAtMost60Characters pins the upper bound of a title in
+// applied_titles of the source role: a title of 60 characters is accepted, and one of 61
+// is refused.
+func TestAnAppliedTitleHasAtMost60Characters(t *testing.T) {
+	schema := compile(t, "description.schema.json")
+	for _, c := range []struct {
+		length int
+		ok     bool
+	}{{60, true}, {61, false}} {
+		var doc map[string]any
+		if err := json.Unmarshal(read(t, "fixtures/example-source-change-kinds.json"), &doc); err != nil {
+			t.Fatal(err)
+		}
+		source := doc["roles"].(map[string]any)["source"].(map[string]any)
+		source["applied_titles"] = map[string]any{"reply": strings.Repeat("é", c.length)}
+		b, err := json.Marshal(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := validate(schema, b); (err == nil) != c.ok {
+			t.Errorf("a title of %d characters: %v, want accepted %v", c.length, err, c.ok)
 		}
 	}
 }
