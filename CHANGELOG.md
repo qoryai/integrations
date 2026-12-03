@@ -83,7 +83,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   resource of the `run-credential` call. The control plane fills the templates of an
   item one after another, each for every resource. It splits the filled paths into items
   of at most 32 paths. Before that, it drops a covered path among paths that share host,
-  scheme, username and header. A path of an item is dropped only when, on every host of
+  scheme, username, header and methods. A path of an item is dropped only when, on every host of
   the item, a path of the group of that host covers it. If it is covered on some hosts
   of the item and not on others, the adapter refuses the call with
   `403 resource_not_covered`. Of two equal paths, the control plane keeps the first: the

@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	foragercontracts "github.com/qoryai/forager/contracts"
+	"github.com/qoryai/integrations/contracts"
 	"github.com/qoryai/forager/policy"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
@@ -78,6 +79,30 @@ func TestAnApplyItemListsOneToSevenUpperCaseMethods(t *testing.T) {
 			if err := validate(schema, []byte(doc)); (err == nil) != accept {
 				t.Errorf("%s: %s, accepted %v, want %v", pointer, doc, err == nil, accept)
 			}
+		}
+	}
+}
+
+// TestAnAnswerItemLiesInsideOneItemOfTheEntry pins the text of
+// run-credential-answer.schema.json about the narrowing of an apply item: it is checked
+// against one item of the entry, never against the union of the items. The schema cannot
+// express it, and no Go code checks it. For an entry with a GET item on /p/* and a POST
+// item on /q, an answer item with GET and POST on /p/x lies inside neither item, so it is
+// refused.
+func TestAnAnswerItemLiesInsideOneItemOfTheEntry(t *testing.T) {
+	doc, err := contracts.Document("run-credential-answer.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text, _ := doc.(map[string]any)["description"].(string)
+	for _, want := range []string{
+		"does not lie inside one item of the run configuration's credential entry it asked for.",
+		"the methods of the item are among the methods of the entry item",
+		"An item that lies inside the union of several entry items, and inside none of them alone, is refused.",
+		"so an item with no methods lies only inside an entry item with no methods.",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the description does not contain %q", want)
 		}
 	}
 }
@@ -233,14 +258,14 @@ type exploreItem struct {
 // resource in the order of the call's resources, one template after another. The paths of
 // the items that share host, scheme, username, header and methods are a group, one for
 // each host of an item. Items share methods when they list the same methods in any order,
-// or when neither lists any. Before the split into items of at most 32 paths, a path is dropped when another
-// path of its group covers it. A path is dropped too when an equal path comes earlier: the
-// earlier item first, then the earlier path of one item. A path is dropped only when that
-// holds on every host of its item. The adapter refuses the call when a path is covered on
+// or when neither lists any. Before the split into items of at most 32 paths, a path is
+// dropped when another path of its group covers it. A path is dropped too when an equal
+// path comes earlier: the earlier item first, then the earlier path of one item. A path
+// is dropped only when that holds on every host of its item. The adapter refuses the call when a path is covered on
 // some hosts and not on others. It refuses the call too for an equal, covered or
 // overlapping path between two groups of one host that differ in scheme, username or
-// header; two groups that differ only in methods are not refused. Forager's policy package decides what
-// covers and what overlaps. An item whose paths are all dropped has no chunk.
+// header; two groups that differ only in methods are not refused. Forager's policy
+// package decides what covers and what overlaps. An item whose paths are all dropped has no chunk.
 func fillExploreCall(items []applyItem, resources []string) (out []exploreItem, refused bool) {
 	const chunk = 32
 	type entry struct {
@@ -385,6 +410,7 @@ func TestAnExploreCallDropsCoveredPathsBeforeItSplitsThem(t *testing.T) {
 	reads := func(methods []string, templates ...string) applyItem {
 		return applyItem{hosts: []string{a}, scheme: "bearer", methods: methods, templates: templates}
 	}
+	allMethods := []string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}
 	other := func(templates ...string) applyItem {
 		return applyItem{hosts: []string{b}, scheme: "bearer", templates: templates}
 	}
@@ -465,6 +491,11 @@ func TestAnExploreCallDropsCoveredPathsBeforeItSplitsThem(t *testing.T) {
 			}},
 		{name: "a covered path in an item with the same methods is dropped", items: []applyItem{reads([]string{"GET"}, "/{target.path}/*"), reads([]string{"GET"}, "/{target.path}/issues")}, resources: []string{"group"},
 			want: []exploreItem{{from: 0, hosts: []string{a}, scheme: "bearer", methods: []string{"GET"}, paths: []string{"/group/*"}}}},
+		{name: "an equal path in an item that lists all seven methods and an item that lists none is kept in both and not refused", items: []applyItem{reads(allMethods, "/user"), reads(nil, "/user")}, resources: []string{"a"},
+			want: []exploreItem{
+				{from: 0, hosts: []string{a}, scheme: "bearer", methods: allMethods, paths: []string{"/user"}},
+				{from: 1, hosts: []string{a}, scheme: "bearer", paths: []string{"/user"}},
+			}},
 		{name: "an equal path in two groups that differ in the scheme and in methods is refused", items: []applyItem{reads([]string{"GET"}, "/user"), {hosts: []string{a}, scheme: "header", header: "X-Api-Key", methods: []string{"POST"}, templates: []string{"/user"}}}, resources: []string{"a"}, refused: true},
 		{name: "an equal path in two groups of two hosts is kept", items: []applyItem{bearer("/user"), other("/user")}, resources: []string{"a"},
 			want: []exploreItem{one(0, "bearer", "/user"), {from: 1, hosts: []string{b}, scheme: "bearer", paths: []string{"/user"}}}},
