@@ -433,6 +433,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   equal path in items that differ only in methods. An answer item with no `methods` is outside
   an entry that lists `methods`. A description or an answer may point to `methods` in
   `must_understand`.
+- The base of a target in a findings post is the commit where the work branch of the take in
+  was cut from the target's history, not the version the first run started from. A take in
+  that continues an earlier branch keeps that branch's cut. The run contract README and
+  `findings.schema.json` say so; the schema's rules do not change.
 - A next session of a run whose subject is a work item has that work item:
   `inputs.work_item.id` of the next-session answer is the id of the work item. qory stops the
   run and asks the person to report it to their Qory Apiary admin when the answer has
