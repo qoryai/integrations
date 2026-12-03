@@ -423,13 +423,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `created`. `events` stays required. A post with no event and no base is invalid, and
   Qory Apiary refuses it with 400 `invalid_request`, with `bases` in `names`.
   `findings-post.schema.json` has the rule, and `FindingsPost.Check` refuses such a post
-  with "Add an event or a base: events and bases are both empty." In Go, `FindingsPost` writes a nil `Events` as `[]`.
+  with "Add an event or a base: events and bases are both empty." In Go, `FindingsPost`
+  writes a nil `Events` as `[]`.
 - The work item snapshot of the run API, the answer to `GET /v1/runs/<id>/work-item`, has
   `take_in` in `work_item`. `take_in` is an object with one member, `number`: the number of
   the take in that the work item is in when the run reads the snapshot, an integer from 1.
-  Qory Apiary writes it on every read of the snapshot, and qory reads it. `take_in` is an object, so that a later
-  member, such as an id, can be added without a breaking change. The README of the run
-  contract describes it. The contract has no schema for the snapshot.
+  Qory Apiary writes it on every read of the snapshot, and qory reads it. `take_in` is an
+  object, so that a later member, such as an id, can be added without a breaking change.
+  The README of the run contract describes it. The contract has no schema for the snapshot.
 - `$defs/harness_workflow` of `documents.schema.json` has `before_session`, an optional
   object, as a workflow has it in `qory-stack.yaml`: the step manifest of the workflow's
   steps before its session. It requires `artifact`, `member`, `pinned_by` (with
