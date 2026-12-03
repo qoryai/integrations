@@ -353,11 +353,11 @@ func TestInvalidAdapterFixturesAreRefused(t *testing.T) {
 		"run-credential-answer-token-trailing-tab.json":                         {"run-credential-answer", "/credential/token pattern"},
 		"run-credential-answer-token-16385.json":                                {"run-credential-answer", "/credential/token maxLength"},
 		"run-credential-answer-expires-at-without-zone.json":                    {"run-credential-answer", "/credential/expires_at format"},
-		"run-credential-answer-methods-empty.json":                              {"run-credential-answer", "/credential/apply/0/methods minItems"},
-		"run-credential-answer-methods-duplicate.json":                          {"run-credential-answer", "/credential/apply/0/methods uniqueItems"},
-		"run-credential-answer-methods-lower-case.json":                         {"run-credential-answer", "/credential/apply/0/methods/0 enum"},
-		"run-credential-answer-methods-unknown.json":                            {"run-credential-answer", "/credential/apply/0/methods/0 enum"},
-		"run-credential-answer-methods-string.json":                             {"run-credential-answer", "/credential/apply/0/methods type"},
+		"run-credential-answer-methods-empty.json":                              {"run-credential-answer", "/credential/apply/0/methods minItems; /credential/apply/0/methods minItems"},
+		"run-credential-answer-methods-duplicate.json":                          {"run-credential-answer", "/credential/apply/0/methods uniqueItems; /credential/apply/0/methods uniqueItems"},
+		"run-credential-answer-methods-lower-case.json":                         {"run-credential-answer", "/credential/apply/0/methods/0 enum; /credential/apply/0/methods/0 enum"},
+		"run-credential-answer-methods-unknown.json":                            {"run-credential-answer", "/credential/apply/0/methods/0 enum; /credential/apply/0/methods/0 enum"},
+		"run-credential-answer-methods-string.json":                             {"run-credential-answer", "/credential/apply/0/methods type; /credential/apply/0/methods type"},
 	}
 	got := files(t, "fixtures/adapter/invalid")
 	if len(got) != len(want) {
