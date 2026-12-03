@@ -417,6 +417,19 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- An apply item of the source role, and an apply item of the credential in a run credential
+  answer, may have `methods`: the HTTP methods the credential is set on, 1 to 7 of `GET`,
+  `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` and `OPTIONS`, in upper case, none twice. Absent
+  means every method, as before. A request to a host and a path of the item with another
+  method gets no credential, as a path that no apply item covers does: the request goes out
+  unchanged, and the gateway answers no 403. An adapter lists `methods` so that a credential
+  is restricted to reads. `description.schema.json` (`$defs/apply`) and
+  `run-credential-answer.schema.json` have the member, and `CredentialApply` has `Methods`.
+  Items with different methods are different groups: Qory Apiary drops a covered path only
+  among items that share host, scheme, username, header and methods, and it does not refuse an
+  equal path in items that differ only in methods. An answer item with no `methods` is outside
+  an entry that lists `methods`. A description or an answer may point to `methods` in
+  `must_understand`.
 - A findings post of the run contract may have an empty `events` when `bases` has at
   least one entry, so that a run with no event to post can send the base of its take in.
   Qory Apiary then stores the bases and writes no event, and the answer has an empty

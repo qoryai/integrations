@@ -353,6 +353,11 @@ func TestInvalidAdapterFixturesAreRefused(t *testing.T) {
 		"run-credential-answer-token-trailing-tab.json":                         {"run-credential-answer", "/credential/token pattern"},
 		"run-credential-answer-token-16385.json":                                {"run-credential-answer", "/credential/token maxLength"},
 		"run-credential-answer-expires-at-without-zone.json":                    {"run-credential-answer", "/credential/expires_at format"},
+		"run-credential-answer-methods-empty.json":                              {"run-credential-answer", "/credential/apply/0/methods minItems"},
+		"run-credential-answer-methods-duplicate.json":                          {"run-credential-answer", "/credential/apply/0/methods uniqueItems"},
+		"run-credential-answer-methods-lower-case.json":                         {"run-credential-answer", "/credential/apply/0/methods/0 enum"},
+		"run-credential-answer-methods-unknown.json":                            {"run-credential-answer", "/credential/apply/0/methods/0 enum"},
+		"run-credential-answer-methods-string.json":                             {"run-credential-answer", "/credential/apply/0/methods type"},
 	}
 	got := files(t, "fixtures/adapter/invalid")
 	if len(got) != len(want) {
@@ -755,21 +760,23 @@ func TestTheAnswerPathLimitIsStatedAndMatchesForager(t *testing.T) {
 // and the last, and $defs.apply has all of them, with the sentences about a covered and
 // an overlapping path between them.
 const (
-	exploreFill       = "For a run with no target, such as Explore, the control plane fills the templates of an item one after another, each for every resource in the order of the call's resources."
-	exploreSplit      = "It puts the filled paths into items of at most 32 paths, in that order."
-	exploreSplitBy    = "The control plane puts the filled paths into items of at most 32 paths, in the order in which it filled them."
-	exploreFillItems  = "Each item has the hosts, scheme, username and header of the description item it came from. Each such item is a valid Forager apply item."
-	exploreDropGroup  = "Before the control plane splits the filled paths into items, it drops a covered path only among paths that share host, scheme, username and header."
-	exploreEveryHost  = "A path of an item is dropped only when, on every host of the item, a path of the group of that host covers it."
-	exploreSomeHosts  = "If it is covered on some hosts of the item and not on others, the adapter refuses the call with 403 resource_not_covered."
-	exploreKeepFirst  = "Of two equal paths, the control plane keeps the first: the one of the earlier item in the description, then the earlier path in one item."
-	exploreExample    = "For example, an item on host a with the path /x, then an item on hosts a and b with the path /x: the adapter refuses the call, because the second item's path is covered on a and not on b."
-	exploreSameAccess = "Inside such a group the entry then grants the same access."
-	exploreBetween    = "An equal or covered path between groups that differ in scheme, username or header on one host is refused: the adapter refuses it with 403 resource_not_covered."
-	exploreNeither    = "The adapter also refuses with 403 resource_not_covered a call whose filled paths still overlap on one host after that step, where neither path covers the other."
-	exploreChunk      = "A chunked item never has an empty path list."
-	exploreCovers     = "A path covers another when every request path that matches the other also matches it. Forager's CoversPath (policy/policy.go) returns this, and /group/* covers /group/sub/repo/*."
-	exploreOverlaps   = "Two paths overlap when one request path can match both. Forager's OverlapPaths (policy/policy.go) returns this, and it counts a pair it cannot decide as overlapping."
+	exploreFill        = "For a run with no target, such as Explore, the control plane fills the templates of an item one after another, each for every resource in the order of the call's resources."
+	exploreSplit       = "It puts the filled paths into items of at most 32 paths, in that order."
+	exploreSplitBy     = "The control plane puts the filled paths into items of at most 32 paths, in the order in which it filled them."
+	exploreFillItems   = "Each item has the hosts, scheme, username, header and methods of the description item it came from. Each such item is a valid Forager apply item."
+	exploreDropGroup   = "Before the control plane splits the filled paths into items, it drops a covered path only among paths that share host, scheme, username, header and methods."
+	exploreMethods     = "Two items share methods when they list the same methods in any order, or when neither lists any; an item that lists all seven methods and an item that lists none do not share them."
+	exploreEveryHost   = "A path of an item is dropped only when, on every host of the item, a path of the group of that host covers it."
+	exploreSomeHosts   = "If it is covered on some hosts of the item and not on others, the adapter refuses the call with 403 resource_not_covered."
+	exploreKeepFirst   = "Of two equal paths, the control plane keeps the first: the one of the earlier item in the description, then the earlier path in one item."
+	exploreExample     = "For example, an item on host a with the path /x, then an item on hosts a and b with the path /x: the adapter refuses the call, because the second item's path is covered on a and not on b."
+	exploreSameAccess  = "Inside such a group the entry then grants the same access."
+	exploreBetween     = "An equal or covered path between groups that differ in scheme, username or header on one host is refused: the adapter refuses it with 403 resource_not_covered."
+	exploreMethodsOnly = "Items that differ only in methods are different groups, so an equal or covered path in them is not left out and is not refused."
+	exploreNeither     = "The adapter also refuses with 403 resource_not_covered a call whose filled paths still overlap on one host after that step, where neither path covers the other."
+	exploreChunk       = "A chunked item never has an empty path list."
+	exploreCovers      = "A path covers another when every request path that matches the other also matches it. Forager's CoversPath (policy/policy.go) returns this, and /group/* covers /group/sub/repo/*."
+	exploreOverlaps    = "Two paths overlap when one request path can match both. Forager's OverlapPaths (policy/policy.go) returns this, and it counts a pair it cannot decide as overlapping."
 	// overlapRefusal is the clause of the refusal list of 403 resource_not_covered.
 	overlapRefusal = "or the paths of the resources do not fit in the answer (run-credential-answer.schema.json), or the filled paths overlap on one host (description.schema.json, $defs.apply)"
 )
@@ -807,7 +814,7 @@ func TestOneAccountConnectsAndExploreFillsTemplatesForEachResource(t *testing.T)
 	const apply = "/properties/roles/properties/source/properties/apply"
 	for _, c := range []struct{ schema, pointer, want string }{
 		{"description.schema.json", apply, exploreFill + " " + exploreSplit + " " + exploreFillItems},
-		{"description.schema.json", "/$defs/apply", "so each item that the control plane fills from this item is a valid Forager apply item. " + exploreFill + " " + exploreDropGroup + " " + exploreEveryHost + " " + exploreSameAccess + " " + exploreSomeHosts + " " + exploreKeepFirst + " " + exploreExample + " " + exploreBetween + " " + exploreNeither + " " + exploreSplitBy + " " + exploreChunk + " " + exploreCovers + " " + exploreOverlaps + " " + exploreFillItems},
+		{"description.schema.json", "/$defs/apply", "so each item that the control plane fills from this item is a valid Forager apply item. " + exploreFill + " " + exploreDropGroup + " " + exploreMethods + " " + exploreEveryHost + " " + exploreSameAccess + " " + exploreSomeHosts + " " + exploreKeepFirst + " " + exploreExample + " " + exploreBetween + " " + exploreMethodsOnly + " " + exploreNeither + " " + exploreSplitBy + " " + exploreChunk + " " + exploreCovers + " " + exploreOverlaps + " " + exploreFillItems},
 		{"description.schema.json", "/$defs/apply/properties/paths", "For a run with no target, a template with {target.path} gives one path per resource. A template without it gives one path."},
 		{"description.schema.json", "/$defs/apply/properties/paths", "A template has no space character and no { or } other than in the placeholder {target.path}, which it contains at most once. A space character is"},
 		{"description.schema.json", "/$defs/apply/properties/paths", "Before it fills any template, the control plane refuses a target path with a space character, {, }, .., //, *, ? or #. The control plane also refuses a target path with a segment ., a backslash, a %, a first / or a final /. It refuses a target path with a segment that starts with ; or .; too. Forager's UnclearPath (policy/policy.go) refuses a filled path with a . segment, a backslash, //, or %2f, %5c, %2e or %25 in any case. UnclearPath also refuses a segment that is not empty when its part before the first ; or %3b, in any case, is empty. It refuses the segment too when that part is a single dot or two dots. The refusals of .. and % in the control plane cover ..;x and %3b. So each filled path is in the grammar of credential_paths in Forager's run-configuration.schema.json ($defs.credential_paths). That grammar allows { and } only as the whole segment {}, which a target path cannot contain."},

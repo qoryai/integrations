@@ -54,6 +54,34 @@ func TestASourceApplyItemIsRefusedForTheRuleInItsName(t *testing.T) {
 	}
 }
 
+// TestAnApplyItemListsOneToSevenUpperCaseMethods pins the methods of $defs.apply: 1 to 7
+// of GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS, in upper case, none twice. The
+// answer to a run-credential call has the same member in each apply item.
+func TestAnApplyItemListsOneToSevenUpperCaseMethods(t *testing.T) {
+	for _, pointer := range []string{
+		"description.schema.json#/$defs/apply/properties/methods",
+		"run-credential-answer.schema.json#/properties/credential/allOf/1/properties/apply/items/properties/methods",
+	} {
+		schema := compile(t, pointer)
+		for doc, accept := range map[string]bool{
+			`["GET"]`:         true,
+			`["HEAD", "GET"]`: true,
+			`["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]`: true,
+			`[]`:             false,
+			`["GET", "GET"]`: false,
+			`["get"]`:        false,
+			`["Get"]`:        false,
+			`["TRACE"]`:      false,
+			`"GET"`:          false,
+			`[1]`:            false,
+		} {
+			if err := validate(schema, []byte(doc)); (err == nil) != accept {
+				t.Errorf("%s: %s, accepted %v, want %v", pointer, doc, err == nil, accept)
+			}
+		}
+	}
+}
+
 // TestAPathTemplateAndItsFilledFormFollowForagersPathGrammar pins the pattern of a
 // source apply path template: it accepts a path in Forager's path grammar with no
 // space character, {target.path} at most once and no other { or }, a / right before
@@ -182,10 +210,11 @@ func TestFilledPathsLeaveOutAPathTheyAlreadyHave(t *testing.T) {
 }
 
 // applyItem is one description item of the source apply for the helper below: its hosts,
-// scheme, username and header, and its path templates.
+// scheme, username, header and methods, and its path templates.
 type applyItem struct {
 	hosts                    []string
 	scheme, username, header string
+	methods                  []string
 	templates                []string
 }
 
@@ -195,19 +224,22 @@ type exploreItem struct {
 	from                     int
 	hosts                    []string
 	scheme, username, header string
+	methods                  []string
 	paths                    []string
 }
 
 // fillExploreCall makes the items of the run configuration for a run with no target. See
 // $defs.apply in description.schema.json. It fills each template of an item for every
 // resource in the order of the call's resources, one template after another. The paths of
-// the items that share host, scheme, username and header are a group, one for each host of
-// an item. Before the split into items of at most 32 paths, a path is dropped when another
+// the items that share host, scheme, username, header and methods are a group, one for
+// each host of an item. Items share methods when they list the same methods in any order,
+// or when neither lists any. Before the split into items of at most 32 paths, a path is dropped when another
 // path of its group covers it. A path is dropped too when an equal path comes earlier: the
 // earlier item first, then the earlier path of one item. A path is dropped only when that
 // holds on every host of its item. The adapter refuses the call when a path is covered on
 // some hosts and not on others. It refuses the call too for an equal, covered or
-// overlapping path between two groups of one host. Forager's policy package decides what
+// overlapping path between two groups of one host that differ in scheme, username or
+// header; two groups that differ only in methods are not refused. Forager's policy package decides what
 // covers and what overlaps. An item whose paths are all dropped has no chunk.
 func fillExploreCall(items []applyItem, resources []string) (out []exploreItem, refused bool) {
 	const chunk = 32
@@ -216,17 +248,19 @@ func fillExploreCall(items []applyItem, resources []string) (out []exploreItem, 
 		path        string
 	}
 	type group struct {
-		host    string
-		entries []entry
-		kept    []string
+		host                     string
+		scheme, username, header string
+		entries                  []entry
+		kept                     []string
 	}
 	var groups []*group
 	byKey := map[string]*group{}
 	groupOf := func(item applyItem, host string) *group {
-		key := strings.Join([]string{host, item.scheme, item.username, item.header}, "\x00")
+		methods := slices.Sorted(slices.Values(item.methods))
+		key := strings.Join(append([]string{host, item.scheme, item.username, item.header}, methods...), "\x00")
 		g := byKey[key]
 		if g == nil {
-			g = &group{host: host}
+			g = &group{host: host, scheme: item.scheme, username: item.username, header: item.header}
 			byKey[key] = g
 			groups = append(groups, g)
 		}
@@ -288,7 +322,7 @@ func fillExploreCall(items []applyItem, resources []string) (out []exploreItem, 
 	}
 	for i, g := range groups {
 		for _, other := range groups[:i] {
-			if g.host != other.host {
+			if g.host != other.host || (g.scheme == other.scheme && g.username == other.username && g.header == other.header) {
 				continue
 			}
 			for _, a := range g.kept {
@@ -303,7 +337,7 @@ func fillExploreCall(items []applyItem, resources []string) (out []exploreItem, 
 	for i, paths := range kept {
 		for len(paths) > 0 {
 			n := min(chunk, len(paths))
-			out = append(out, exploreItem{i, items[i].hosts, items[i].scheme, items[i].username, items[i].header, paths[:n]})
+			out = append(out, exploreItem{i, items[i].hosts, items[i].scheme, items[i].username, items[i].header, items[i].methods, paths[:n]})
 			paths = paths[n:]
 		}
 	}
@@ -329,8 +363,8 @@ func fillers(count int, at map[int]string) []string {
 // paths when a path of its group covers it on every host of its item. The adapter refuses
 // the call when a path is covered on some hosts only. Of two equal paths the first of the
 // description stays. The adapter also refuses an equal, covered or overlapping path
-// between two groups of one host. A group is the items that share host, scheme, username
-// and header on a host.
+// between two groups of one host that differ in scheme, username or header. A group is the
+// items that share host, scheme, username, header and methods on a host.
 func TestAnExploreCallDropsCoveredPathsBeforeItSplitsThem(t *testing.T) {
 	const a, b = "code.example.com", "other.example.com"
 	bearer := func(templates ...string) applyItem {
@@ -347,6 +381,9 @@ func TestAnExploreCallDropsCoveredPathsBeforeItSplitsThem(t *testing.T) {
 	}
 	headerAs := func(name string, templates ...string) applyItem {
 		return applyItem{hosts: []string{a}, scheme: "header", header: name, templates: templates}
+	}
+	reads := func(methods []string, templates ...string) applyItem {
+		return applyItem{hosts: []string{a}, scheme: "bearer", methods: methods, templates: templates}
 	}
 	other := func(templates ...string) applyItem {
 		return applyItem{hosts: []string{b}, scheme: "bearer", templates: templates}
@@ -409,12 +446,32 @@ func TestAnExploreCallDropsCoveredPathsBeforeItSplitsThem(t *testing.T) {
 		{name: "a covered path in two groups of one host is refused", items: []applyItem{bearer("/{target.path}/*"), header("/{target.path}/issues")}, resources: []string{"group"}, refused: true},
 		{name: "a path in two groups of one host that do not overlap is kept", items: []applyItem{bearer("/a/{target.path}"), header("/b/{target.path}")}, resources: []string{"x"},
 			want: []exploreItem{one(0, "bearer", "/a/x"), {from: 1, hosts: []string{a}, scheme: "header", header: "X-Api-Key", paths: []string{"/b/x"}}}},
+		{name: "an equal path in two items with the same methods in another order is a duplicate and is left out", items: []applyItem{reads([]string{"GET", "HEAD"}, "/user"), reads([]string{"HEAD", "GET"}, "/user")}, resources: []string{"a"},
+			want: []exploreItem{{from: 0, hosts: []string{a}, scheme: "bearer", methods: []string{"GET", "HEAD"}, paths: []string{"/user"}}}},
+		{name: "an equal path in two items with different methods is kept in both and not refused", items: []applyItem{reads([]string{"GET", "HEAD"}, "/user"), reads([]string{"POST"}, "/user")}, resources: []string{"a"},
+			want: []exploreItem{
+				{from: 0, hosts: []string{a}, scheme: "bearer", methods: []string{"GET", "HEAD"}, paths: []string{"/user"}},
+				{from: 1, hosts: []string{a}, scheme: "bearer", methods: []string{"POST"}, paths: []string{"/user"}},
+			}},
+		{name: "an equal path in an item with methods and an item with none is kept in both and not refused", items: []applyItem{reads([]string{"GET"}, "/user"), reads(nil, "/user")}, resources: []string{"a"},
+			want: []exploreItem{
+				{from: 0, hosts: []string{a}, scheme: "bearer", methods: []string{"GET"}, paths: []string{"/user"}},
+				{from: 1, hosts: []string{a}, scheme: "bearer", paths: []string{"/user"}},
+			}},
+		{name: "a covered path in an item with other methods is not dropped", items: []applyItem{reads([]string{"GET"}, "/{target.path}/*"), reads([]string{"POST"}, "/{target.path}/issues")}, resources: []string{"group"},
+			want: []exploreItem{
+				{from: 0, hosts: []string{a}, scheme: "bearer", methods: []string{"GET"}, paths: []string{"/group/*"}},
+				{from: 1, hosts: []string{a}, scheme: "bearer", methods: []string{"POST"}, paths: []string{"/group/issues"}},
+			}},
+		{name: "a covered path in an item with the same methods is dropped", items: []applyItem{reads([]string{"GET"}, "/{target.path}/*"), reads([]string{"GET"}, "/{target.path}/issues")}, resources: []string{"group"},
+			want: []exploreItem{{from: 0, hosts: []string{a}, scheme: "bearer", methods: []string{"GET"}, paths: []string{"/group/*"}}}},
+		{name: "an equal path in two groups that differ in the scheme and in methods is refused", items: []applyItem{reads([]string{"GET"}, "/user"), {hosts: []string{a}, scheme: "header", header: "X-Api-Key", methods: []string{"POST"}, templates: []string{"/user"}}}, resources: []string{"a"}, refused: true},
 		{name: "an equal path in two groups of two hosts is kept", items: []applyItem{bearer("/user"), other("/user")}, resources: []string{"a"},
 			want: []exploreItem{one(0, "bearer", "/user"), {from: 1, hosts: []string{b}, scheme: "bearer", paths: []string{"/user"}}}},
 	} {
 		got, refused := fillExploreCall(tc.items, tc.resources)
 		same := func(x, y exploreItem) bool {
-			return x.from == y.from && slices.Equal(x.hosts, y.hosts) && x.scheme == y.scheme && x.username == y.username && x.header == y.header && slices.Equal(x.paths, y.paths)
+			return x.from == y.from && slices.Equal(x.hosts, y.hosts) && x.scheme == y.scheme && x.username == y.username && x.header == y.header && slices.Equal(x.methods, y.methods) && slices.Equal(x.paths, y.paths)
 		}
 		if refused != tc.refused || !slices.EqualFunc(got, tc.want, same) {
 			t.Errorf("%s: got %d items, refused %v; want %d items, refused %v\n got %v\nwant %v", tc.name, len(got), refused, len(tc.want), tc.refused, got, tc.want)
