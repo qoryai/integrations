@@ -1061,12 +1061,16 @@ type Credential struct {
 
 // CredentialApply is one item of a credential's apply: where the access token goes. Scheme is
 // "bearer", "basic" with Username, or "header" with Header; Paths empty means every path.
+// Methods lists the HTTP methods the access token is set on, 1 to 7 of GET, HEAD, POST, PUT,
+// PATCH, DELETE and OPTIONS, none twice. Omit it for every method. An adapter never sends
+// an empty list to mean no method: the schema refuses it.
 type CredentialApply struct {
 	Hosts    []string `json:"hosts,case:strict"`
 	Scheme   string   `json:"scheme,case:strict"`
 	Username string   `json:"username,omitempty,case:strict"`
 	Header   string   `json:"header,omitempty,case:strict"`
 	Paths    []string `json:"paths,omitempty,case:strict"`
+	Methods  []string `json:"methods,omitempty,case:strict"`
 }
 
 // Check reports the first rule of run-credential-answer.schema.json that the answer
