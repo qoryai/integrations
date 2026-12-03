@@ -421,10 +421,13 @@ change what an existing reader or program relies on, and notes it under Upgradin
   answer, may have `methods`: the HTTP methods the credential is set on, 1 to 7 of `GET`,
   `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` and `OPTIONS`, in upper case, none twice. Absent
   means every method, as before. A request to a host and a path of the item with another
-  method gets no credential, as a path that no apply item covers does: the request goes out
-  unchanged, and the gateway does not refuse it. An adapter lists `methods` so that a credential
-  is restricted to reads. `description.schema.json` (`$defs/apply`) and
-  `run-credential-answer.schema.json` have the member, and `CredentialApply` has `Methods`.
+  method gets no value from the item, and the gateway decides it as a request to a path that no
+  apply item covers. A request with an `X-HTTP-Method-Override`, `X-HTTP-Method` or
+  `X-Method-Override` header gets no value from an item with `methods`. A host that reads the
+  method from the body, such as a `_method` form field, can still get another method with the
+  value. An adapter lists `methods` so that a credential is restricted to reads.
+  `description.schema.json` (`$defs/apply`) and `run-credential-answer.schema.json` have the
+  member, and `CredentialApply` has `Methods`.
   Items with different methods are different groups: Qory Apiary drops a covered path only
   among items that share host, scheme, username, header and methods, and it does not refuse an
   equal path in items that differ only in methods. An answer item with no `methods` is outside
