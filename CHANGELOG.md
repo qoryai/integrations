@@ -422,7 +422,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` and `OPTIONS`, in upper case, none twice. Absent
   means every method, as before. A request to a host and a path of the item with another
   method gets no credential, as a path that no apply item covers does: the request goes out
-  unchanged, and the gateway answers no 403. An adapter lists `methods` so that a credential
+  unchanged, and the gateway does not refuse it. An adapter lists `methods` so that a credential
   is restricted to reads. `description.schema.json` (`$defs/apply`) and
   `run-credential-answer.schema.json` have the member, and `CredentialApply` has `Methods`.
   Items with different methods are different groups: Qory Apiary drops a covered path only
