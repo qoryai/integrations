@@ -430,6 +430,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   equal path in items that differ only in methods. An answer item with no `methods` is outside
   an entry that lists `methods`. A description or an answer may point to `methods` in
   `must_understand`.
+- A next session of a run whose subject is a work item has that work item:
+  `inputs.work_item.id` of the next-session answer is the id of the work item. qory stops the
+  run and asks the person to report it to their Qory Apiary admin when the answer has
+  another id or none. The run contract README describes the rule; the schemas do not change.
 - A findings post of the run contract may have an empty `events` when `bases` has at
   least one entry, so that a run with no event to post can send the base of its take in.
   Qory Apiary then stores the bases and writes no event, and the answer has an empty
