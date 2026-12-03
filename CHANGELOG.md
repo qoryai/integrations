@@ -417,11 +417,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
-- The README of the run contract states which work item a next session has: for a run whose
-  subject is a work item, `inputs.work_item.id` of a next-session answer that has a next
-  session is the id of that work item. qory stops the run, with a line that tells the person
-  to report the run to their Qory Apiary admin, on an answer with another id or none. The
-  schemas do not change.
+- A next session of a run whose subject is a work item has that work item:
+  `inputs.work_item.id` of the next-session answer is the id of the work item. qory stops the
+  run and asks the person to report it to their Qory Apiary admin when the answer has
+  another id or none. The run contract README describes the rule; the schemas do not change.
 - A findings post of the run contract may have an empty `events` when `bases` has at
   least one entry, so that a run with no event to post can send the base of its take in.
   Qory Apiary then stores the bases and writes no event, and the answer has an empty

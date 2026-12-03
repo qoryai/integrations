@@ -37,9 +37,9 @@ numbers in the answers are the control plane's sequence numbers and have none.
 ## The work item of a next session
 
 For a run whose subject is a work item, `inputs.work_item.id` of each next-session answer
-that has a next session is the id of that work item. qory stops the run, with a line that
-tells the person to report the run to their Qory Apiary admin, when the answer has another
-id or has no `inputs.work_item`.
+that has a next session is the id of that work item. qory stops the run and asks the person
+to report the run to their Qory Apiary admin, when the answer has another id or has no
+`inputs.work_item`.
 
 ## Members a reader does not define
 
