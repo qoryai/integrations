@@ -1199,6 +1199,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- The model list names Claude Fable 5.2, not Claude Fable 5.1. The ids are `claude-fable-5-2` in
+  `descriptions/anthropic.json` and `descriptions/claude-subscription.json`, and
+  `anthropic/claude-fable-5.2` in `descriptions/openrouter.json`. A session setting that
+  names `claude-fable-5-1` needs the new id.
 - `full_suite` moves into `type_settings`, a new member of the run documents and of the
   next-session answer for a session. `type_settings` is an object whose members this
   contract does not list. The process of the workspace type registers its schema, and
