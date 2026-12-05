@@ -26,6 +26,12 @@ that belong to the type of the workspace. This contract lists none of its member
 process of the workspace type registers the schema of `type_settings`, and the schema of
 the software factory requires `full_suite` in it.
 
+## Build in a run
+
+A run whose documents carry `build` builds the environment image of its target in the run.
+It reports the result with Forager's `dev.qory.run.built`. No schema in this repository
+restricts that event to a step.
+
 ## Session numbers
 
 A workflow session after session 1 starts only after a next-session answer with `next`

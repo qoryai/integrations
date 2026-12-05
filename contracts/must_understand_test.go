@@ -389,10 +389,10 @@ var closedSites = map[string][]string{
 	"integration/sources-disconnect.schema.json":        {""},
 	"integration/definitions.schema.json":               {"/$defs/applied_value/else", "/$defs/change_address", "/$defs/destination", "/$defs/listing", "/$defs/person", "/$defs/target", "/$defs/target/properties/address"},
 	"run/documents.schema.json": {
-		"", "/$defs/deliver_entry", "/$defs/harness", "/$defs/harness_base", "/$defs/harness_module", "/$defs/harness_section",
+		"", "/$defs/build", "/$defs/deliver_entry", "/$defs/harness", "/$defs/harness_base", "/$defs/harness_module", "/$defs/harness_section",
 		"/$defs/harness_section/properties/bind", "/$defs/harness_selection", "/$defs/harness_source",
 		"/$defs/harness_workflow", "/$defs/harness_workflow/properties/before_session",
-		"/$defs/harness_workflow/properties/before_session/properties/pinned_by", "/$defs/model_choice", "/$defs/prebuild_inputs", "/$defs/run_settings",
+		"/$defs/harness_workflow/properties/before_session/properties/pinned_by", "/$defs/model_choice", "/$defs/run_settings",
 		"/$defs/run_settings/properties/provider_models/items", "/$defs/run_settings/properties/tiers",
 		"/$defs/subject", "/$defs/tier/else",
 	},
@@ -1383,6 +1383,42 @@ func TestMustUnderstandListsReadTargetsAndNotFurtherTargets(t *testing.T) {
 		doc.(map[string]any)["must_understand"] = []any{pointer}
 		if got := schema.Validate(doc); (got == nil) != ok {
 			t.Errorf("must_understand with %s: %v, want accepted %v", pointer, got, ok)
+		}
+	}
+}
+
+// TestMustUnderstandListsBuild pins that the must_understand of the run documents accepts
+// a pointer to build and to each of its members, and refuses a pointer to a member of
+// build that the schema does not define, and that CheckMustUnderstand resolves the same
+// pointers through the type Documents.
+func TestMustUnderstandListsBuild(t *testing.T) {
+	schema := compileRun(t, runSchema("documents"))
+	for pointer, ok := range map[string]bool{
+		"/build":                              true,
+		"/build/environment_ref":              true,
+		"/build/image_destination":            true,
+		"/build/environment_destination":      true,
+		"/build/environment_image":            true,
+		"/build/largest_prebuilt_image_bytes": true,
+		"/build/zz":                           false,
+		"/build/":                             false,
+		"/build/image_destination/0":          false,
+		"/image_destination":                  false,
+		"/environment_destination":            false,
+		"/environment_image":                  false,
+		"/largest_prebuilt_image_bytes":       false,
+	} {
+		doc, err := contracts.RunDocument("fixtures/documents/build.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc.(map[string]any)["must_understand"] = []any{pointer}
+		if got := schema.Validate(doc); (got == nil) != ok {
+			t.Errorf("must_understand with %s: %v, want accepted %v", pointer, got, ok)
+		}
+		err = contracts.CheckMustUnderstand([]byte(fmt.Sprintf(`{"must_understand":[%q]}`, pointer)), contracts.Documents{})
+		if (err == nil) != ok {
+			t.Errorf("CheckMustUnderstand with %s: %v, want accepted %v", pointer, err, ok)
 		}
 	}
 }

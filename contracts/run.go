@@ -37,11 +37,10 @@ const MaxInputs = 768 << 10
 // requirement, the run stops. It reads none of the other machine harness settings of that
 // file and none of its git and env sections, so the harness file of the target does not
 // set how the run starts. A run of the step workflow has Subject, RunSettings and
-// Workflow, and runs the workflow named in Workflow. A run of the step prebuild has
-// Access, Target, ImageDestination and exactly one of EnvironmentDestination and
-// EnvironmentImage, and no TargetVersion, Subject, RunSettings, TimeLimitMinutes,
-// SharedRun, TypeSettings, Workflow, HarnessHidden or Harness. TimeLimitMinutes,
-// SharedRun and TypeSettings are set only for the step workflow. The documents are the
+// Workflow, and runs the workflow named in Workflow. Build is optional and set only with
+// Target: a run with Build builds the environment image of its target, as [Build]
+// describes. TimeLimitMinutes, SharedRun and TypeSettings are set only for the step
+// workflow. The documents are the
 // documents of session 1: its Workflow, RunSettings, TimeLimitMinutes, TypeSettings and
 // Inputs. With SharedRun, each later session comes from the answer to the next-session
 // request, as [NextSessionAnswer] describes. Inputs is the step's input as the control
@@ -63,7 +62,7 @@ type Documents struct {
 	Access string  `json:"access,omitempty,case:strict"`
 	Target *Target `json:"target,omitempty,case:strict"`
 	// ReadTargets are the places that the run only reads, 0 to [MaxReadTargets] of them.
-	// It is never set for the step prebuild, and it is set with or without Target. The
+	// It is set with or without Target. The
 	// run only reads a place in it: it changes, pushes and delivers nothing to the place.
 	// Target stays the one place where the run's change would go, and Access applies to
 	// Target only. No two entries have the same Collection, and none has the Collection
@@ -71,7 +70,7 @@ type Documents struct {
 	// version: TargetVersion is the version of Target only. A nil list is left out, and
 	// an empty list is written as [].
 	ReadTargets []Target `json:"read_targets,omitzero,case:strict"`
-	// TargetVersion is set only with Target, and never for the step prebuild: the
+	// TargetVersion is set only with Target: the
 	// version of the target at which the control plane checked for a harness file, the
 	// resolved_at of the read at the path of the harness file, whether the read returned
 	// the file or found: false.
@@ -145,37 +144,11 @@ type Documents struct {
 	// settings of that file and none of its git and env sections, so the harness file of
 	// the target does not set how the run starts.
 	Harness *HarnessDocument `json:"harness,omitempty,case:strict"`
-	// ImageDestination is set exactly for the step prebuild: the place at the registry
-	// where the build pushes the target image, the image that the runs of the target
-	// start from, such as registry.example.com/targets/0123456789abcdef. The target
-	// image contains the environment, the agent, the target's files and the results of
-	// the setup commands. The place is a host, an optional port and a path, with no tag
-	// and no digest; the host contains a dot, has a port, or is localhost, and a
-	// Docker Hub host, docker.io, index.docker.io, registry-1.docker.io,
-	// registry.hub.docker.com or registry.docker.com, in any case and with or without a
-	// port, is refused. The run reports the image by its digest.
-	ImageDestination string `json:"image_destination,omitempty,case:strict"`
-	// EnvironmentDestination is set only for the step prebuild: the place at the
-	// registry where the build pushes the environment image, in the form of
-	// ImageDestination. The environment image is built from the environment definition
-	// alone, and is one image for all of the organisation's targets with the same
-	// environment definition. The build pushes nothing there when the environment
-	// definition alone does not determine the environment image.
-	EnvironmentDestination string `json:"environment_destination,omitempty,case:strict"`
-	// EnvironmentImage is set only for the step prebuild: the organisation's existing
-	// environment image for this environment definition, by digest: a place at the
-	// registry in the form of ImageDestination, then @sha256: and 64 lower-case
-	// hexadecimal digits, at most 327 characters. A name with no host is refused, and a
-	// Docker Hub host, docker.io, index.docker.io, registry-1.docker.io,
-	// registry.hub.docker.com or registry.docker.com, in any case and with or without a
-	// port, is refused. The build starts the target image from it and builds no
-	// environment image. A run of the step prebuild has exactly one of
-	// EnvironmentDestination and EnvironmentImage.
-	EnvironmentImage string `json:"environment_image,omitempty,case:strict"`
-	// LargestPrebuiltImageBytes is set only for the step prebuild: the largest size, in
-	// decimal bytes, that the target image of the build may have, at least 1 and within
-	// int64. When it is nil, the image has no size limit.
-	LargestPrebuiltImageBytes *int64 `json:"largest_prebuilt_image_bytes,omitempty,case:strict"`
+	// Build is set only with Target, when the run builds the environment image of its
+	// target: see [Build]. The control plane lists "/build" in MustUnderstand whenever it
+	// sends Build, so a qory that does not know Build refuses the documents instead of
+	// starting without a build. The schema cannot check that.
+	Build *Build `json:"build,omitempty,case:strict"`
 	// Deliver is set only with Workflow and with Access "write": the artifacts that the
 	// run delivers, 1 to [MaxDeliver] entries with different types, which the control
 	// plane writes whenever the process version of the workspace has a type to deliver.
@@ -191,6 +164,54 @@ type Documents struct {
 	// it. A reader refuses documents whose MustUnderstand lists a pointer to a member that
 	// this type does not have: [CheckMustUnderstand] returns an error for them.
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
+}
+
+// Build is the build that a run does, the build member of the run's documents,
+// documents.schema.json: the environment image of the run's target. It has EnvironmentRef,
+// ImageDestination, exactly one of EnvironmentDestination and EnvironmentImage, and
+// optionally LargestPrebuiltImageBytes. The run builds the head of the default line of
+// the place that Documents.Target names, which for a repository is the default branch,
+// from the fetch it makes, whatever Documents.TargetVersion is. It never builds
+// TargetVersion or the work branch, so one ticket's branch cannot change the cached
+// image. EnvironmentRef may predate the head it builds. A run with Build reports the
+// image with Forager's dev.qory.run.built.
+type Build struct {
+	// EnvironmentRef is the environment_ref that the build is for, as
+	// definitions.schema.json of the integration contract describes it: a newer
+	// environment_ref read for the collection while the run waits replaces it, and one
+	// read after the claim does not.
+	EnvironmentRef string `json:"environment_ref,case:strict"`
+	// ImageDestination is the place at the registry where the build pushes the target
+	// image, the image that the runs of the target start from, such as
+	// registry.example.com/targets/0123456789abcdef. The target image contains the
+	// environment, the agent, the target's files and the results of the setup commands.
+	// The place is a host, an optional port and a path, with no tag and no digest; the
+	// host contains a dot, has a port, or is localhost, and a Docker Hub host, docker.io,
+	// index.docker.io, registry-1.docker.io, registry.hub.docker.com or
+	// registry.docker.com, in any case and with or without a port, is refused. The run
+	// reports the image by its digest.
+	ImageDestination string `json:"image_destination,case:strict"`
+	// EnvironmentDestination is the place at the registry where the build pushes the
+	// environment image, in the form of ImageDestination. The environment image is built
+	// from the environment definition alone, and is one image for all of the
+	// organisation's targets with the same environment definition. The build pushes
+	// nothing there when the environment definition alone does not determine the
+	// environment image. A build has exactly one of EnvironmentDestination and
+	// EnvironmentImage.
+	EnvironmentDestination string `json:"environment_destination,omitempty,case:strict"`
+	// EnvironmentImage is the organisation's existing environment image for this
+	// environment definition, by digest: a place at the registry in the form of
+	// ImageDestination, then @sha256: and 64 lower-case hexadecimal digits, at most 327
+	// characters. A name with no host is refused, and a Docker Hub host, docker.io,
+	// index.docker.io, registry-1.docker.io, registry.hub.docker.com or
+	// registry.docker.com, in any case and with or without a port, is refused. The build
+	// starts the target image from it and builds no environment image. A build has
+	// exactly one of EnvironmentDestination and EnvironmentImage.
+	EnvironmentImage string `json:"environment_image,omitempty,case:strict"`
+	// LargestPrebuiltImageBytes is the largest size, in decimal bytes, that the target
+	// image of the build may have, at least 1 and within int64. When it is nil, the image
+	// has no size limit.
+	LargestPrebuiltImageBytes *int64 `json:"largest_prebuilt_image_bytes,omitempty,case:strict"`
 }
 
 // HarnessDocument is the run's harness, documents.schema.json. It is the harness document
@@ -642,8 +663,7 @@ type Subject struct {
 // RunSettings is the run's run_settings, documents.schema.json: the runtime and
 // model settings the job composes the agent's harness with, the settings of session 1.
 // Runtime is the runtime of session 1 and of each later session whose [ModelChoice] has
-// no Runtime. Each run of the step workflow has RunSettings, and a run of the step
-// prebuild has none. RunSettings contains no key or secret.
+// no Runtime. Each run of the step workflow has RunSettings. RunSettings contains no key or secret.
 // With no provider chosen, Model, Effort, ProviderModels and Tiers are empty: the run
 // uses the run's default model provider credential, a local model provider credential
 // when the run configuration has none, and the runtime's default model. Effort and
@@ -851,14 +871,14 @@ const (
 	EndCodePushCredentialMissing EndCode = "push_credential_missing"
 	// EndCodePushRefused: a push of the run's commits was refused with status 403.
 	EndCodePushRefused EndCode = "push_refused"
-	// EndCodePrebuiltImageTooLarge: the image of the target is larger than
-	// [Documents.LargestPrebuiltImageBytes].
+	// EndCodePrebuiltImageTooLarge: the image that the build in the run made
+	// from the target is larger than [Build.LargestPrebuiltImageBytes].
 	EndCodePrebuiltImageTooLarge EndCode = "prebuilt_image_too_large"
 	// EndCodePushNotRecorded: qory pushed the run's commits, and the control plane has
 	// no record of the push.
 	EndCodePushNotRecorded EndCode = "push_not_recorded"
-	// EndCodeEnvironmentImageMissing: the prebuild's environment image
-	// ([Documents.EnvironmentImage]) is not in the registry.
+	// EndCodeEnvironmentImageMissing: the environment image of the build in the
+	// run ([Build.EnvironmentImage]) is not in the registry.
 	EndCodeEnvironmentImageMissing EndCode = "environment_image_missing"
 	// EndCodePushHeadChanged: the branch head at the forge is not the commit that the run
 	// expected (its start commit, or its last push), or the branch is missing.
@@ -894,8 +914,8 @@ const (
 	EndCodeHistoryRewritten EndCode = "history_rewritten"
 	// EndCodeRunAPIFailed: a call from qory to the run API failed.
 	EndCodeRunAPIFailed EndCode = "run_api_failed"
-	// EndCodePrebuildFailed: a prebuild failed: its build, the pull of its base image, or
-	// the push or verification of the image it built.
+	// EndCodePrebuildFailed: the build in the run failed: its build, the pull of its base
+	// image, or the push or verification of the image it built.
 	EndCodePrebuildFailed EndCode = "prebuild_failed"
 	// EndCodeNextSessionFailed: the next-session request after a session failed: Qory
 	// Apiary refused it or did not answer.
