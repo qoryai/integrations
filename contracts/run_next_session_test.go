@@ -377,17 +377,6 @@ func TestTheDocumentsMembersOfTheSessions(t *testing.T) {
 			t.Errorf("an empty Documents is written with %s: %s", m, out)
 		}
 	}
-	for _, name := range runFiles(t, "fixtures/documents") {
-		if !strings.HasPrefix(path.Base(name), "prebuild") {
-			continue
-		}
-		prebuild := fixture(t, strings.TrimPrefix(name, "fixtures/"))
-		for _, m := range []string{"time_limit_minutes", "shared_run", "type_settings"} {
-			if _, ok := prebuild[m]; ok {
-				t.Errorf("%s has %s", name, m)
-			}
-		}
-	}
 }
 
 // TestTypeSettingsAreOptionalInAnAnswerAndFullSuiteOutsideIsUndefined pins that the

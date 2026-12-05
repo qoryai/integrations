@@ -9,6 +9,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Upgrading
 
+- Send and read the build of the environment image in `build` of the run documents. The
+  top-level members `image_destination`, `environment_destination`, `environment_image`
+  and `largest_prebuilt_image_bytes`, the step `prebuild`, `$defs/prebuild_inputs` and
+  the Go fields `Documents.ImageDestination`, `Documents.EnvironmentDestination`,
+  `Documents.EnvironmentImage` and `Documents.LargestPrebuiltImageBytes` are gone, and
+  `step` has the one value `workflow`. A reader ignores a top-level `image_destination`
+  as it ignores any member that the schema does not define. No release had them:
+  `contracts/run/v1` is not in a tag.
 - Read the `text` of a `change_request` entry as Markdown with no rule on its lines. The
   entry refused a line that starts with `<!-- qory:start -->` or `<!-- qory:end -->`.
   A `reply` whose `text` has such a line passes `changes.schema.json`. A kind that needs
@@ -37,8 +45,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
   required, in place of the one object `{type, send}`. It has at most 16 entries, and at
   least 1 when it is present. `type` has the grammar of `submit.type`, and `send` has
   the values of `submit.send`. A run without `deliver` delivers nothing. `deliver` is
-  present only on a run with `workflow` and with `access` `write`, and never on a run of
-  the step `prebuild`. No two entries have the same `type`. The schema cannot check that,
+  present only on a run with `workflow` and with `access` `write`. No two entries have
+  the same `type`. The schema cannot check that,
   so a reader calls `Documents.Check` after it decodes the documents. A reader ignores
   a `submit` member, because the schema does not define it. The closed copy that
   `CompileRunClosed` builds for a writer's test refuses it, and a reader refuses a
@@ -50,7 +58,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   with 0 to 20 entries, and `[]` is valid. The run only reads a place in `read_targets`:
   it changes, pushes and delivers nothing to it. `target` stays the one place where a run
   changes, and `access` applies to `target` only. `read_targets` is present with or
-  without `target`, and never on a run of the step `prebuild`. No two entries have the
+  without `target`. No two entries have the
   same `collection`, and no entry has the `collection` of `target`. The schema cannot
   check that, so a reader calls `Documents.Check` after it decodes the documents. An entry
   has no version: `target_version` applies to `target` only. In Go,
@@ -167,7 +175,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   any depth, and the control plane refuses a repeat, 400 `invalid_request`.
 - Change each reader and writer of the run documents from step `explore` to step
   `workflow`, and from `work_item` to `subject`. `step` was a pattern. It is the closed
-  enum `workflow` or `prebuild`, so a document with step `explore` fails
+  enum `workflow`, so a document with step `explore` fails
   `documents.schema.json`. A step `workflow` runs the workflow named in `workflow`. A step
   `workflow` requires `workflow`. `workflow` still requires `harness_hidden`, and
   `harness` or `target_version`. `run_settings`, `time_limit_minutes`, `shared_run` and
@@ -688,11 +696,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
   to say why a run failed, and the schema lists each with its cause in plain words:
   `push_credential_missing` (the run's configuration has no credential with the purpose
   `push`), `push_refused` (a push of the run's commits was refused with status 403),
-  `prebuilt_image_too_large` (the image of the target is larger than
-  `largest_prebuilt_image_bytes`), `push_not_recorded` (qory pushed the run's commits
-  and the control plane has no record of the push), `environment_image_missing` (the
-  prebuild's environment image, `environment_image` in the run documents, is not in the
-  registry), `push_head_changed` (the branch head at the forge is not the commit that
+  `prebuilt_image_too_large` (the image that the build in the run made from the target
+  is larger than `largest_prebuilt_image_bytes` of the build), `push_not_recorded`
+  (qory pushed the run's commits and the control plane has no record of the push),
+  `environment_image_missing` (the environment image of the build in the run,
+  `build.environment_image` in the run documents, is not in the registry),
+  `push_head_changed` (the branch head at the forge is not the commit that
   the run expected, its start commit or its last push, or the branch is missing),
   `push_scope_refused` (a commit of the session changes a file that the session may not
   change: a file outside its plan's scope at the session's start, or any file outside
@@ -708,9 +717,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `forge_unreachable` (qory could not reach the forge), `history_rewritten` (the HEAD of
   the run's working folder does not descend from the commit that the run started from,
   so a push would not be a fast-forward), `run_api_failed` (a call from qory to the run
-  API failed), `prebuild_failed` (a prebuild failed: its build, the pull of its base
-  image, or the push or verification of the image it built), `next_session_failed`
-  (the next-session request after a session failed: Qory Apiary refused it or did not
+  API failed), `prebuild_failed` (the build in the run failed: its build, the pull of its base image,
+  or the push or verification of the image it built), `next_session_failed` (the
+  next-session request after a session failed: Qory Apiary refused it or did not
   answer) and `outputs_invalid` (qory's output check stopped the run before the push: an
   output does not match its output type). A `reason` that is not in
   the list passes the schema, as a newer qory may send a code that an older reader does
@@ -788,17 +797,15 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `time_limit_minutes` is the time limit of session 1, in minutes, from 1 to 1440.
   `shared_run` is `true` when qory sends the next-session request after each session.
   `type_settings` is an object whose members this contract does not list. `shared_run`
-  left out is the same as `false`. A run of the step `prebuild` has none of the three.
+  left out is the same as `false`.
 - The run documents of every run of the step `explore` contain `run_settings`, and
-  `contracts.Documents.RunSettings` is set for each of them. A run of the step
-  `prebuild` has no `run_settings`. The runtime of session 1 is `run_settings.runtime`,
-  and the runtime of a later session is the `runtime` of its `model_choice`, or
-  `run_settings.runtime` when it has none.
-- The run documents of the step `prebuild` can contain `largest_prebuilt_image_bytes`,
-  and `contracts.Documents` has it as `LargestPrebuiltImageBytes`, an `*int64`: the
-  largest size, in decimal bytes, that the target image of the build may have. It is an
-  integer of at least 1 and at most 9223372036854775807. A run of any other step has no
-  `largest_prebuilt_image_bytes`. When it is absent, the image has no size limit.
+  `contracts.Documents.RunSettings` is set for each of them. The runtime of session 1 is
+  `run_settings.runtime`, and the runtime of a later session is the `runtime` of its
+  `model_choice`, or `run_settings.runtime` when it has none.
+- The `build` of the run documents can contain `largest_prebuilt_image_bytes`, and
+  `contracts.Build` has it as `LargestPrebuiltImageBytes`, an `*int64`: the largest size,
+  in decimal bytes, that the target image of the build may have. It is an integer of at
+  least 1 and at most 9223372036854775807. When it is absent, the image has no size limit.
 - The run documents can contain `deliver`: the artifacts that the run delivers, a list of
   1 to 16 entries with `type` and `send`, both required. `type` is the
   name of the artifact type: lower-case letters and digits in groups joined by single
@@ -806,7 +813,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   plane writes the change_request entry at the end of the run or after the gate of the stage
   passes. The control plane writes `deliver` whenever the process version of the
   workspace has a type to deliver. `deliver` is present only on a run with `workflow` and
-  with `access` `write`, and never on a run of the step `prebuild`. `deliver` sets the
+  with `access` `write`. `deliver` sets the
   `type` and the `send` of each artifact that the run stores. On a run with a run code,
   qory takes these settings only from `deliver`, never from `process.yaml`. If `process.yaml`
   has different settings, qory prints one line with both values and uses `deliver` of
@@ -1134,15 +1141,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `RunListMaxLimit`.
 - The run documents, `contracts/run/v1/documents.schema.json`: the object that a machine
   receives, signed, when it redeems its run code. `step`, `domain` and `inputs` are
-  present for every run, and `access`, `target`, `target_version`, `work_item`,
+  present for every run. `access`, `target`, `target_version`, `work_item`,
   `run_settings`, `time_limit_minutes`, `shared_run`, `type_settings`, `workflow`,
-  `harness_hidden`, `harness`, `image_destination`, `environment_destination` and
-  `environment_image` by step. `target_version` is the exact
-  version at which the control plane checked for the harness file of the target.
+  `harness_hidden`, `harness` and `build` are present as the schema describes each.
+  `target_version` is the exact version at which the control plane checked for the harness file of the target.
   `harness` is present in three cases: that file is absent, its `harness` section has no
   `extends` and lists no module, or the file was not read. In each of these cases, the
-  machine composes `harness`. The registry host of `image_destination`,
-  `environment_destination` and `environment_image` is lower case only, and a Docker Hub
+  machine composes `harness`. The registry host of `build.image_destination`,
+  `build.environment_destination` and `build.environment_image` is lower case only, and a Docker Hub
   host is refused. `workflow` and each name in `harness.workflows` are a lower-case
   letter, then up to 54 lower-case letters, digits and hyphens, so that
   `workflow-<name>` stays within 64 characters. The rest of this entry applies to a
@@ -1199,6 +1205,21 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- The environment image is built in the run that needs it, not in a separate run. The
+  documents of a run have a new optional member, `build`: an object with
+  `environment_ref`, `image_destination`, exactly one of `environment_destination` and
+  `environment_image`, and optionally `largest_prebuilt_image_bytes`. Each member has the
+  rules that the top-level member of the same name had. `build` needs `target`, and so
+  `access`. It builds the head of the default line of the place of `target`, which for a
+  repository is the default branch, whatever `target_version` is. It never builds
+  `target_version` or the work branch, so the branch of one ticket cannot change the
+  cached image. The control plane lists `/build` in `must_understand` whenever it sends
+  `build`, so a qory that does not know `build` refuses the documents instead of
+  starting without a build. The schema does not check that. A run with `build` reports
+  its result with Forager's `dev.qory.run.built`. In Go, `contracts.Build` and
+  `Documents.Build` are new. The end codes `prebuilt_image_too_large`,
+  `environment_image_missing` and `prebuild_failed` keep their names and now describe the
+  build in the run.
 - The model list names Claude Fable 5.2, not Claude Fable 5.1. The ids are `claude-fable-5-2` in
   `descriptions/anthropic.json` and `descriptions/claude-subscription.json`, and
   `anthropic/claude-fable-5.2` in `descriptions/openrouter.json`. A session setting that

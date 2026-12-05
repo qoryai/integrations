@@ -41,9 +41,6 @@ func TestAWorkflowRunHasASubjectAndATrigger(t *testing.T) {
 	}
 	old := fixture(t, "documents/explore.json")
 	old["step"] = "explore"
-	delete(old, "run_settings")
-	delete(old, "workflow")
-	delete(old, "harness_hidden")
 	if err := schema.Validate(old); runRefusal(err) != "/step enum" {
 		t.Errorf("run documents of the step explore are refused for %q, want %q", runRefusal(err), "/step enum")
 	}
@@ -59,15 +56,10 @@ func TestAWorkflowRunHasASubjectAndATrigger(t *testing.T) {
 		"shared_run":         true,
 		"type_settings":      map[string]any{"full_suite": true},
 	} {
-		for _, c := range []struct {
-			fixture string
-			ok      bool
-		}{{"documents/explore.json", true}, {"documents/prebuild.json", false}} {
-			d := fixture(t, c.fixture)
-			d[member] = value
-			if err := schema.Validate(d); (err == nil) != c.ok {
-				t.Errorf("%s with %s: accepted %v, want %v: %v", c.fixture, member, err == nil, c.ok, err)
-			}
+		d := fixture(t, "documents/explore.json")
+		d[member] = value
+		if err := schema.Validate(d); err != nil {
+			t.Errorf("documents/explore.json with %s is refused: %v", member, err)
 		}
 	}
 }
@@ -135,8 +127,7 @@ func runRefusal(err error) string {
 }
 
 // TestAWorkflowStepHasAWorkflow pins that run documents of the step workflow without
-// workflow are refused for that member alone, and that run documents of the step
-// prebuild have no workflow.
+// workflow are refused for that member alone.
 func TestAWorkflowStepHasAWorkflow(t *testing.T) {
 	schema := compileRun(t, runSchema("documents"))
 	d := fixture(t, "documents/explore-workflow.json")
@@ -145,23 +136,14 @@ func TestAWorkflowStepHasAWorkflow(t *testing.T) {
 	if r := runRefusal(schema.Validate(d)); r != "/ required workflow" {
 		t.Errorf("run documents of the step workflow without workflow are refused for %q, want %q", r, "/ required workflow")
 	}
-	d = fixture(t, "documents/prebuild.json")
-	if err := schema.Validate(d); err != nil {
-		t.Errorf("documents/prebuild.json is refused: %v", err)
-	}
-	d["workflow"], d["harness_hidden"] = "hello", true
-	if schema.Validate(d) == nil {
-		t.Error("run documents of the step prebuild with workflow are accepted")
-	}
 }
 
-// TestATriggerIsAcceptedForAPrebuild pins that the trigger is not tied to the step: run
-// documents of the step prebuild with a trigger are accepted, as the contract says
-// nothing about a trigger for that step.
-func TestATriggerIsAcceptedForAPrebuild(t *testing.T) {
-	d := fixture(t, "documents/prebuild.json")
+// TestATriggerIsAcceptedWithABuild pins that the trigger is not tied to build: run
+// documents with a build and a trigger are accepted.
+func TestATriggerIsAcceptedWithABuild(t *testing.T) {
+	d := fixture(t, "documents/build.json")
 	d["trigger"] = "take_in"
 	if err := compileRun(t, runSchema("documents")).Validate(d); err != nil {
-		t.Errorf("run documents of the step prebuild with a trigger are refused: %v", err)
+		t.Errorf("run documents with a build and a trigger are refused: %v", err)
 	}
 }
