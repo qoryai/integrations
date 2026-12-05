@@ -28,7 +28,7 @@ the software factory requires `full_suite` in it.
 
 ## Build in a run
 
-A run whose documents carry `build` builds the environment image of its target in the run.
+A run whose documents have `build` builds the environment image of its target in the run.
 It reports the result with Forager's `dev.qory.run.built`. No schema in this repository
 restricts that event to a step.
 
@@ -53,7 +53,7 @@ A reader ignores a member that the schema of a document does not define, at any 
 The rule covers the run documents, the next-session answer, the next-session request and
 the three findings documents `findings`, `findings-post` and `findings-post-answer`. The
 findings refusal has no `must_understand`.
-It applies at the top level, and in `subject`, `run_settings`, each entry of `deliver`,
+It applies at the top level, and in `subject`, `build`, `run_settings`, each entry of `deliver`,
 `harness`, `model_choice` and each other object inside them.
 
 - `must_understand` lists the members that the reader must understand. Each is a JSON

@@ -9,6 +9,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Upgrading
 
+- Send and read the build of the environment image in `build` of the run documents. The
+  top-level members `image_destination`, `environment_destination`, `environment_image`
+  and `largest_prebuilt_image_bytes`, the step `prebuild`, `$defs/prebuild_inputs` and
+  the Go fields `Documents.ImageDestination`, `Documents.EnvironmentDestination`,
+  `Documents.EnvironmentImage` and `Documents.LargestPrebuiltImageBytes` are gone, and
+  `step` has the one value `workflow`. A reader ignores a top-level `image_destination`
+  as it ignores any member that the schema does not define. No release had them:
+  `contracts/run/v1` is not in a tag.
 - Read the `text` of a `change_request` entry as Markdown with no rule on its lines. The
   entry refused a line that starts with `<!-- qory:start -->` or `<!-- qory:end -->`.
   A `reply` whose `text` has such a line passes `changes.schema.json`. A kind that needs
@@ -1133,10 +1141,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `RunListMaxLimit`.
 - The run documents, `contracts/run/v1/documents.schema.json`: the object that a machine
   receives, signed, when it redeems its run code. `step`, `domain` and `inputs` are
-  present for every run, and `access`, `target`, `target_version`, `work_item`,
+  present for every run. `access`, `target`, `target_version`, `work_item`,
   `run_settings`, `time_limit_minutes`, `shared_run`, `type_settings`, `workflow`,
-  `harness_hidden`, `harness` and `build`. `target_version` is the exact
-  version at which the control plane checked for the harness file of the target.
+  `harness_hidden`, `harness` and `build` are present as the schema describes each.
+  `target_version` is the exact version at which the control plane checked for the harness file of the target.
   `harness` is present in three cases: that file is absent, its `harness` section has no
   `extends` and lists no module, or the file was not read. In each of these cases, the
   machine composes `harness`. The registry host of `build.image_destination`,
@@ -1200,23 +1208,18 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The environment image is built in the run that needs it, not in a separate run. The
   documents of a run have a new optional member, `build`: an object with
   `environment_ref`, `image_destination`, exactly one of `environment_destination` and
-  `environment_image`, and optionally `largest_prebuilt_image_bytes`. These rules are
-  those that the top-level members of the same names had. `build` needs `target`, and so
-  `access`. It builds the head of the default branch of the target, whatever
-  `target_version` is. It never builds `target_version` or the work branch, so the
-  branch of one ticket cannot change the cached image. The control plane lists `/build`
-  in `must_understand` whenever it sends `build`, so a qory that does not know `build`
-  refuses the documents instead of starting without a build. The schema does not check
-  that. A run with `build` reports its result with Forager's `dev.qory.run.built`.
-  The step `prebuild` is gone, and `step` has the one value `workflow`. The top-level
-  members `image_destination`, `environment_destination`, `environment_image` and
-  `largest_prebuilt_image_bytes`, and `$defs/prebuild_inputs`, are gone too. A reader
-  ignores a top-level `image_destination` as it ignores any member that the schema does
-  not define. In Go, `contracts.Build` and `Documents.Build` are new, and `Documents` no
-  longer has `ImageDestination`, `EnvironmentDestination`, `EnvironmentImage` or
-  `LargestPrebuiltImageBytes`. The end codes `prebuilt_image_too_large`,
+  `environment_image`, and optionally `largest_prebuilt_image_bytes`. Each member has the
+  rules that the top-level member of the same name had. `build` needs `target`, and so
+  `access`. It builds the head of the default line of the place of `target`, which for a
+  repository is the default branch, whatever `target_version` is. It never builds
+  `target_version` or the work branch, so the branch of one ticket cannot change the
+  cached image. The control plane lists `/build` in `must_understand` whenever it sends
+  `build`, so a qory that does not know `build` refuses the documents instead of
+  starting without a build. The schema does not check that. A run with `build` reports
+  its result with Forager's `dev.qory.run.built`. In Go, `contracts.Build` and
+  `Documents.Build` are new. The end codes `prebuilt_image_too_large`,
   `environment_image_missing` and `prebuild_failed` keep their names and now describe the
-  build in the run. No release had the old members: `contracts/run/v1` is not in a tag.
+  build in the run.
 - The model list names Claude Fable 5.2, not Claude Fable 5.1. The ids are `claude-fable-5-2` in
   `descriptions/anthropic.json` and `descriptions/claude-subscription.json`, and
   `anthropic/claude-fable-5.2` in `descriptions/openrouter.json`. A session setting that

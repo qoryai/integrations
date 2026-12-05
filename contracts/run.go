@@ -170,7 +170,7 @@ type Documents struct {
 // documents.schema.json: the environment image of the run's target. It has EnvironmentRef,
 // ImageDestination, exactly one of EnvironmentDestination and EnvironmentImage, and
 // optionally LargestPrebuiltImageBytes. The run builds the head of the default line of
-// the place that Documents.Target names, which for a repository is the default branch,
+// the place of Documents.Target, which for a repository is the default branch,
 // from the fetch it makes, whatever Documents.TargetVersion is. It never builds
 // TargetVersion or the work branch, so one ticket's branch cannot change the cached
 // image. EnvironmentRef may predate the head it builds. A run with Build reports the
