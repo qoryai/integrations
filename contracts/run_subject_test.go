@@ -41,9 +41,6 @@ func TestAWorkflowRunHasASubjectAndATrigger(t *testing.T) {
 	}
 	old := fixture(t, "documents/explore.json")
 	old["step"] = "explore"
-	delete(old, "run_settings")
-	delete(old, "workflow")
-	delete(old, "harness_hidden")
 	if err := schema.Validate(old); runRefusal(err) != "/step enum" {
 		t.Errorf("run documents of the step explore are refused for %q, want %q", runRefusal(err), "/step enum")
 	}

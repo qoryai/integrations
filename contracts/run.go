@@ -39,13 +39,12 @@ const MaxInputs = 768 << 10
 // set how the run starts. A run of the step workflow has Subject, RunSettings and
 // Workflow, and runs the workflow named in Workflow. Build is optional and set only with
 // Target: a run with Build builds the environment image of its target, as [Build]
-// describes. TimeLimitMinutes, SharedRun and TypeSettings are set only for the step
-// workflow. The documents are the
-// documents of session 1: its Workflow, RunSettings, TimeLimitMinutes, TypeSettings and
-// Inputs. With SharedRun, each later session comes from the answer to the next-session
-// request, as [NextSessionAnswer] describes. Inputs is the step's input as the control
-// plane wrote it, whose shape belongs to the step's schema. A reader ignores a member of
-// the documents that Documents does not have, unless MustUnderstand lists it.
+// describes. The documents are the documents of session 1: its Workflow, RunSettings,
+// TimeLimitMinutes, TypeSettings and Inputs. With SharedRun, each later session comes
+// from the answer to the next-session request, as [NextSessionAnswer] describes. Inputs
+// is the step's input as the control plane wrote it, whose shape belongs to the step's
+// schema. A reader ignores a member of the documents that Documents does not have,
+// unless MustUnderstand lists it.
 type Documents struct {
 	Step   string          `json:"step,case:strict"`
 	Domain string          `json:"domain,case:strict"`

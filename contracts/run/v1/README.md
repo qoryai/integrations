@@ -28,9 +28,9 @@ the software factory requires `full_suite` in it.
 
 ## Build in a run
 
-A run whose documents have `build` builds the environment image of its target in the run.
-It reports the result with Forager's `dev.qory.run.built`. No schema in this repository
-restricts that event to a step.
+A run whose documents have `build` builds the environment image of its target in the run
+and reports the result with Forager's `dev.qory.run.built`. Forager's contract defines
+that event, not this one.
 
 ## Session numbers
 

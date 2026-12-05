@@ -717,9 +717,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `forge_unreachable` (qory could not reach the forge), `history_rewritten` (the HEAD of
   the run's working folder does not descend from the commit that the run started from,
   so a push would not be a fast-forward), `run_api_failed` (a call from qory to the run
-  API failed), `prebuild_failed` (the build in the run failed: its
-  build, the pull of its base image, or the push or verification of the image it built), `next_session_failed`
-  (the next-session request after a session failed: Qory Apiary refused it or did not
+  API failed), `prebuild_failed` (the build in the run failed: its build, the pull of its base image,
+  or the push or verification of the image it built), `next_session_failed` (the
+  next-session request after a session failed: Qory Apiary refused it or did not
   answer) and `outputs_invalid` (qory's output check stopped the run before the push: an
   output does not match its output type). A `reason` that is not in
   the list passes the schema, as a newer qory may send a code that an older reader does
@@ -799,9 +799,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `type_settings` is an object whose members this contract does not list. `shared_run`
   left out is the same as `false`.
 - The run documents of every run of the step `explore` contain `run_settings`, and
-  `contracts.Documents.RunSettings` is set for each of them. The runtime of session 1 is `run_settings.runtime`,
-  and the runtime of a later session is the `runtime` of its `model_choice`, or
-  `run_settings.runtime` when it has none.
+  `contracts.Documents.RunSettings` is set for each of them. The runtime of session 1 is
+  `run_settings.runtime`, and the runtime of a later session is the `runtime` of its
+  `model_choice`, or `run_settings.runtime` when it has none.
 - The `build` of the run documents can contain `largest_prebuilt_image_bytes`, and
   `contracts.Build` has it as `LargestPrebuiltImageBytes`, an `*int64`: the largest size,
   in decimal bytes, that the target image of the build may have. It is an integer of at

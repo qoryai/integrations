@@ -1422,3 +1422,30 @@ func TestMustUnderstandListsBuild(t *testing.T) {
 		}
 	}
 }
+
+// TestTheDocumentsThatListBuildInMustUnderstandAreValid pins that documents/build-must-understand.json,
+// the documents that the control plane sends with a build, are valid, that Documents
+// reads them, and that CheckMustUnderstand accepts their must_understand.
+func TestTheDocumentsThatListBuildInMustUnderstandAreValid(t *testing.T) {
+	doc, err := contracts.RunDocument("fixtures/documents/build-must-understand.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := compileRun(t, runSchema("documents")).Validate(doc); err != nil {
+		t.Fatalf("documents/build-must-understand.json is refused: %v", err)
+	}
+	b, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d contracts.Documents
+	if err := json.Unmarshal(b, &d); err != nil {
+		t.Fatal(err)
+	}
+	if d.Build == nil || !slices.Equal(d.MustUnderstand, []string{"/build"}) {
+		t.Errorf("documents/build-must-understand.json reads as build %+v and must_understand %v", d.Build, d.MustUnderstand)
+	}
+	if err := contracts.CheckMustUnderstand(b, d); err != nil {
+		t.Errorf("CheckMustUnderstand refuses documents/build-must-understand.json: %v", err)
+	}
+}
