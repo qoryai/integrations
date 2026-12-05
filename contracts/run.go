@@ -870,13 +870,13 @@ const (
 	EndCodePushCredentialMissing EndCode = "push_credential_missing"
 	// EndCodePushRefused: a push of the run's commits was refused with status 403.
 	EndCodePushRefused EndCode = "push_refused"
-	// EndCodePrebuiltImageTooLarge: the image that the build in the run made
+	// EndCodePrebuiltImageTooLarge: repository side. The image that the build in the run made
 	// from the target is larger than [Build.LargestPrebuiltImageBytes].
 	EndCodePrebuiltImageTooLarge EndCode = "prebuilt_image_too_large"
 	// EndCodePushNotRecorded: qory pushed the run's commits, and the control plane has
 	// no record of the push.
 	EndCodePushNotRecorded EndCode = "push_not_recorded"
-	// EndCodeEnvironmentImageMissing: the environment image of the build in the
+	// EndCodeEnvironmentImageMissing: Qory side. The environment image of the build in the
 	// run ([Build.EnvironmentImage]) is not in the registry.
 	EndCodeEnvironmentImageMissing EndCode = "environment_image_missing"
 	// EndCodePushHeadChanged: the branch head at the forge is not the commit that the run
@@ -913,9 +913,29 @@ const (
 	EndCodeHistoryRewritten EndCode = "history_rewritten"
 	// EndCodeRunAPIFailed: a call from qory to the run API failed.
 	EndCodeRunAPIFailed EndCode = "run_api_failed"
-	// EndCodePrebuildFailed: the build in the run failed: its build, the pull of its base
-	// image, or the push or verification of the image it built.
+	// EndCodePrebuildFailed: the build in the run failed. This is the code of builds
+	// recorded before the four build codes below. A qory that has them never sends it.
 	EndCodePrebuildFailed EndCode = "prebuild_failed"
+	// EndCodeBuildConfigMissing: repository side. The target has no environment
+	// configuration at the head of the default branch, such as no
+	// .devcontainer/devcontainer.json.
+	EndCodeBuildConfigMissing EndCode = "build_config_missing"
+	// EndCodeBuildConfigRefused: repository side. The configuration asks for something the
+	// build does not take, such as dockerComposeFile, neither image nor build, or features
+	// that need host access.
+	EndCodeBuildConfigRefused EndCode = "build_config_refused"
+	// EndCodeBuildCommandsFailed: repository side. The configuration's own build failed:
+	// the RUN steps of the Dockerfile or the features, the lifecycle commands, or a base
+	// image that the configuration names that is not found or is refused. A missing
+	// [Build.EnvironmentImage] has the code [EndCodeEnvironmentImageMissing].
+	EndCodeBuildCommandsFailed EndCode = "build_commands_failed"
+	// EndCodeBuildPlatformFailed: Qory side. Qory's side of the build failed: the push or
+	// the verification of the built image, the gateway refusing or not answering the build
+	// join or the image switch, a pool build image without the build tool or with the wrong
+	// version, a wrong pool.registry, or the run's authorities. An unreachable registry, a
+	// rate limit or a network failure during the pull of a base image has this code, and so
+	// has any cause that qory cannot place.
+	EndCodeBuildPlatformFailed EndCode = "build_platform_failed"
 	// EndCodeNextSessionFailed: the next-session request after a session failed: Qory
 	// Apiary refused it or did not answer.
 	EndCodeNextSessionFailed EndCode = "next_session_failed"

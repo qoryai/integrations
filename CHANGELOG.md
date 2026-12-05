@@ -425,6 +425,18 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- Four end codes for a failed build in the run, each with its side in the description in
+  `outcome.schema.json` and in `contracts.EndCode`: `build_config_missing` (repository side:
+  the target has no environment configuration at the head of the default branch),
+  `build_config_refused` (repository side: the configuration asks for something the build
+  does not take), `build_commands_failed` (repository side: the configuration's own build
+  failed, including a base image of the configuration that is not found or is refused) and
+  `build_platform_failed` (Qory side: Qory's side of the build failed, including a base image
+  pull that fails on the network and any cause that qory cannot place). The descriptions of
+  `prebuilt_image_too_large` (repository side) and `environment_image_missing` (Qory side)
+  name their side, and mean what they meant. `prebuild_failed` is now the code of builds
+  recorded before these codes, and a qory that has the new codes never sends it. No release
+  had the end codes: `contracts/run/v1` is not in a tag.
 - An apply item of the source role, and an apply item of the credential in a run credential
   answer, may have `methods`: the HTTP methods the credential is set on, 1 to 7 of `GET`,
   `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` and `OPTIONS`, in upper case, none twice. Absent
