@@ -138,11 +138,11 @@
         },
         {
           "const": "build_commands_failed",
-          "description": "Repository side: the configuration's own build failed: the RUN steps of the Dockerfile or the features, the lifecycle commands, or a base image that the configuration names that is not found or is refused. A missing base image of the configuration has this code. A missing build.environment_image has the code environment_image_missing."
+          "description": "Repository side: the build that the configuration describes failed: the RUN steps of the Dockerfile or the features, the lifecycle commands, or a base image named in the configuration that is not found or is refused. A missing build.environment_image has the code environment_image_missing."
         },
         {
           "const": "build_platform_failed",
-          "description": "Qory side: Qory's side of the build failed: the push or the verification of the built image, the gateway refusing or not answering the build join or the image switch, a pool build image without the build tool or with the wrong version, a wrong pool.registry, or the run's authorities. An unreachable registry, a rate limit or a network failure during the pull of a base image has this code, and so has any cause that qory cannot place."
+          "description": "Qory side: a step that Qory runs failed: the push or the verification of the built image, the docker build of qory's tools step, the gateway refusing or not answering the build join or the image switch, a pool build image without the build tool or with the wrong version, a wrong pool.registry, a refused build.environment_image, or the run's authorities. An unreachable registry, a rate limit or a network failure during the pull of a base image has this code, and so has any cause that qory cannot place."
         },
         {
           "const": "next_session_failed",

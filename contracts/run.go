@@ -924,15 +924,17 @@ const (
 	// build does not take, such as dockerComposeFile, neither image nor build, or features
 	// that need host access.
 	EndCodeBuildConfigRefused EndCode = "build_config_refused"
-	// EndCodeBuildCommandsFailed: repository side. The configuration's own build failed:
-	// the RUN steps of the Dockerfile or the features, the lifecycle commands, or a base
-	// image that the configuration names that is not found or is refused. A missing
-	// [Build.EnvironmentImage] has the code [EndCodeEnvironmentImageMissing].
+	// EndCodeBuildCommandsFailed: repository side. The build that the configuration
+	// describes failed: the RUN steps of the Dockerfile or the features, the lifecycle
+	// commands, or a base image named in the configuration that is not found or is
+	// refused. A missing [Build.EnvironmentImage] has the code
+	// [EndCodeEnvironmentImageMissing].
 	EndCodeBuildCommandsFailed EndCode = "build_commands_failed"
-	// EndCodeBuildPlatformFailed: Qory side. Qory's side of the build failed: the push or
-	// the verification of the built image, the gateway refusing or not answering the build
-	// join or the image switch, a pool build image without the build tool or with the wrong
-	// version, a wrong pool.registry, or the run's authorities. An unreachable registry, a
+	// EndCodeBuildPlatformFailed: Qory side. A step that Qory runs failed: the push or the
+	// verification of the built image, the docker build of qory's tools step, the gateway
+	// refusing or not answering the build join or the image switch, a pool build image
+	// without the build tool or with the wrong version, a wrong pool.registry, a refused
+	// build.environment_image, or the run's authorities. An unreachable registry, a
 	// rate limit or a network failure during the pull of a base image has this code, and so
 	// has any cause that qory cannot place.
 	EndCodeBuildPlatformFailed EndCode = "build_platform_failed"

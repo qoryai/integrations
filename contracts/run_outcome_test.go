@@ -37,8 +37,8 @@ var endCodes = map[contracts.EndCode]string{
 	contracts.EndCodePrebuildFailed:          "builds recorded before",
 	contracts.EndCodeBuildConfigMissing:      "no environment configuration at the head of the default branch",
 	contracts.EndCodeBuildConfigRefused:      "asks for something the build does not take",
-	contracts.EndCodeBuildCommandsFailed:     "the configuration's own build failed",
-	contracts.EndCodeBuildPlatformFailed:     "Qory's side of the build failed",
+	contracts.EndCodeBuildCommandsFailed:     "the build that the configuration describes failed",
+	contracts.EndCodeBuildPlatformFailed:     "a step that Qory runs failed",
 	contracts.EndCodeNextSessionFailed:       "Qory Apiary refused it or did not answer",
 	contracts.EndCodeOutputsInvalid:          "an output does not match its output type",
 }
