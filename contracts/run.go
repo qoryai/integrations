@@ -192,12 +192,15 @@ type Build struct {
 	ImageDestination string `json:"image_destination,case:strict"`
 	// EnvironmentDestination is the place at the registry where the build pushes the
 	// environment image, in the form of ImageDestination. The environment image is built
-	// from the environment definition alone. One workspace shares one image among all of
-	// its targets with the same environment definition, and any pool of one architecture
-	// uses it: the control plane keys the image by organisation, workspace,
-	// environment_ref and architecture. The build pushes nothing there when the
-	// environment definition alone does not determine the environment image. A build has
-	// exactly one of EnvironmentDestination and EnvironmentImage.
+	// from the environment definition alone. One workspace shares one image per CPU
+	// architecture among all of its targets with the same environment definition, and a
+	// pool of that architecture uses it: the control plane keys the image by organisation,
+	// workspace, environment_ref and architecture. The build pushes nothing there in two
+	// cases: the environment definition alone does not determine the environment image,
+	// or the environment definition at the commit that the build fetched does not have
+	// the run's environment_ref, the git object id that environment_ref of the
+	// integration contract describes. Then the build makes the target as one image. A
+	// build has exactly one of EnvironmentDestination and EnvironmentImage.
 	EnvironmentDestination string `json:"environment_destination,omitempty,case:strict"`
 	// EnvironmentImage is the workspace's existing environment image for this
 	// environment definition, by digest: a place at the registry in the form of
