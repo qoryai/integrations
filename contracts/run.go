@@ -198,9 +198,10 @@ type Build struct {
 	// workspace, environment_ref and architecture. The build pushes nothing there in two
 	// cases: the environment definition alone does not determine the environment image,
 	// or the environment definition at the commit that the build fetched does not have
-	// the run's environment_ref, the git object id that environment_ref of the
-	// integration contract describes. Then the build makes the target as one image. A
-	// build has exactly one of EnvironmentDestination and EnvironmentImage.
+	// the id in EnvironmentRef (for a git repository, the git object id that
+	// definitions.schema.json of the integration contract describes); then the build
+	// makes the target as one image. A build has exactly one of EnvironmentDestination
+	// and EnvironmentImage.
 	EnvironmentDestination string `json:"environment_destination,omitempty,case:strict"`
 	// EnvironmentImage is the workspace's existing environment image for this
 	// environment definition, by digest: a place at the registry in the form of
