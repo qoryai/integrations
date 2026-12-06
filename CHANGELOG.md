@@ -1221,6 +1221,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- `environment_ref` of a collection that is a git repository is the git object id of the tree
+  `.devcontainer` at the head of the default branch, or, when there is no such tree, of the blob
+  `.devcontainer.json`. For any other collection it stays whatever id the adapter uses. The
+  members and their limits do not change, and the control plane still reads no meaning into the
+  value.
 - The environment image is built in the run that needs it, not in a separate run. The
   documents of a run have a new optional member, `build`: an object with
   `environment_ref`, `image_destination`, exactly one of `environment_destination` and
