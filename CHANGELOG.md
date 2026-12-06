@@ -1221,15 +1221,17 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- The descriptions of `build.environment_destination` and `build.environment_image` say the same
+  rule: the build uses neither of them when the environment definition alone does not determine the
+  environment image, or when the definition at the commit that it fetched is not the one that
+  `environment_ref` names. The build then makes the target as one image. Before this change,
+  `environment_image` had no such exception. The members and their rules do not change.
 - The descriptions of `build.environment_destination` and `build.environment_image` now read: one
   workspace shares one environment image per CPU architecture among all of its targets with the same
   environment definition, and a pool of that architecture uses it. The control plane keys the image
   by organisation, workspace, `environment_ref` and architecture. Before this change, the text said
   the image was shared among all targets of the organisation. The members and their rules do not
   change.
-- The description of `build.environment_destination` now also lists this case, in which the build
-  pushes no environment image: the environment definition at the commit that the build fetched does
-  not have the id in `environment_ref`. The build then makes the target as one image.
 - `environment_ref` of a collection that is a git repository is the git object id of the tree
   `.devcontainer` at the head of the default branch, or, when there is no such tree, of the blob
   `.devcontainer.json`. For any other collection it stays whatever id the adapter uses. The
