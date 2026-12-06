@@ -181,7 +181,10 @@ func (s SourceCollections) MarshalJSON() ([]byte, error) {
 // grant_ref of the grant under the same connection that covers the collection, as the
 // adapter reports it in a [Grant]. EnvironmentRef is an id of the collection's
 // environment definition, as the adapter reads it: it changes whenever that definition
-// changes; empty, the collection has none. Items points to false while the collection
+// changes; empty, the collection has none. For a git repository it is the git object id
+// of the tree .devcontainer at the head of the default branch, or of the blob
+// .devcontainer.json when there is no such tree; for any other collection it is
+// whatever id the adapter uses. Items points to false while the collection
 // has no items; nil, the collection has items whenever its source does.
 type Collection struct {
 	Ref            string  `json:"ref,case:strict"`
