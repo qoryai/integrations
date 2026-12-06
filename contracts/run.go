@@ -195,13 +195,11 @@ type Build struct {
 	// from the environment definition alone. One workspace shares one image per CPU
 	// architecture among all of its targets with the same environment definition, and a
 	// pool of that architecture uses it: the control plane keys the image by organisation,
-	// workspace, environment_ref and architecture. The build pushes nothing there in two
-	// cases: the environment definition alone does not determine the environment image,
-	// or the environment definition at the commit that the build fetched does not have
-	// the id in EnvironmentRef (for a git repository, the git object id that
-	// definitions.schema.json of the integration contract describes); then the build
-	// makes the target as one image. A build has exactly one of EnvironmentDestination
-	// and EnvironmentImage.
+	// workspace, environment_ref and architecture. The build uses neither
+	// EnvironmentDestination nor EnvironmentImage when the environment definition alone
+	// does not determine the environment image, or when the definition at the commit that
+	// it fetched is not the one that EnvironmentRef names; it then makes the target as one
+	// image. A build has exactly one of EnvironmentDestination and EnvironmentImage.
 	EnvironmentDestination string `json:"environment_destination,omitempty,case:strict"`
 	// EnvironmentImage is the workspace's existing environment image for this
 	// environment definition, by digest: a place at the registry in the form of
@@ -209,8 +207,12 @@ type Build struct {
 	// characters. A name with no host is refused, and a Docker Hub host, docker.io,
 	// index.docker.io, registry-1.docker.io, registry.hub.docker.com or
 	// registry.docker.com, in any case and with or without a port, is refused. The build
-	// starts the target image from it and builds no environment image. A build has
-	// exactly one of EnvironmentDestination and EnvironmentImage.
+	// starts the target image from it and builds no environment image. The build uses
+	// neither EnvironmentDestination nor EnvironmentImage when the environment definition
+	// alone does not determine the environment image, or when the definition at the
+	// commit that it fetched is not the one that EnvironmentRef names; it then makes the
+	// target as one image. A build has exactly one of EnvironmentDestination and
+	// EnvironmentImage.
 	EnvironmentImage string `json:"environment_image,omitempty,case:strict"`
 	// LargestPrebuiltImageBytes is the largest size, in decimal bytes, that the target
 	// image of the build may have, at least 1 and within int64. When it is nil, the image
