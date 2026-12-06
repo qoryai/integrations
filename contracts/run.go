@@ -192,13 +192,14 @@ type Build struct {
 	ImageDestination string `json:"image_destination,case:strict"`
 	// EnvironmentDestination is the place at the registry where the build pushes the
 	// environment image, in the form of ImageDestination. The environment image is built
-	// from the environment definition alone, and is one image for all of the
-	// organisation's targets with the same environment definition. The build pushes
-	// nothing there when the environment definition alone does not determine the
-	// environment image. A build has exactly one of EnvironmentDestination and
-	// EnvironmentImage.
+	// from the environment definition alone. One workspace shares one image among all of
+	// its targets with the same environment definition, and any pool of one architecture
+	// uses it: the control plane keys the image by organisation, workspace,
+	// environment_ref and architecture. The build pushes nothing there when the
+	// environment definition alone does not determine the environment image. A build has
+	// exactly one of EnvironmentDestination and EnvironmentImage.
 	EnvironmentDestination string `json:"environment_destination,omitempty,case:strict"`
-	// EnvironmentImage is the organisation's existing environment image for this
+	// EnvironmentImage is the workspace's existing environment image for this
 	// environment definition, by digest: a place at the registry in the form of
 	// ImageDestination, then @sha256: and 64 lower-case hexadecimal digits, at most 327
 	// characters. A name with no host is refused, and a Docker Hub host, docker.io,
