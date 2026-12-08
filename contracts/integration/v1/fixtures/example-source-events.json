@@ -8,7 +8,7 @@
   },
   "roles": {
     "source": {
-      "description": "Reads the open cases of Example Desk into the control plane and reports replies and failing drafts.",
+      "description": "Reads the open cases of Example Desk into the control plane and reports replies and failing change requests.",
       "program": "qory-example-desk",
       "setup": {
         "command": "qory-example-desk setup",
@@ -25,15 +25,15 @@
         },
         {
           "kind": "change.conflicted",
-          "label": "When the draft has conflicts"
+          "label": "When the change request has conflicts"
         },
         {
           "kind": "change.out_of_date",
-          "label": "When the draft is behind its base"
+          "label": "When the change request is behind its base"
         },
         {
           "kind": "change.checks_failed",
-          "label": "When the checks of the draft fail"
+          "label": "When the checks of the change request fail"
         },
         {
           "kind": "change.base_failed",
@@ -41,7 +41,7 @@
         },
         {
           "kind": "change.review_commented",
-          "label": "When a person comments on the draft"
+          "label": "When a person comments on the change request"
         }
       ]
     }

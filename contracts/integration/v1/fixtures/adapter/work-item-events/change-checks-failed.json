@@ -4,7 +4,7 @@
   "kind": "change.checks_failed",
   "key": "3e2d1c0b9a8f",
   "state": "open",
-  "summary": "2 checks failed on the draft.",
+  "summary": "2 checks failed on the change request.",
   "change_request_id": "av_7k2m9q4v1x8z3c5d",
   "target": {
     "collection": "R_1001",
