@@ -412,7 +412,9 @@ const (
 //
 // The control plane may write the entry of a version again, later in the feed, when only
 // HandedOver changed, and only after it has the reply or the failure report of the entry
-// before it. The entry written again has the same ChangeRequestID, Target, Title, Text and
+// before it. While it waits, a fact that changes more than once is written once, with its
+// newest value, and not at all when that value equals the last one written. The entry
+// written again has the same ChangeRequestID, Target, Title, Text and
 // Data, and its Previous has the Title of the entry before it and the Address that the
 // adapter reported for it.
 //

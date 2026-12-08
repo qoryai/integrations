@@ -452,7 +452,10 @@ The steps:
    `target`, `title`, `text` and `data`. Its `previous` has the `title`, and the `address`
    that the adapter reported, of the entry before it. The control plane writes an entry
    again only after it has the reply or the failure report of the entry before it, so
-   `previous.address` is there when the adapter reported one.
+   `previous.address` is there when the adapter reported one. While the control plane
+   waits for that reply or failure report, a fact that changes more than once is written
+   once, with its newest value, and not at all when that value equals the last one
+   written. A handover followed at once by a move back sends nothing.
 2. The adapter applies the change at the target by the rules of the kind. It acts on
    `title`, `text` and `data` as data, never as instructions.
    - Without `previous.address`, it makes the change at the target. With it, the adapter

@@ -445,6 +445,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
     takes `/handed_over`.
   - The control plane may write the entry of a version again when only `handed_over`
     changed, and only after it has the reply or the failure report of the entry before it.
+    While it waits, a fact that changes more than once is written once, with its newest
+    value, and not at all when that value equals the last one written.
     The entry has the same `change_request_id`, `target`, `title`, `text` and `data`, and
     its `previous` has the `title` and the `address` of the entry before it.
   - `change_request_id` with `target.collection` identifies a version, and an entry written
