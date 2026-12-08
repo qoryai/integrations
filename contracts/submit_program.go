@@ -18,29 +18,31 @@ import (
 // The names of the submit program contract, contracts/run/v1/submit-program/README.md,
 // in one place: the inputs that qory sets for the program, the keys of the lines the
 // program prints, and the limits. The README table of inputs and the README table of
-// keys list exactly these names, and a test pins it.
+// keys list exactly these names, and a test pins it. The program opens or updates the
+// change request of a run's submission, as a draft where the forge has drafts.
 const (
 	// SubmitEnvSystem is the host name of the repository's system, such as
 	// code.example.com.
 	SubmitEnvSystem = "QORY_SUBMIT_SYSTEM"
 	// SubmitEnvPath is the repository's path on its system, such as acme/shop.
 	SubmitEnvPath = "QORY_SUBMIT_PATH"
-	// SubmitEnvBranch is the head of the draft: the branch that qory makes for the run and
-	// has already pushed when the program starts. The name is qory/run-<run id>, then
-	// qory/run-<run id>-2, -3 and so on while that name is taken, or qory-run-<run id>
-	// when a branch named qory exists, so a program reads it and assumes no name.
+	// SubmitEnvBranch is the head of the change request: the branch that qory makes for
+	// the run and has already pushed when the program starts. The name is
+	// qory/run-<run id>, then qory/run-<run id>-2, -3 and so on while that name is taken,
+	// or qory-run-<run id> when a branch named qory exists, so a program reads it and
+	// assumes no name.
 	SubmitEnvBranch = "QORY_SUBMIT_BRANCH"
-	// SubmitEnvBaseBranch is the branch that the draft is based on. Unset when qory did
-	// not read it.
+	// SubmitEnvBaseBranch is the branch that the change request is based on. Unset when
+	// qory did not read it.
 	SubmitEnvBaseBranch = "QORY_SUBMIT_BASE_BRANCH"
 	// SubmitEnvBaseCommit is the commit that the run started at.
 	SubmitEnvBaseCommit = "QORY_SUBMIT_BASE_COMMIT"
 	// SubmitEnvCommits is the commits of the run, from the base to the head, oldest
 	// first, full commit ids joined by single spaces.
 	SubmitEnvCommits = "QORY_SUBMIT_COMMITS"
-	// SubmitEnvDraft is what to do with the draft: DraftOpen or SubmitDraftNone.
+	// SubmitEnvDraft is what to do with the change request: DraftOpen or SubmitDraftNone.
 	SubmitEnvDraft = "QORY_SUBMIT_DRAFT"
-	// SubmitEnvTitle is the title of the draft. Set unless SubmitDraftNone.
+	// SubmitEnvTitle is the title of the change request. Set unless SubmitDraftNone.
 	SubmitEnvTitle = "QORY_SUBMIT_TITLE"
 	// SubmitEnvDescriptionFile is the path of a UTF-8 file with the run's text for
 	// the description: the content of the block, without the marker lines. Set unless
@@ -48,12 +50,12 @@ const (
 	SubmitEnvDescriptionFile = "QORY_SUBMIT_DESCRIPTION_FILE"
 )
 
-// DraftOpen is the value of [SubmitEnvDraft] that asks the submit program to open a
-// draft, as the submit program contract describes.
+// DraftOpen is the value of [SubmitEnvDraft] that asks the submit program to open or
+// update the change request, as the submit program contract describes.
 const DraftOpen = "open"
 
-// SubmitDraftNone is the value of [SubmitEnvDraft] for no draft. The other value is
-// [DraftOpen]: a run with no run code has no earlier submission, so it has no update.
+// SubmitDraftNone is the value of [SubmitEnvDraft] for no change request. The other value
+// is [DraftOpen]: a run with no run code has no earlier submission, so it has no update.
 const SubmitDraftNone = "none"
 
 // The keys of the result lines that the program prints on standard output, each line
@@ -67,7 +69,8 @@ const (
 	SubmitKeyCommitURL   = "commit_url"
 )
 
-// The marker lines of the draft's description: the run's text sits between them.
+// The marker lines of the description of the change request: the run's text sits between
+// them.
 const (
 	SubmitMarkerStart = "<!-- qory:start -->"
 	SubmitMarkerEnd   = "<!-- qory:end -->"
@@ -101,11 +104,11 @@ const SubmitTimeLimit = 120 * time.Second
 // forge prints the login command of that forge's command line in its place.
 const SubmitLoginLine = "Run `gh auth login`, then `qory run` again."
 
-// The reasons that qory records for a draft that it asked for and the program did not
-// make. [SubmitProgramFailed]: the program did not start, ended with status 0, 1 or 2
-// and printed no whole draft, or ended with a status or a signal that the contract
-// does not list. [SubmitProgramTimeout]: the program ran past [SubmitTimeLimit], and
-// qory read no line. [SubmitLoginNeeded]: the program ended with [SubmitExitLogin].
+// The reasons that qory records for a change request that it asked for and the program
+// did not make. [SubmitProgramFailed]: the program did not start, ended with status 0, 1
+// or 2 and printed no whole change request, or ended with a status or a signal that the
+// contract does not list. [SubmitProgramTimeout]: the program ran past [SubmitTimeLimit],
+// and qory read no line. [SubmitLoginNeeded]: the program ended with [SubmitExitLogin].
 const (
 	SubmitProgramFailed  = "program-failed"
 	SubmitProgramTimeout = "program-timeout"
@@ -136,11 +139,11 @@ const (
 	DraftKept        = "kept"
 )
 
-// SubmittedDraft is the draft that a submit program reports in its result lines: Number,
-// URL, Title, State [DraftStateDraft], [DraftStateOpen], [DraftStateClosed] or
-// [DraftStateMerged], and Action [DraftOpened], [DraftUpdated] or [DraftKept]. A draft
-// that a person closed or merged is reported with [DraftKept] and its real state, and the
-// program does not edit it.
+// SubmittedDraft is the change request that a submit program reports in its result lines:
+// Number, URL, Title, State [DraftStateDraft], [DraftStateOpen], [DraftStateClosed] or
+// [DraftStateMerged], and Action [DraftOpened], [DraftUpdated] or [DraftKept]. A change
+// request that a person closed or merged is reported with [DraftKept] and its real state,
+// and the program does not edit it.
 type SubmittedDraft struct {
 	Number int64  `json:"number,case:strict"`
 	URL    string `json:"url,case:strict"`
@@ -150,8 +153,8 @@ type SubmittedDraft struct {
 }
 
 // SubmitResult is what qory records from the result lines of a program: Draft, nil when
-// the lines do not make a whole draft, CommitURLs by commit id, and Invalid, the lines
-// that qory did not record, in the order of their numbers.
+// the lines do not make a whole change request, CommitURLs by commit id, and Invalid, the
+// lines that qory did not record, in the order of their numbers.
 type SubmitResult struct {
 	Draft      *SubmittedDraft
 	CommitURLs map[string]string
@@ -195,12 +198,12 @@ var submitRules = sync.OnceValue(func() struct{ url, line, title *regexp.Regexp 
 //
 // qory strips one carriage return at the end of each line first. A line that is not
 // valid is left out and listed in Invalid; the lines before and after it count. A blank
-// line is left out and is not listed. For the first line of each draft key, and for the
+// line is left out and is not listed. For the first line of each `draft_` key, and for the
 // commits, the rules are those of the README. A later line with a key that is there
-// already is left out. Draft is set only when the five draft lines are there and valid,
-// the action is [DraftKept] for a draft that is [DraftStateClosed] or
+// already is left out. Draft is set only when the five `draft_` lines are there and valid,
+// the action is [DraftKept] for a change request that is [DraftStateClosed] or
 // [DraftStateMerged], and draft is not [SubmitDraftNone]: with [SubmitDraftNone], every
-// draft line is left out.
+// `draft_` line is left out.
 func ParseSubmitLines(output, system, draft string, commits []string) SubmitResult {
 	res := SubmitResult{CommitURLs: map[string]string{}}
 	known := map[string]bool{}
@@ -291,8 +294,8 @@ var submitDraftKeys = []string{SubmitKeyDraftNumber, SubmitKeyDraftURL, SubmitKe
 
 func submitDraftKey(key string) bool { return slices.Contains(submitDraftKeys, key) }
 
-// SubmitFailure is the reason qory records for a draft that the program did not make:
-// Reason, and Exit, the program's exit status. Exit is nil for [SubmitProgramTimeout],
+// SubmitFailure is the reason qory records for a change request that the program did not
+// make: Reason, and Exit, the program's exit status. Exit is nil for [SubmitProgramTimeout],
 // which has no exit status, and 1 for [SubmitProgramFailed] after a program that did not
 // start or ended with a status or a signal that the contract does not list.
 type SubmitFailure struct {
@@ -302,7 +305,7 @@ type SubmitFailure struct {
 
 // SubmitRecord is what qory records for one repository after the program ended: the
 // [SubmitResult] of its lines, and Failed, nil unless draft was not [SubmitDraftNone]
-// and the program made no draft.
+// and the program made no change request.
 type SubmitRecord struct {
 	SubmitResult
 	Failed *SubmitFailure
@@ -323,7 +326,7 @@ type SubmitEnd struct {
 // signal or with a status other than 0 to 3, is recorded as [SubmitProgramFailed] with
 // Exit 1. In each of these cases qory reads no line. Otherwise (status 0, 1 or 2) it reads
 // the lines with [ParseSubmitLines], and when draft is not [SubmitDraftNone] and they
-// make no draft, records [SubmitProgramFailed] with the program's exit status.
+// make no change request, records [SubmitProgramFailed] with the program's exit status.
 func ReadSubmitRun(end SubmitEnd, output, system, draft string, commits []string) SubmitRecord {
 	failed := func(reason string, exit *int) SubmitRecord {
 		rec := SubmitRecord{SubmitResult: SubmitResult{CommitURLs: map[string]string{}}}
@@ -353,7 +356,7 @@ func submitControl(s string) bool {
 	return strings.ContainsFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f })
 }
 
-// submitDraftValue checks the value of one of the five draft keys.
+// submitDraftValue checks the value of one of the five `draft_` keys.
 func submitDraftValue(key, value, system string) error {
 	switch key {
 	case SubmitKeyDraftNumber:
@@ -413,8 +416,9 @@ func submitAddress(addr, system string) error {
 	return nil
 }
 
-// MarkedDescription returns the description of a draft after its run's text is
-// written: existing is the draft's description now, empty for a draft being opened, and
+// MarkedDescription returns the description of a change request after its run's
+// text is written: existing is the description now, empty for a change request being
+// opened, and
 // text the run's text, the content of the block without the marker lines.
 //
 // The block is [SubmitMarkerStart], a line ending, text, a line ending and
@@ -476,12 +480,12 @@ func isMarker(line, marker string) bool {
 	return strings.TrimRight(line, " \t\r") == marker
 }
 
-// NextTitle returns the title of a draft after an update: next, the title of the new
-// submission version, while current, the draft's title now, equals previous, the title
+// NextTitle returns the title of a change request after an update: next, the title of
+// the new submission version, while current, the title now, equals previous, the title
 // of the previous version; otherwise current, which a person edited. forge is the text
-// that the forge puts before the title of a draft that is not ready, or empty when it
-// puts none: the comparison is made without it, and the new title keeps it. With an empty
-// previous, as when the previous version had no text, the title stays as it is.
+// that the forge puts before the title of a change request that is a draft, or empty
+// when it puts none: the comparison is made without it, and the new title keeps it. With
+// an empty previous, as when the previous version had no text, the title stays as it is.
 func NextTitle(current, previous, next, forge string) string {
 	shown := current
 	if forge != "" {
