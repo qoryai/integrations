@@ -438,16 +438,19 @@ change what an existing reader or program relies on, and notes it under Upgradin
   request with `session` 0 first, to ask which session runs first. The answer schema does
   not change. `409` `session_mismatch` also covers a `session` 0 request after the run
   reported a session, and a repeat of a request gets the stored answer. `draft_version`,
-  1 to 256 characters on one line, is the version of the draft that the session worked on:
+  1 to 256 characters with no line feed, is the version of the draft that the session worked on:
   the head commit at the end of the session, for a repository, and the id of the newest
   version of the artifact type that the run delivers, for another target. `base` is the
   result of the merge of the base into the draft: `current`, `merged` or `conflicted`.
   `base_version` is the version of the base that qory merged, or tried to merge, 1 to 256
-  characters on one line. On `merged`, the control plane replaces the stored base of the
+  characters with no line feed. On `merged`, the control plane replaces the stored base of the
   findings with it. For a target that is not a repository, qory leaves out `base` and
   `base_version`. `must_understand` takes `/base`, `/base_version` and `/draft_version`. In
   Go, `NextSessionRequest` has `DraftVersion`, `Base` and `BaseVersion`, and the constants
   `NextSessionBaseCurrent`, `NextSessionBaseMerged` and `NextSessionBaseConflicted`. The
+  fixture `invalid/next-session-request-session-0.json`, which a session 0 request
+  with a `state` made invalid, is now `invalid/next-session-request-session-0-with-state.json`,
+  and `invalid/next-session-request-session-minus-1.json` pins the minimum. The
   contract revision stays 1.
 - The signed request `POST /v1/work-item-events` (`work-item-events.schema.json`), with
   which an adapter reports that something changed or ended at a system it works with: a

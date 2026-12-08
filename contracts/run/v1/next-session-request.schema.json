@@ -139,7 +139,7 @@
       ]
     },
     "draft_version": {
-      "description": "The version of the draft that the session that ended worked on, 1 to 256 characters on one line. For a repository, it is the head commit at the end of the session, before qory merges the base. For a target that is not a repository, it is the id of the newest version of the artifact type that the run delivers, the type of an entry of deliver in the run documents. The control plane stores it with the session's record and with the stage result. The verdict's file does not change.",
+      "description": "The version of the draft that the session that ended worked on, 1 to 256 characters with no line feed. For a repository, it is the head commit at the end of the session, before qory merges the base. For a target that is not a repository, it is the id of the newest version of the artifact type that the run delivers, the type of an entry of deliver in the run documents. The control plane stores it with the session's record and with the stage result. The verdict's file does not change.",
       "$ref": "#/$defs/version"
     },
     "base": {
@@ -152,7 +152,7 @@
       ]
     },
     "base_version": {
-      "description": "The version of the base that qory merged, or tried to merge, 1 to 256 characters on one line. For a target that is not a repository, qory leaves out base and base_version. When base is merged, the control plane replaces the stored base of the findings (base in bases of findings.schema.json) with base_version, so that checks of scope and freeze measure from the new merge base, and a request to write findings no longer gets the refusal base_changed.",
+      "description": "The version of the base that qory merged, or tried to merge, 1 to 256 characters with no line feed. For a target that is not a repository, qory leaves out base and base_version. When base is merged, the control plane replaces the stored base of the findings (base in bases of findings.schema.json) with base_version, so that checks of scope and freeze measure from the new merge base, and a request to write findings no longer gets the refusal base_changed.",
       "$ref": "#/$defs/version"
     },
     "must_understand": {

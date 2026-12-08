@@ -768,7 +768,7 @@ type NextSessionRequest struct {
 	// as null, when that event has none and when Session is 0.
 	Reason *string `json:"reason,case:strict"`
 	// DraftVersion is the version of the draft that the session that ended worked on,
-	// 1 to 256 characters on one line. For a repository, it is the head commit at the end
+	// 1 to 256 characters with no line feed. For a repository, it is the head commit at the end
 	// of the session, before qory merges the base. For a target that is not a repository,
 	// it is the id of the newest version of the artifact type that the run delivers, the
 	// Type of an entry of [Documents.Deliver]. The control plane stores it with the
@@ -780,7 +780,7 @@ type NextSessionRequest struct {
 	// out Base and BaseVersion. It is left out when empty.
 	Base string `json:"base,omitempty,case:strict"`
 	// BaseVersion is the version of the base that qory merged, or tried to merge, 1 to 256
-	// characters on one line. When Base is [NextSessionBaseMerged], the control plane
+	// characters with no line feed. When Base is [NextSessionBaseMerged], the control plane
 	// replaces the stored base of the findings with it. It is left out when empty.
 	BaseVersion string `json:"base_version,omitempty,case:strict"`
 	// MustUnderstand lists the members of the request that the control plane must
