@@ -435,10 +435,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The next-session request has a session 0 and three optional members.
   - Session 0, before the first session:
     - qory sends the request with `session` 0 first, for every run of a work item that has
-      a draft, to ask which session runs first. `state` and `reason` are `null` exactly then.
+      a change request, to ask which session runs first. `state` and `reason` are `null` exactly then.
       The answer schema does not change.
     - The control plane sets `shared_run` to `true` for every run of a work item that has
-      a draft, and not for an Explore run or a run with no draft.
+      a change request, and not for an Explore run or a run with no change request.
     - When the answer sets a first session whose `workflow` is not the `workflow` of the
       run documents, the `workflow` of the run documents does not run, and the `session` of
       the answer is session 1. An answer that is the end means that no session ran.
@@ -447,9 +447,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
       gets the answer that was stored.
   - The three members:
     - `draft_version`, 1 to 256 characters with no line feed, is the head commit of the
-      draft at the end of the session, before the merge. A request with `session` 0 has
+      change request at the end of the session, before the merge. A request with `session` 0 has
       none.
-    - `base` is the result of the merge of the base into the draft: `current`, `merged` or
+    - `base` is the result of the merge of the base into the change request: `current`, `merged` or
       `conflicted`.
     - `base_version`, 1 to 256 characters with no line feed, is the version of the base that
       qory merged, or tried to merge. The control plane refuses one that does not fit the
@@ -476,8 +476,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
   - The contract revision stays 1.
 - The signed request `POST /v1/work-item-events` (`work-item-events.schema.json`), with
   which an adapter reports that something changed or ended at a system it works with: a
-  draft that no longer fits its base, a customer who replied, a place that fails, a
-  comment on a draft. It has `kind`, `key`, `state` (`open` or `cleared`), a one-line
+  change request that no longer fits its base, a customer who replied, a place that fails, a
+  comment on a change request. It has `kind`, `key`, `state` (`open` or `cleared`), a one-line
   `summary`, and exactly one subject: `change_request_id` with `target`, `work_item_id`,
   or `collection_ref`. The source role of the description has `event_kinds`, 1 to 32
   items of `kind` and `label` for the kinds that the adapter sends, each kind in one item
@@ -485,7 +485,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `label` is the line that the control plane shows for the kind, in plain text, 1 to 100
   characters on one line; the reader refuses a description with a kind in two items. The
   control plane keeps one record for each subject, kind and key, and the subject of a
-  `change_request_id` is the draft, whichever version's id the event has. For one subject,
+  `change_request_id` is the change request, whichever version's id the event has. For one subject,
   kind and key, the adapter sends the next event only after the earlier one is answered
   or dropped, and never sends an event again once a newer event
   for that key exists; two events of one key have `time` values at least one second
@@ -746,7 +746,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `pull-request` kind is an example. The README keeps the section on the submit program.
 - The submit program contract, `contracts/run/v1/submit-program/README.md`, is for the
   program that `qory run` runs on a run with no run code, with the login of the forge's
-  command line that the person made. A run's draft is opened by the adapter from the
+  command line that the person made. A run's change request is opened by the adapter from the
   change_request entry, and qory runs the module's submit program only on a run with no run
   code. qory finds the program in the composed harness: the `submit_program` key,
   `{command: [<path>, <argument>, ...]}`, of the manifest of the forge's module, with
@@ -911,7 +911,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `type` and the `send` of each artifact that the run stores. On a run with a run code,
   qory takes these settings only from `deliver`, never from `process.yaml`. If `process.yaml`
   has different settings, qory prints one line with both values and uses `deliver` of
-  the run documents. On that run, the adapter of the forge opens the draft from the
+  the run documents. On that run, the adapter of the forge opens the change request from the
   change_request entry, and no submit program runs. A run that a person starts with no run
   code has no run documents, so it has no `deliver`; it runs the submit program of the
   composed harness. In Go, `Deliver` and `Documents.Deliver` are added.
@@ -1299,6 +1299,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- The texts of the schemas, the READMEs, the Go comments and the example data say "change
+  request" where they said "draft". A destination may have no draft state. No member, value,
+  rule or Go name changes. "draft" stays where it is the name of a member, such as
+  `draft_version`, or the state of a pull request.
 - The `log.text` of the run diagnostics, `diagnostics.schema.json`, is at most 4 MiB, 4194304
   characters. The document is still at most 8 MiB, and `log.truncated` does not change.
 - The descriptions of `build.environment_destination` and `build.environment_image` say the same
@@ -1463,7 +1467,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - `submit_module` is no member of the adapter's start-up (`adapter.schema.json`) or of
   the run documents (`documents.schema.json`), and `$defs/submit_module` and
   `$defs/harness_pinned_source` are gone. A run with a run code has no submit program;
-  the forge's adapter opens the draft from the change_request entry. In Go, `SubmitModule`,
+  the forge's adapter opens the change request from the change_request entry. In Go, `SubmitModule`,
   `Adapter.SubmitModule` and `Documents.SubmitModule` are removed.
 
 ## [0.3.0] - 2026-10-12
