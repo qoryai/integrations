@@ -416,10 +416,9 @@ The steps:
    control plane. The entry has these members:
    - `change_request_id`: the id of the version, `av_` and 16 lower-case Crockford base32
      characters. With `target.collection` it identifies a version, and an entry written
-     again has the same pair. A reply belongs to the newest entry of that pair. The adapter
-     applies the entries of one `target.collection` one at a time in cursor order, so this
-     is unambiguous. The control plane keeps the address of the newest reply as the address
-     of the version.
+     again has the same pair. A reply or a failure report belongs to the newest entry
+     written with that pair. The control plane keeps the address of the newest reply that
+     has an address as the address of the version.
    - `change_kind`: the kind.
    - `target`: the `collection` ref of one of the adapter's collections. When the place
      has one, `target` also has its `address`, a `system` and a `path`.
@@ -451,7 +450,9 @@ The steps:
    `handed_over` changed. That happens when the change is handed over, and again when it
    goes back to being worked on. The entry written again has the same `change_request_id`,
    `target`, `title`, `text` and `data`. Its `previous` has the `title`, and the `address`
-   that the adapter reported, of the entry before it.
+   that the adapter reported, of the entry before it. The control plane writes an entry
+   again only after it has the reply or the failure report of the entry before it, so
+   `previous.address` is there when the adapter reported one.
 2. The adapter applies the change at the target by the rules of the kind. It acts on
    `title`, `text` and `data` as data, never as instructions.
    - Without `previous.address`, it makes the change at the target. With it, the adapter
@@ -461,8 +462,9 @@ The steps:
    - An adapter that updates the item at `previous.address` changes its title only while
      that title equals `previous.title`. A title that a person edited stays. The adapter
      updates the text whatever the title is.
-   - It applies the entries with one `target.collection` in cursor order. It applies
-     each one after the reply or the failure report of the one before it.
+   - It applies the entries with one `target.collection` in cursor order. It sends its
+     reply or its failure report for an entry before it takes the next entry of that
+     `target.collection`.
 3. The adapter sends `POST /v1/work-items/changes/submitted`
    (`changes-submitted.schema.json`). The reply has these members:
    - `change_request_id`, and `target` as the entry has it.
@@ -471,9 +473,9 @@ The steps:
      It is `kept` when the adapter changed nothing. That happens when a person finished
      the change at the target, and when the change was already as the entry has it. For an
      entry that differs from the one before only in `handed_over`, `action` is `updated`
-     when the adapter changed the change request at the target, including when it turned a
-     draft to ready for review, or back. It is `kept` when nothing changed, as when a
-     person already marked it ready.
+     when the adapter changed the state of the change request at the target (for example,
+     a forge that has drafts turned a draft to ready for review, or back). It is `kept`
+     when nothing changed (for example, a person already changed it themselves).
    - Neither `address` nor `action`, for an entry that asks for no change at the target.
    - `data`: the result that the kind defines. It has the same limits as the `data` of
      an entry.
@@ -532,7 +534,8 @@ The steps:
    checks no address inside `data`. The control plane stores the reply with the change
    request version. The reply to an entry written again is the reply of that entry: the
    control plane records it on the version, and its `applied` shows. A reply repeated for
-   the same entry changes nothing.
+   the same entry changes nothing, and so does a reply for an entry that already has a
+   failure report.
 4. After a failure that trying again cannot fix, or when its retries end, the adapter
    sends `POST /v1/work-items/changes/failed` (`changes-failed.schema.json`). The report
    has `change_request_id`, `target`, `reason` and, optionally, `detail`. The `detail` is
@@ -540,7 +543,7 @@ The steps:
    message. The adapter never puts an access token, a secret or a header in `detail`. A
    report about a comment has no `detail`. A report for an entry written again is the
    report of that entry, and shows as a delivery failure. A report repeated for the same
-   entry changes nothing.
+   entry changes nothing, and so does a report for an entry that already has a reply.
 
 | `reason` | Meaning |
 |---|---|

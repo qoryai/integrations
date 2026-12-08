@@ -30,5 +30,19 @@
       "title": "Show delivery dates at checkout",
       "state": "open"
     }
-  }
+  },
+  "applied": [
+    {
+      "item": {
+        "collection": "R_1001",
+        "address": {
+          "system": "code.example.com",
+          "path": "acme/shop/pull/34"
+        }
+      },
+      "before": "draft",
+      "now": "ready for review",
+      "url": "https://code.example.com/acme/shop/pull/34"
+    }
+  ]
 }
