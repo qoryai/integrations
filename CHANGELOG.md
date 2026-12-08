@@ -9,6 +9,13 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Upgrading
 
+- Accept `session` 0, and a `null` `state`, in the next-session request. Before this
+  release the request had `session` from 1 and a `state` of `succeeded`, `failed` or
+  `cancelled`, so a control plane refused `session` 0 with 400 `invalid_request`. It now
+  answers a `session` 0 request, which asks which session runs first, and `state` and
+  `reason` are `null` exactly then. A reader that decodes `state` as a string must accept
+  `null`. In Go, `NextSessionRequest.State` is a `*string`, as `Reason` is, so a program
+  that sets `State` passes the address of a string.
 - Send and read the build of the environment image in `build` of the run documents. The
   top-level members `image_destination`, `environment_destination`, `environment_image`
   and `largest_prebuilt_image_bytes`, the step `prebuild`, `$defs/prebuild_inputs` and
@@ -425,6 +432,23 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The next-session request has `session` 0, before the first session, and three optional
+  members. The control plane sets `shared_run` to `true` for every run of a work item that
+  has a draft, and not for an Explore run or a run with no draft, and qory sends the
+  request with `session` 0 first, to ask which session runs first. The answer schema does
+  not change. `409` `session_mismatch` also covers a `session` 0 request after the run
+  reported a session, and a repeat of a request gets the stored answer. `draft_version`,
+  1 to 256 characters on one line, is the version of the draft that the session worked on:
+  the head commit at the end of the session, for a repository, and the id of the newest
+  version of the artifact type that the run delivers, for another target. `base` is the
+  result of the merge of the base into the draft: `current`, `merged` or `conflicted`.
+  `base_version` is the version of the base that qory merged, or tried to merge, 1 to 256
+  characters on one line. On `merged`, the control plane replaces the stored base of the
+  findings with it. For a target that is not a repository, qory leaves out `base` and
+  `base_version`. `must_understand` takes `/base`, `/base_version` and `/draft_version`. In
+  Go, `NextSessionRequest` has `DraftVersion`, `Base` and `BaseVersion`, and the constants
+  `NextSessionBaseCurrent`, `NextSessionBaseMerged` and `NextSessionBaseConflicted`. The
+  contract revision stays 1.
 - The signed request `POST /v1/work-item-events` (`work-item-events.schema.json`), with
   which an adapter reports that something changed or ended at a system it works with: a
   draft that no longer fits its base, a customer who replied, a place that fails, a
