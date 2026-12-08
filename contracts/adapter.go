@@ -403,7 +403,8 @@ const (
 // GrantRef and Status "linked" or "unlinked"; a sync entry has Interval, nil for the
 // adapter's declared default; a watch entry has WorkItemID and URL, and the control
 // plane writes none; a change_request entry, written for each target of
-// each change request version that a run stores, has ChangeRequestID, ChangeKind, Target,
+// each change request version that a run stores, and written again when only HandedOver
+// changed, has ChangeRequestID, ChangeKind, Target,
 // Ref (the item's ref, empty when the work item came from no item), Title, Text,
 // HandedOver, Previous (nil on the first entry of the first version) and Data, the part that
 // the artifact type of ChangeKind defines, which marshals as {} when nil. HandedOver is
@@ -706,8 +707,9 @@ const (
 // change_request entry with ChangeRequestID. Target is the entry's target. Action
 // [ChangeCreated], [ChangeUpdated] or [ChangeKept] and Address are set together, or
 // both left out when the entry asks for no change at the target. ChangeRequestID with
-// Target identifies a version, and an entry written again has the same pair, so a reply
-// belongs to the newest entry of that pair. For an entry that differs from the one before
+// Target.Collection identifies a version, and an entry written again has the same pair, so a
+// reply belongs to the newest entry of that pair. A reply repeated for the same entry changes
+// nothing. For an entry that differs from the one before
 // only in HandedOver, the Action is [ChangeUpdated] when the adapter changed the change
 // request at the target, and [ChangeKept] when nothing changed. Data is the result that
 // the kind defines, which this contract does not describe, and is left out when nil.

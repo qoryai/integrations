@@ -407,9 +407,10 @@ has the title `Case` for a `reply`, and `Item` for a `price-change`:
 
 The steps:
 
-1. The control plane stores the change request version. It writes one `change_request`
+1. The control plane stores the change request version. It writes a `change_request`
    entry for each target of the version to the feed of the adapter of the target's
-   collection (`changes.schema.json`). It writes the entry only when `change_kinds` of
+   collection (`changes.schema.json`), and may write the entry again, as the end of this
+   step says. It writes the entry only when `change_kinds` of
    the adapter's `source` role lists the `change_kind` of the entry. An adapter that
    lists no kinds, or not that kind, never receives the entry. The change stays in the
    control plane. The entry has these members:
@@ -529,13 +530,17 @@ The steps:
    query or fragment. Its path is not empty or `/` alone, as in the submit program
    contract. The control plane refuses a reply with another address, 400. This contract
    checks no address inside `data`. The control plane stores the reply with the change
-   request version.
+   request version. The reply to an entry written again is the reply of that entry: the
+   control plane records it on the version, and its `applied` shows. A reply repeated for
+   the same entry changes nothing.
 4. After a failure that trying again cannot fix, or when its retries end, the adapter
    sends `POST /v1/work-items/changes/failed` (`changes-failed.schema.json`). The report
    has `change_request_id`, `target`, `reason` and, optionally, `detail`. The `detail` is
    one line of 1 to 1000 characters: what to do first, then the target's status and
    message. The adapter never puts an access token, a secret or a header in `detail`. A
-   report about a comment has no `detail`.
+   report about a comment has no `detail`. A report for an entry written again is the
+   report of that entry, and shows as a delivery failure. A report repeated for the same
+   entry changes nothing.
 
 | `reason` | Meaning |
 |---|---|

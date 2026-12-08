@@ -455,6 +455,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   - `change_request_id` with `target.collection` identifies a version, and an entry written
     again has the same pair. A reply belongs to the newest entry of that pair, and the
     control plane keeps the address of the newest reply as the address of the version.
+  - The reply to an entry written again is the reply of that entry: the control plane
+    records it on the version, its `applied` shows, and a failure report for it shows as a
+    delivery failure. A reply or a failure report repeated for the same entry still
+    changes nothing.
   - For an entry that differs from the one before only in `handed_over`, the reply has
     `action` `updated` when the adapter changed the change request at the target, including
     when it turned a draft to ready for review, or back. It has `kept` when nothing changed,

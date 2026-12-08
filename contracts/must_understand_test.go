@@ -1277,7 +1277,7 @@ func TestTheDetailOfAnUnmetPointerStaysWithinItsLimit(t *testing.T) {
 	entry := func(p string) []byte {
 		b, err := json.Marshal(map[string]any{"kind": "change_request", "change_request_id": "av_0123456789abcdef",
 			"change_kind": "pull-request", "target": map[string]any{"collection": "R_1001"}, "title": "t", "text": "x",
-			"must_understand": []string{p}})
+			"handed_over": false, "must_understand": []string{p}})
 		if err != nil {
 			t.Fatal(err)
 		}
