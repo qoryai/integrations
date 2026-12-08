@@ -1,13 +1,13 @@
 # The submit program
 
-A submit program opens or updates the change request of a run's submission on a forge, as a
-draft where the forge has drafts, and prints the forge's address of each commit. A draft is
-a pull request or a merge request that the forge marks as not ready for review. qory runs
-the program only on a run that has no run code: a person starts `qory run`, and the program
-uses the login of the forge's command line, such as `gh`, that the person made. A run that
-qory starts from a run code runs no program: the forge's adapter puts the change on the
-forge from the change feed (`contracts/integration/v1/changes.schema.json`, the
-`change_request` entry).
+A submit program opens or updates a change request for a run's submission on a forge, as a
+draft where the forge has drafts, and prints the forge's address of each commit. A change
+request is a pull request or a merge request. A draft is a change request that the forge
+marks as not ready for review. qory runs the program only on a run that has no run code: a
+person starts `qory run`, and the program uses the login of the forge's command line, such
+as `gh`, that the person made. A run that qory starts from a run code runs no program: the
+forge's adapter puts the change on the forge from the change feed
+(`contracts/integration/v1/changes.schema.json`, the `change_request` entry).
 
 The contract has plain inputs and plain lines back. The program needs no JSON tool.
 
@@ -33,7 +33,7 @@ line, except where the table shows another form. Only a write run gets a change 
 | `QORY_SUBMIT_BASE_BRANCH` | the branch that the change request is based on. Unset when qory did not read it; a program that has `QORY_SUBMIT_DRAFT` `open` and no base branch exits with status 2 |
 | `QORY_SUBMIT_BASE_COMMIT` | the commit that the run started at, 40 or 64 lower-case hexadecimal digits |
 | `QORY_SUBMIT_COMMITS` | the run's commits from the base to the head, oldest first: full commit ids joined by single spaces, 1 to 100 |
-| `QORY_SUBMIT_DRAFT` | `open` or `none`: `open` asks the program to open or update the change request, `none` asks for none. `none` when the run has no hand-off text |
+| `QORY_SUBMIT_DRAFT` | `open` or `none`: `open` asks the program to open or update the change request, `none` asks for no change request; it is `none` when the run has no hand-off text |
 | `QORY_SUBMIT_TITLE` | the title of the change request, from the run's hand-off text, 1 to 256 characters on one line. Unset when `QORY_SUBMIT_DRAFT` is `none` |
 | `QORY_SUBMIT_DESCRIPTION_FILE` | the path of a UTF-8 file with the description text from the run's hand-off text, at most 20000 characters, over several lines, with no marker line: the program adds the markers. Unset when `QORY_SUBMIT_DRAFT` is `none` |
 
@@ -96,7 +96,7 @@ line.
 | `draft_number` | the number of the change request: a whole number from 1 to 9223372036854775807, no leading zero |
 | `draft_url` | the address of the change request |
 | `draft_title` | the title of the change request after the call, 1 to 256 characters |
-| `draft_state` | `draft` while the forge shows the change request as not ready for review, `open` once it shows it as ready, `closed` when a person closed it without merging, `merged` once it is merged |
+| `draft_state` | `draft` while the forge shows the change request as not ready for review, `open` once it shows it as ready, and always on a forge or plan with no drafts, `closed` when a person closed it without merging, `merged` once it is merged |
 | `draft_action` | `opened`, `updated`, or `kept` when the program changed nothing; a change request that is `closed` or `merged` always has `kept` |
 | `commit_url` | a commit id from `QORY_SUBMIT_BASE_COMMIT` or `QORY_SUBMIT_COMMITS`, a space, and the forge's address of that commit |
 

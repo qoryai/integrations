@@ -127,10 +127,10 @@ var (
 )
 
 // TestTheOutputFixturesAreRead pins what qory records from each output fixture whose
-// lines are all valid: a draft with its five members, or none, and an address for each
-// commit it lists. One fixture is for a forge whose draft is a pull request, one for a
-// forge whose draft is a merge request, and two for a draft that a person closed or
-// merged.
+// lines are all valid: a change request with its five `draft_` members, or none, and an
+// address for each commit it lists. One fixture is for a forge whose change request is a
+// pull request, one for a forge whose change request is a merge request, and two for a
+// change request that a person closed or merged.
 func TestTheOutputFixturesAreRead(t *testing.T) {
 	for _, c := range []struct {
 		file, system, url, action, state string
@@ -170,16 +170,16 @@ func TestTheOutputFixturesAreRead(t *testing.T) {
 }
 
 // TestAnInvalidOutputLineIsLeftOut pins, for each invalid output fixture, the line that
-// qory leaves out and why, that the lines around it are recorded, and that a draft that
-// loses one of its five lines is not recorded and has its other lines left out too,
-// each as a line of a draft that is not whole.
+// qory leaves out and why, that the lines around it are recorded, and that a change
+// request that loses one of its five `draft_` lines is not recorded and has its other
+// lines left out too, each as a line of a change request that is not whole.
 func TestAnInvalidOutputLineIsLeftOut(t *testing.T) {
 	const whole = "the draft needs five lines"
 	cases := map[string]struct {
-		line   int    // the line that breaks a rule, 0 when the draft only lacks a line
+		line   int    // the line that breaks a rule, 0 when the change request only lacks a line
 		reason string // why that line is left out
-		others int    // the lines left out beside it, because the draft is not whole
-		draft  bool   // the draft is recorded whole
+		others int    // the lines left out beside it, because the change request is not whole
+		draft  bool   // the change request is recorded whole
 	}{
 		"invalid-key-unknown.txt":           {8, "the key is not one of the contract's", 0, true},
 		"invalid-no-value.txt":              {8, "not a key and a value", 0, true},
@@ -297,7 +297,7 @@ func TestAnAddressHasTheRuleOfTheSchema(t *testing.T) {
 			r := contracts.ParseSubmitLines(line, hostCode, contracts.DraftOpen, given)
 			recorded := len(r.CommitURLs) == 1
 			if key == contracts.SubmitKeyDraftURL {
-				// A lone valid address is left out because the draft is not whole.
+				// A lone valid address is left out because the change request is not whole.
 				recorded = len(r.Invalid) == 1 && strings.Contains(r.Invalid[0].Reason, "needs five lines")
 			}
 			if recorded != c.ok {
@@ -320,7 +320,7 @@ func TestAnAddressHasTheRuleOfTheSchema(t *testing.T) {
 // TestAnEmptySystemSkipsOnlyTheHostCheck pins that for a target with no system, as a
 // target with a collection and no address, an address on any host is accepted, and every
 // other rule of an address stays: with a system, the same address on another host is
-// refused. It pins this for the address of a commit and for the address of the draft,
+// refused. It pins this for the address of a commit and for the address of the change request,
 // the latter through ReadSubmitRun.
 func TestAnEmptySystemSkipsOnlyTheHostCheck(t *testing.T) {
 	for _, c := range []struct {
@@ -343,7 +343,7 @@ func TestAnEmptySystemSkipsOnlyTheHostCheck(t *testing.T) {
 		if recorded := len(r.CommitURLs) == 1; recorded != c.ok {
 			t.Errorf("%s: %+v, want accepted %v", c.name, r, c.ok)
 		}
-		// The address of the draft goes through the same check, here with a whole
+		// The address of the change request goes through the same check, here with a whole
 		// program output and the record that qory makes after exit 0.
 		out := strings.Replace(submitFile(t, "fixtures/output/github-like.txt"),
 			"https://code.example.com/acme/shop/pull/34", c.addr, 1)
@@ -386,7 +386,8 @@ func TestATitleHasTheRuleOfTheSchema(t *testing.T) {
 		{"bytes that are not UTF-8", "Show\xffdates", false},
 	} {
 		r := contracts.ParseSubmitLines("draft_title "+c.title+"\n", hostCode, contracts.DraftOpen, given)
-		// A lone valid title makes an incomplete draft: it is recorded as one line left out for that.
+		// A lone valid title makes an incomplete change request: it is recorded as one line
+		// left out for that.
 		refused := len(r.Invalid) == 1 && !strings.Contains(r.Invalid[0].Reason, "needs five lines")
 		if refused == c.ok {
 			t.Errorf("%s: %+v, want accepted %v", c.name, r.Invalid, c.ok)
@@ -394,11 +395,11 @@ func TestATitleHasTheRuleOfTheSchema(t *testing.T) {
 	}
 }
 
-// TestADraftLineFollowsTheInput pins what qory does with the draft lines by the value of
-// QORY_SUBMIT_DRAFT: with none, each draft line is left out and no draft is recorded;
-// with open, a partial draft is left out line by line, a draft that a person closed or
-// merged needs the action kept, and the number of a draft that the program found from the
-// branch is recorded.
+// TestADraftLineFollowsTheInput pins what qory does with the `draft_` lines by the value
+// of QORY_SUBMIT_DRAFT: with none, each `draft_` line is left out and no change request is
+// recorded; with open, a partial change request is left out line by line, a change request
+// that a person closed or merged needs the action kept, and the number of a change request
+// that the program found from the branch is recorded.
 func TestADraftLineFollowsTheInput(t *testing.T) {
 	out := submitFile(t, "fixtures/output/github-like.txt")
 	r := contracts.ParseSubmitLines(out, hostCode, contracts.SubmitDraftNone, given)
@@ -410,18 +411,18 @@ func TestADraftLineFollowsTheInput(t *testing.T) {
 			t.Errorf("with none, line %d is left out for %q", e.Line, e.Reason)
 		}
 	}
-	// An open that found a draft from the branch: the program printed that draft's number.
+	// An open that found a change request from the branch: the program printed its number.
 	r = contracts.ParseSubmitLines(strings.Replace(out, "draft_number 34", "draft_number 41", 1), hostCode, contracts.DraftOpen, given)
 	if r.Draft == nil || r.Draft.Number != 41 {
 		t.Errorf("an open that found another draft: %+v", r)
 	}
-	// Three of the five draft lines: none is recorded, and each is listed.
+	// Three of the five `draft_` lines: none is recorded, and each is listed.
 	partial := "draft_number 34\ndraft_state draft\ndraft_action opened\n"
 	r = contracts.ParseSubmitLines(partial, hostCode, contracts.DraftOpen, given)
 	if r.Draft != nil || len(r.Invalid) != 3 || !strings.Contains(r.Invalid[0].Reason, "draft_url, draft_title is missing") {
 		t.Errorf("a partial draft: %+v", r)
 	}
-	// Leaving out any one of the five keys makes a partial draft.
+	// Leaving out any one of the five keys makes a partial change request.
 	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
 	for i := 0; i < 5; i++ {
 		var without []string
@@ -437,12 +438,13 @@ func TestADraftLineFollowsTheInput(t *testing.T) {
 	}
 }
 
-// TestWhatQoryRecordsAfterTheProgram pins ReadSubmitRun: the draft and the addresses
-// from the lines after exit 0, 1 and 2; program-failed with the exit status when a
-// draft that was asked for is not made; login-needed after exit 3; program-timeout,
+// TestWhatQoryRecordsAfterTheProgram pins ReadSubmitRun: the change request and the
+// addresses from the lines after exit 0, 1 and 2; program-failed with the exit status when
+// a change request that was asked for is not made; login-needed after exit 3;
+// program-timeout,
 // with no exit status, after a time-out; program-failed with exit 1 when the program
 // did not start or ended with a signal or another status; no line read in the last four
-// cases, whatever the program printed; and no failure for the draft none.
+// cases, whatever the program printed; and no failure for QORY_SUBMIT_DRAFT none.
 func TestWhatQoryRecordsAfterTheProgram(t *testing.T) {
 	out := submitFile(t, "fixtures/output/github-like.txt")
 	for _, c := range []struct {
@@ -505,9 +507,9 @@ func TestWhatQoryRecordsAfterTheProgram(t *testing.T) {
 func ended(exit int) contracts.SubmitEnd { return contracts.SubmitEnd{Started: true, Exit: exit} }
 
 // TestADescriptionIsMarked pins MarkedDescription on each case of
-// fixtures/description: a draft being opened, text outside the markers kept on an update,
-// the markers removed, a start marker that a person left alone, and a block added at the
-// end.
+// fixtures/description: a change request being opened, text outside the markers kept on
+// an update, the markers removed, a start marker that a person left alone, and a block
+// added at the end.
 func TestADescriptionIsMarked(t *testing.T) {
 	dirs, err := fs.ReadDir(contracts.RunFS, "submit-program/fixtures/description")
 	if err != nil {
@@ -552,7 +554,8 @@ func TestADescriptionIsMarked(t *testing.T) {
 // TestATitleChangesOnlyWhileItIsThePreviousOne pins NextTitle: an update with an
 // unchanged title changes it, an update with a title that a person edited keeps it, a
 // previous title that is absent changes nothing, and the text that a forge puts before
-// the title of a draft is left out of the comparison and kept in the new title.
+// the title of a change request that is a draft is left out of the comparison and kept in
+// the new title.
 func TestATitleChangesOnlyWhileItIsThePreviousOne(t *testing.T) {
 	for _, c := range []struct{ name, current, previous, next, forge, want string }{
 		{"unchanged title", "Show dates", "Show dates", "Show delivery dates", "", "Show delivery dates"},
@@ -666,7 +669,7 @@ func TestTheChangeKindsListIsInEachPlaceThatGatesTheEntry(t *testing.T) {
 	}
 }
 
-// TestAKeyKeepsItsFirstValidLine pins that, for a draft key and for a commit, the first
+// TestAKeyKeepsItsFirstValidLine pins that, for a `draft_` key and for a commit, the first
 // valid line stays, a later valid line is left out, and an earlier line that is not valid
 // does not count.
 func TestAKeyKeepsItsFirstValidLine(t *testing.T) {
@@ -720,7 +723,8 @@ func TestAKeyKeepsItsFirstValidLine(t *testing.T) {
 }
 
 // TestTheLeftOutLinesAreInTheOrderOfTheirNumbers pins that Invalid is sorted by line
-// number when a line is left out as it is read and others as a draft that is not whole.
+// number when a line is left out as it is read and others as a change request that is not
+// whole.
 func TestTheLeftOutLinesAreInTheOrderOfTheirNumbers(t *testing.T) {
 	out := "draft_number 34\nbogus\ndraft_state draft\n\ndraft_title\n"
 	r := contracts.ParseSubmitLines(out, hostCode, contracts.DraftOpen, given)

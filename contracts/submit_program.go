@@ -50,8 +50,8 @@ const (
 	SubmitEnvDescriptionFile = "QORY_SUBMIT_DESCRIPTION_FILE"
 )
 
-// DraftOpen is the value of [SubmitEnvDraft] that asks the submit program to open or
-// update the change request, as the submit program contract describes.
+// DraftOpen is the value of [SubmitEnvDraft] that asks the submit program to open the
+// change request, or edit the one that exists, as the submit program contract describes.
 const DraftOpen = "open"
 
 // SubmitDraftNone is the value of [SubmitEnvDraft] for no change request. The other value
@@ -418,8 +418,7 @@ func submitAddress(addr, system string) error {
 
 // MarkedDescription returns the description of a change request after its run's
 // text is written: existing is the description now, empty for a change request being
-// opened, and
-// text the run's text, the content of the block without the marker lines.
+// opened, and text the run's text, the content of the block without the marker lines.
 //
 // The block is [SubmitMarkerStart], a line ending, text, a line ending and
 // [SubmitMarkerEnd]. The line ending is CRLF when the first line ending of existing is
