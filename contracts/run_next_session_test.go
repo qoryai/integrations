@@ -84,6 +84,10 @@ func TestAnInvalidNextSessionFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 		"next-session-answer-session-without-workflow.json":                  func(m map[string]any) { m["workflow"] = "review-changes" },
 		"next-session-answer-session-without-inputs.json":                    func(m map[string]any) { m["inputs"] = session["inputs"] },
 		"next-session-answer-session-0.json":                                 func(m map[string]any) { m["session"] = json.Number("2") },
+		"next-session-answer-base-held-string.json":                          func(m map[string]any) { m["base_held"] = true },
+		"next-session-answer-base-held-null.json":                            func(m map[string]any) { m["base_held"] = false },
+		"next-session-answer-end-with-base-held.json":                        func(m map[string]any) { delete(m, "base_held") },
+		"next-session-answer-must-understand-base-hel.json":                  func(m map[string]any) { m["must_understand"] = []any{"/base_held"} },
 		"next-session-answer-time-limit-minutes-0.json":                      func(m map[string]any) { m["time_limit_minutes"] = json.Number("1") },
 		"next-session-answer-time-limit-minutes-string.json":                 func(m map[string]any) { m["time_limit_minutes"] = json.Number("30") },
 		"next-session-answer-time-limit-minutes-1441.json":                   func(m map[string]any) { m["time_limit_minutes"] = json.Number("1440") },
@@ -198,6 +202,10 @@ func TestTheNextSessionTypesMarshalToTheirSchemas(t *testing.T) {
 			`{"next":"session","session":3,"workflow":"review","model_choice":{"model":"example-large","effort":"high",` +
 				`"provider_models":[{"id":"example-large","effort":["low","high"]}],"tiers":{"thinking":"example-large"}},` +
 				`"model_provider_credential_name":"example-provider-2","time_limit_minutes":1440,"type_settings":{"full_suite":true,"threshold":1.50},"inputs":{"version":1}}`},
+		{"next-session-answer", contracts.NextSessionAnswer{Next: contracts.NextSessionKindSession, Session: 2,
+			Workflow: "build", TimeLimitMinutes: 15, Inputs: inputs, BaseHeld: true},
+			`{"next":"session","session":2,"workflow":"build","time_limit_minutes":15,"inputs":{"version":1},"base_held":true}`},
+		{"next-session-answer", contracts.NextSessionAnswer{Next: contracts.NextSessionKindEnd, BaseHeld: true}, `{"next":"end"}`},
 		{"documents/model_choice", contracts.ModelChoice{}, `{}`},
 		{"documents/model_choice", contracts.ModelChoice{Runtime: "codex"}, `{"runtime":"codex"}`},
 		{"documents/model_choice", contracts.ModelChoice{Runtime: "codex", Model: "example-large",
@@ -419,7 +427,7 @@ func TestTheDocumentsMembersOfTheSessions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, m := range []string{"time_limit_minutes", "shared_run", "type_settings"} {
+	for _, m := range []string{"time_limit_minutes", "shared_run", "base_held", "type_settings"} {
 		if strings.Contains(string(out), m) {
 			t.Errorf("an empty Documents is written with %s: %s", m, out)
 		}
@@ -785,5 +793,118 @@ func TestEachNextSessionRefusalCodeHasAFixture(t *testing.T) {
 	slices.Sort(got)
 	if !slices.Equal(got, codes) {
 		t.Errorf("the refusal fixtures have the codes %v, want %v", got, codes)
+	}
+}
+
+// TestBaseHeldIsOptionalInTheDocumentsAndInASessionAnswer pins that base_held is a boolean
+// member of the run documents and of the next-session answer for a session: true and false
+// are accepted, a string and null are refused, false reads as the member left out and is
+// written without it, and the end answer has none. It pins too that /base_held is a pointer
+// that must_understand accepts in both documents, in the schemas and in the Go types, and
+// /base_hel is not.
+func TestBaseHeldIsOptionalInTheDocumentsAndInASessionAnswer(t *testing.T) {
+	documents := compileRun(t, runSchema("documents"))
+	answer := compileRun(t, runSchema("next-session-answer"))
+	for _, c := range []struct {
+		name   string
+		schema interface{ Validate(any) error }
+		base   string
+		value  any
+		ok     bool
+	}{
+		{"the documents", documents, "documents/explore-shared-run.json", true, true},
+		{"the documents", documents, "documents/explore-shared-run.json", false, true},
+		{"the documents", documents, "documents/explore-shared-run.json", "true", false},
+		{"the documents", documents, "documents/explore-shared-run.json", nil, false},
+		{"the documents", documents, "documents/explore-shared-run.json", json.Number("1"), false},
+		{"the answer", answer, "next-session-answer/session.json", true, true},
+		{"the answer", answer, "next-session-answer/session.json", false, true},
+		{"the answer", answer, "next-session-answer/session.json", "true", false},
+		{"the answer", answer, "next-session-answer/session.json", nil, false},
+		{"the answer", answer, "next-session-answer/session.json", json.Number("0"), false},
+	} {
+		doc := fixture(t, c.base)
+		doc["base_held"] = c.value
+		if err := c.schema.Validate(doc); (err == nil) != c.ok {
+			t.Errorf("%s with base_held %v: accepted %v, want %v: %v", c.name, c.value, err == nil, c.ok, err)
+		}
+	}
+	// The end has no base_held, whatever its value.
+	for _, v := range []bool{true, false} {
+		end := fixture(t, "next-session-answer/end.json")
+		end["base_held"] = v
+		if answer.Validate(end) == nil {
+			t.Errorf("the end answer with base_held %v is accepted", v)
+		}
+	}
+
+	// A false base_held reads as the member left out, and is written without it.
+	var d contracts.Documents
+	b, err := fs.ReadFile(contracts.RunFS, "fixtures/documents/shared-run-base-held.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(b, &d); err != nil {
+		t.Fatal(err)
+	}
+	if !d.BaseHeld {
+		t.Error("shared-run-base-held.json reads with BaseHeld false")
+	}
+	var a contracts.NextSessionAnswer
+	b, err = fs.ReadFile(contracts.RunFS, "fixtures/next-session-answer/session-base-held.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(b, &a); err != nil {
+		t.Fatal(err)
+	}
+	if !a.BaseHeld {
+		t.Error("session-base-held.json reads with BaseHeld false")
+	}
+	for name, doc := range map[string]string{"documents": "documents/explore-shared-run.json", "answer": "next-session-answer/session.json"} {
+		m := fixture(t, doc)
+		m["base_held"] = false
+		raw, err := json.Marshal(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var v any = &contracts.Documents{}
+		if name == "answer" {
+			v = &contracts.NextSessionAnswer{}
+		}
+		if err := json.Unmarshal(raw, v); err != nil {
+			t.Fatal(err)
+		}
+		out, err := json.Marshal(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(out), "base_held") {
+			t.Errorf("the %s with base_held false are written as %s, with base_held", name, out)
+		}
+	}
+
+	// must_understand takes /base_held in both documents and refuses /base_hel.
+	for _, c := range []struct {
+		name   string
+		schema interface{ Validate(any) error }
+		base   string
+		goes   any
+	}{
+		{"the documents", documents, "documents/explore-shared-run.json", contracts.Documents{}},
+		{"the answer", answer, "next-session-answer/session.json", contracts.NextSessionAnswer{}},
+	} {
+		for _, p := range []string{"/base_held", "/base_hel", "/base_held/x"} {
+			ok := p == "/base_held"
+			doc := fixture(t, c.base)
+			doc["must_understand"] = []any{p}
+			if err := c.schema.Validate(doc); (err == nil) != ok {
+				t.Errorf("%s with %s in must_understand: accepted %v, want %v: %v", c.name, p, err == nil, ok, err)
+			}
+			err := contracts.CheckMustUnderstand([]byte(`{"must_understand":["`+p+`"]}`), c.goes)
+			if (err == nil) != ok {
+				t.Errorf("CheckMustUnderstand for %s with %s: %v, want accepted %v", c.name, p, err, ok)
+			}
+		}
 	}
 }

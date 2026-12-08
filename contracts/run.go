@@ -46,7 +46,9 @@ const MaxInputs = 768 << 10
 // first session whose workflow is not the Workflow of the documents, the Workflow of the
 // documents does not run, and the answer's session is session 1. With SharedRun, qory
 // also asks for each later session after the session before it ends, and the answer
-// sets that session, as [NextSessionAnswer] describes. Inputs
+// sets that session, as [NextSessionAnswer] describes. With BaseHeld, qory makes no merge
+// of the base into the change request before session 1, and the BaseHeld of the answer
+// decides the merge after each session that the answer starts. Inputs
 // is the step's input as the control plane wrote it, whose shape belongs to the step's
 // schema. A reader ignores a member of the documents that Documents does not have,
 // unless MustUnderstand lists it.
@@ -114,6 +116,13 @@ type Documents struct {
 	// 404 not_found. False and absent in the JSON are the same: qory sends no request, and
 	// the run has session 1 only. It is set only for the step workflow.
 	SharedRun bool `json:"shared_run,omitempty,case:strict"`
+	// BaseHeld is true when qory holds the merge of the base into the change request before
+	// session 1, for example while the checks of the base fail. Then qory makes no merge
+	// before session 1 and sends the session-0 request with no Base and no BaseVersion.
+	// False and absent in the JSON are the same: qory merges the base before session 1.
+	// BaseHeld does not decide the merge after a session: the [NextSessionAnswer] that
+	// starts the session decides it, with its BaseHeld.
+	BaseHeld bool `json:"base_held,omitempty,case:strict"`
 	// TypeSettings is the type_settings object of session 1, the settings that belong to
 	// the type of the workspace. It is a JSON object whose members this contract does not
 	// list: the process of the workspace type registers its schema, and the schema of
@@ -779,7 +788,9 @@ type NextSessionRequest struct {
 	DraftVersion string `json:"draft_version,omitempty,case:strict"`
 	// Base is the result of the merge that qory made after the session, or before the
 	// first session when Session is 0: [NextSessionBaseCurrent], [NextSessionBaseMerged]
-	// or [NextSessionBaseConflicted]. It is left out when empty.
+	// or [NextSessionBaseConflicted]. When BaseHeld is true for the merge, in the documents
+	// or in the answer, qory made no merge and leaves Base and BaseVersion out. It is left
+	// out when empty.
 	Base string `json:"base,omitempty,case:strict"`
 	// BaseVersion is the version of the base that qory merged, or tried to merge, 1 to 256
 	// characters with no line feed. When Base is [NextSessionBaseMerged], the control plane
@@ -809,7 +820,8 @@ const (
 // next-session-answer.schema.json. It is the next session of the run, with Next
 // [NextSessionKindSession], or the end of the run, with Next [NextSessionKindEnd] and no
 // member of the session shape. The session shape has Session, Workflow, TimeLimitMinutes
-// and Inputs, and optionally TypeSettings, ModelChoice and ModelProviderCredentialName.
+// and Inputs, and optionally TypeSettings, ModelChoice, ModelProviderCredentialName and
+// BaseHeld.
 // MarshalJSON writes the members of the shape that Next selects, and no member of the
 // other shape. Reading takes the members of either shape and leaves the others at their
 // zero values.
@@ -844,6 +856,16 @@ type NextSessionAnswer struct {
 	TypeSettings json.RawMessage `json:"type_settings,omitempty,case:strict"`
 	// Inputs is the input of the session, as [Documents.Inputs].
 	Inputs json.RawMessage `json:"inputs,omitempty,case:strict"`
+	// BaseHeld is true when qory holds the merge of the base into the change request after
+	// the session that the answer starts, for example while the checks of the base fail.
+	// Then qory makes no merge after that session and sends the next-session request for it
+	// with no Base and no BaseVersion. The merge before that session has run already:
+	// it follows [Documents.BaseHeld] for session 1, and the BaseHeld of the answer that
+	// started the previous session for a later session. False and absent in the JSON are
+	// the same: qory merges the base after the session. Each answer sets it anew, and
+	// qory keeps no memory of an earlier answer. It is a member of the session shape: an
+	// answer with Next [NextSessionKindEnd] does not write it.
+	BaseHeld bool `json:"base_held,omitempty,case:strict"`
 	// MustUnderstand lists members of the answer that the reader must understand, as
 	// [Documents.MustUnderstand] does for the documents. An answer of either shape may
 	// have it.
@@ -858,8 +880,8 @@ const (
 
 // MarshalJSON writes a. For Next "end" it writes {"next":"end"}, and MustUnderstand when
 // it is not empty, and nothing else. For Next "session" it writes the members of the
-// session shape, and MustUnderstand when it is not empty, and writes type_settings when
-// it is set. It returns an error for any other Next, the empty Next included,
+// session shape, and MustUnderstand when it is not empty, writes type_settings when
+// it is set, and writes base_held only when it is true. It returns an error for any other Next, the empty Next included,
 // and for a session answer whose Inputs is empty, which would be written as null.
 func (a NextSessionAnswer) MarshalJSON() ([]byte, error) {
 	switch a.Next {
@@ -884,9 +906,10 @@ func (a NextSessionAnswer) MarshalJSON() ([]byte, error) {
 		TimeLimitMinutes            int             `json:"time_limit_minutes,case:strict"`
 		TypeSettings                json.RawMessage `json:"type_settings,omitempty,case:strict"`
 		Inputs                      json.RawMessage `json:"inputs,case:strict"`
+		BaseHeld                    bool            `json:"base_held,omitempty,case:strict"`
 		MustUnderstand              []string        `json:"must_understand,omitempty,case:strict"`
 	}{a.Next, a.Session, a.Workflow, a.ModelChoice, a.ModelProviderCredentialName,
-		a.TimeLimitMinutes, a.TypeSettings, a.Inputs, a.MustUnderstand})
+		a.TimeLimitMinutes, a.TypeSettings, a.Inputs, a.BaseHeld, a.MustUnderstand})
 }
 
 // RunOutcome is a run's end, run/v1 outcome.schema.json, titled Run end: how the run

@@ -77,6 +77,30 @@ qory made before session 1 or after the session.
   grammar of `target_version` in `documents.schema.json`.
 - For a target that is not a repository, qory leaves out `draft_version`, `base` and
   `base_version`.
+- When `base_held` is `true` for the merge, qory made no merge and leaves out `base` and
+  `base_version`. It still sends `draft_version` for a session that ended. See
+  [Holding the base merge](#holding-the-base-merge).
+
+## Holding the base merge
+
+qory merges the base into the change request before session 1 and after each session. The
+control plane can tell qory to make no merge: `base_held`, an optional boolean. For example,
+the control plane sets it to `true` while the checks of the base fail.
+
+- `base_held` is a member of the run documents and of a next-session answer that has `next`
+  `session`. The answer that has `next` `end` has no `base_held`: an answer with `next`
+  `end` and `base_held` is refused, as any answer with the members of both shapes is.
+- With `true`, qory makes no merge. `false` and absent mean the same: qory merges the base as
+  before.
+- Each merge follows the newest `base_held` that qory has:
+  - The merge before session 1 follows `base_held` of the run documents.
+  - The merge after session N, which is also the merge before session N+1, follows
+    `base_held` of the answer that started session N.
+- When qory makes no merge, it sends the next-session request without `base` and
+  `base_version`, and with `draft_version` for a session that ended.
+- Each answer sets `base_held` anew. qory keeps no memory of an earlier answer: an answer
+  without `base_held` means qory merges after its session.
+- `must_understand` of the run documents and of the answer accepts `/base_held`.
 
 ## The work item of a next session
 
