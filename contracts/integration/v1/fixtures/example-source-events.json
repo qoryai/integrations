@@ -58,6 +58,10 @@
         {
           "kind": "change.checks_running",
           "label": "When checks run on a change request"
+        },
+        {
+          "kind": "ticket.change_linked",
+          "label": "When the ticket's system links a change request"
         }
       ]
     }

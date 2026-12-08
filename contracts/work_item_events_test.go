@@ -67,7 +67,7 @@ func workItemEventKind(t *testing.T, b []byte) string {
 
 // TestTheKindOfEachWorkItemEventFixtureIsDeclared pins that each valid event fixture has
 // a kind of an item of event_kinds in example-source-events.json, since an adapter sends
-// only the kinds that its description has, that the example has the nine kinds that the
+// only the kinds that its description has, that the example has the ten kinds that the
 // contract uses and one other, each with a label, and that each of them has a fixture.
 func TestTheKindOfEachWorkItemEventFixtureIsDeclared(t *testing.T) {
 	declared := exampleEventKinds(t)
@@ -81,7 +81,7 @@ func TestTheKindOfEachWorkItemEventFixtureIsDeclared(t *testing.T) {
 	}
 	for _, kind := range []string{contracts.EventChangeConflicted, contracts.EventChangeOutOfDate, contracts.EventChangeChecksFailed,
 		contracts.EventChangeBaseFailed, contracts.EventChangeReviewCommented, contracts.EventChangeAccepted,
-		contracts.EventChangeClosed, contracts.EventChangeHandedOver, contracts.EventChangeChecksRunning, "case.replied"} {
+		contracts.EventChangeClosed, contracts.EventChangeHandedOver, contracts.EventChangeChecksRunning, contracts.EventTicketChangeLinked, "case.replied"} {
 		if !slices.Contains(declared, kind) {
 			t.Errorf("no item of event_kinds in %s has the kind %q", eventExample, kind)
 		}
@@ -95,6 +95,7 @@ func TestTheKindOfEachWorkItemEventFixtureIsDeclared(t *testing.T) {
 		contracts.EventChangeClosed:          "change.closed",
 		contracts.EventChangeHandedOver:      "change.handed_over",
 		contracts.EventChangeChecksRunning:   "change.checks_running",
+		contracts.EventTicketChangeLinked:    "ticket.change_linked",
 	} {
 		if got != want {
 			t.Errorf("a kind constant is %q, want %q", got, want)
@@ -195,8 +196,9 @@ func TestAWorkItemEventHasExactlyOneSubject(t *testing.T) {
 
 // TestTheKindsOfTheContractHaveTheirSubject pins that change.base_failed has a
 // collection_ref and no other subject, that the kinds that take a change request have a
-// change_request_id with a target, or a change_ref, and no other subject, and that a kind
-// that the contract does not use may have any one of the four.
+// change_request_id with a target, or a change_ref, and no other subject, that
+// ticket.change_linked has a work_item_id and no other subject, and that a kind that the
+// contract does not use may have any one of the four.
 func TestTheKindsOfTheContractHaveTheirSubject(t *testing.T) {
 	schema := compile(t, "work-item-events.schema.json")
 	subjects := map[string]func(d map[string]any){
@@ -229,6 +231,7 @@ func TestTheKindsOfTheContractHaveTheirSubject(t *testing.T) {
 		contracts.EventChangeHandedOver:      change,
 		contracts.EventChangeChecksRunning:   change,
 		contracts.EventChangeBaseFailed:      {"collection_ref"},
+		contracts.EventTicketChangeLinked:    {"work_item_id"},
 		"case.replied":                       {"change_request_id", "change_ref", "work_item_id", "collection_ref"},
 		"change.review_commented_elsewhere":  {"change_request_id", "change_ref", "work_item_id", "collection_ref"},
 		"changes.conflicted":                 {"change_request_id", "change_ref", "work_item_id", "collection_ref"},
@@ -241,6 +244,10 @@ func TestTheKindsOfTheContractHaveTheirSubject(t *testing.T) {
 				}
 				if kind == contracts.EventChangeAccepted {
 					d["state"] = "open"
+				}
+				if kind == contracts.EventTicketChangeLinked {
+					d["key"] = linkKey("https://code.example.com/acme/shop/pull/34")
+					d["url"] = "https://code.example.com/acme/shop/pull/34"
 				}
 				set(d)
 			})
@@ -329,7 +336,8 @@ func TestTheMustUnderstandOfAWorkItemEventTakesTheChangeRef(t *testing.T) {
 		{[]string{"/work_item_id"}, true},
 		{[]string{"/change_ref/extra"}, false},
 		{[]string{"/change_ref/"}, false},
-		{[]string{"/url"}, false},
+		{[]string{"/url"}, true},
+		{[]string{"/comment/extra"}, false},
 	} {
 		b := changeDoc(t, "fixtures/adapter/work-item-events/change-closed.json", false, func(d map[string]any) {
 			d["must_understand"] = c.pointers

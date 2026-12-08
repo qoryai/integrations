@@ -438,6 +438,65 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The adapter of a system where change requests are made reports them, and the control plane
+  links them to work items, whether the work item's ticket is in the same system or another
+  one. The control plane keeps each change request that an adapter reports in a collection
+  that a workspace links or uses as a target, linked to a work item or not.
+  - The signed request `POST /v1/changes-seen` (`changes-seen.schema.json`), with the
+    mechanics of `POST /v1/source-items` and the same answers: a signed 204, `409`
+    `connection_ended`, `connection_suspended` and `collection_not_linked`, and `400`
+    `invalid_request`. `collection_not_linked` applies only to a collection that no workspace
+    links and none uses as a target, so a source with `items: false` sends it for the
+    collections that a workspace uses as a target. It has `version`, `time`, `collection_ref`,
+    `changes` and `listing`.
+    `changes` has 1 to 100 changes on an event and 0 to 100 on a listing part. Each change
+    has `ref`, `url`, `change_kind`, `title`, `links` (0 to 32 addresses of tickets that the
+    system records as linked), `urls` (0 to 32 https addresses in the text) and `texts` (0 to
+    64 strings of 1 to 300 characters, such as the branch name and the commit subjects). All
+    seven are required, and an adapter that has no link, address or text sends `[]`. A text
+    is never empty, and an adapter never cuts one: it leaves out a text of more than 300
+    characters.
+  - The adapter sends it when a change request opens, is edited or gets commits, and on the
+    periodic check. The newest `time` for a `ref` of a collection replaces what the control
+    plane holds: an older `time` changes nothing, and the adapter takes `time` from its clock
+    before it reads the change request, so a late request never moves one backwards. A
+    listing covers the open change requests of the collection. A complete listing tells the
+    control plane which open change requests it missed, and never closes or removes one.
+    Only `change.accepted` and `change.closed` end a change request.
+  - The `source` role may contain `keys_unique`, a boolean: `true` means that the `key` of an
+    item names one item among all the source's collections, such as `SHOP-12`. Absent or
+    `false`, a key is short within its collection, such as `#12`. The `key` sentence of
+    `source-items.schema.json` no longer says that a key is never compared or parsed. A
+    reader matches a key against the text of a change request only for a source that
+    declares `keys_unique`, and then by the rules of the README. `must_understand` takes
+    `/roles/source/keys_unique`.
+  - The work item event kind `ticket.change_linked`, the tenth kind of the contract, is
+    sent by the adapter of the ticket's system. Its subject is `work_item_id`, and its new
+    member `url` is the https address of the change request, with the limit and the rule of
+    `$defs/url`. Its `key` is the SHA-256 of the UTF-8 bytes of `url` exactly as sent, in
+    lower-case hexadecimal, 64 characters, which the schema checks as a pattern for this
+    kind. The adapter computes it, so no address is too long for a `key`. The control plane
+    compares a link by `url`, and uses `key` only for the record of one subject, kind and
+    key, so an `open` event and the `cleared` event that ends it have the same `key`. `url`
+    is required for this kind and refused for every other kind. `open` means that the
+    ticket's system records the link, and `cleared` that it no longer does. The kind never
+    starts a run. `must_understand` takes `/url`.
+  - `change_ref` names a change request that the control plane holds from a reply or from
+    changes seen. A change request that it holds from changes seen and has not linked to a
+    work item is held: the event is recorded on it. The 204 stays for a change request that
+    the control plane never saw, and for a collection that no workspace links or uses as a target.
+  - The README section "How the control plane links a change request to a work item" has
+    the matching rules, so every reader matches alike. Strongest first: an address in `links`
+    or a `ticket.change_linked` event, then an address in `urls` equal to the ticket's `url`,
+    then the ticket's `key` in the `title` or a text, only for a source with `keys_unique`,
+    only with exactly one open candidate work item, and with no letter or digit directly
+    before or after it, case ignored, so `SHOP-123` never matches `SHOP-12`. Addresses are
+    equal when equal character for character. The first two steps match open and finished
+    work items, and the key step open ones only. A link whose evidence is gone is removed,
+    except one that a member of the workspace added, and one that a member removed stays
+    removed. A link is display only: it starts no run.
+  - In Go, `ChangesSeen` and `SeenChange`, the constant `EventTicketChangeLinked`, and
+    `WorkItemEvent.URL`. The contract revision stays 1.
 - The `source` role may contain `change_nouns`: for each kind of `change_kinds`, 1 to 16, the
   integration's words for one change request of that kind and for many, such as
   `{"pull-request": {"one": "pull request", "other": "pull requests"}}`, with the rules of
@@ -540,22 +599,27 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `change_request_id` and `target.collection` that are not those of a stored version, an
   unknown `work_item_id`, a `collection_ref` of a linked collection that holds no open
   item, a `change_ref` that the control plane holds no change request for, and a
-  `change_ref` whose collection is not linked in any workspace, with a signed 204 and no
+  `change_ref` whose collection no workspace links or uses as a target, with a signed 204 and no
   change. A `collection_ref` whose link is gone is decided as in `POST /v1/source-items`:
   403, then 409 `connection_ended`, `connection_suspended` and `collection_not_linked`. The
   204 cases for a `change_ref` come after the 403 check and are never a 409.
   - The kinds this contract uses are `change.conflicted`, `change.out_of_date`,
     `change.checks_failed`, `change.base_failed`, `change.review_commented`,
-    `change.accepted`, `change.closed`, `change.handed_over` and `change.checks_running`,
-    and it uses no other; an adapter may list others. `change.base_failed` has
-    `collection_ref`. The other eight have `change_request_id` with `target`, or
-    `change_ref`.
+    `change.accepted`, `change.closed`, `change.handed_over`, `change.checks_running` and
+    `ticket.change_linked`, and it uses no other; an adapter may list others.
+    `change.base_failed` has `collection_ref`. The other eight `change.*` kinds have
+    `change_request_id` with `target`, or `change_ref`. `ticket.change_linked` has
+    `work_item_id`.
   - The subject `change_ref` is an object of `collection` and `ref`: the collection, as
     `target.collection` is, and the adapter's reference for the change at that collection,
-    such as the number of a pull request, with the rule of `$defs.change_address.ref`.
+    such as `#34` for a pull request, the number as the system shows it, with the rule of
+    `$defs.change_address.ref`.
     `change_ref` names a change request by where it is, not by id: the control plane looks
-    among the change requests it holds from the replies it received for the one whose
-    collection is `collection` and whose address ref is `ref`. When it holds none, the
+    among the change requests it holds, from the replies it received and from
+    `POST /v1/changes-seen`, for the one whose collection is `collection` and whose `ref`
+    is `ref`. A change request that it holds from changes seen and has not linked to a work
+    item is held: the control plane records the event on it, so that the event counts if a
+    link comes later. When it holds none, because it never saw that change request, the
     answer is a signed 204 and nothing changes. `change_request_id` with `target` is still
     the way to name a change request by its version id, and an adapter may use either form.
     `must_understand` takes `/change_ref`, `/change_ref/collection` and `/change_ref/ref`.
@@ -571,10 +635,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
     request, with the version they run on as `key`, and `cleared` that they ended; it
     changes nothing about `change.checks_failed`, and an adapter may send both.
   - The kinds table has a `Starts a run automatically` column. `change.accepted`,
-    `change.closed`, `change.handed_over`, `change.checks_running`, `change.base_failed` and
-    `change.review_commented` never start a run automatically. For `change.conflicted`,
-    `change.out_of_date` and `change.checks_failed` the contract does not forbid it, and the
-    workspace's list of what starts a run decides. A `change.review_commented` event starts
+    `change.closed`, `change.handed_over`, `change.checks_running`, `change.base_failed`,
+    `change.review_commented` and `ticket.change_linked` never start a run automatically.
+    For `change.conflicted`, `change.out_of_date` and `change.checks_failed` the contract
+    does not forbid it, and the workspace's list of what starts a run decides. A `change.review_commented` event starts
     a run only when a member of the workspace asks for it.
   - The control plane writes a `change_request` entry with no `previous` when the change
     request that it would follow was accepted or closed, and the adapter then makes a new
@@ -583,8 +647,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
     the constants `EventOpen`, `EventCleared`, `EventChangeConflicted`,
     `EventChangeOutOfDate`, `EventChangeChecksFailed`, `EventChangeBaseFailed`,
     `EventChangeReviewCommented`, `EventChangeAccepted`, `EventChangeClosed`,
-    `EventChangeHandedOver` and `EventChangeChecksRunning`. `WorkItemEvent` has `ChangeRef`. The
-    contract revision stays 1.
+    `EventChangeHandedOver`, `EventChangeChecksRunning` and `EventTicketChangeLinked`.
+    `WorkItemEvent` has `ChangeRef` and `URL`. The contract revision stays 1.
 - Four end codes for a failed build in the run. Each has its side in the description in
   `outcome.schema.json` and in `contracts.EndCode`.
   `build_config_missing` (repository side): the target has no environment configuration at

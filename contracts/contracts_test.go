@@ -142,6 +142,7 @@ func TestInvalidFixturesAreRefused(t *testing.T) {
 		"fixtures/invalid/description-source-change-nouns-without-change-kinds.json":          "/roles/source dependentRequired/change_nouns",
 		"fixtures/invalid/description-source-items-true.json":                                 "/roles/source/items const",
 		"fixtures/invalid/description-source-items-false-with-item-noun.json":                 "/roles/source ",
+		"fixtures/invalid/description-source-keys-unique-string.json":                         "/roles/source/keys_unique type",
 		"fixtures/invalid/description-source-targets-false.json":                              "/roles/source/targets const",
 		"fixtures/invalid/description-source-comments-false.json":                             "/roles/source/comments const",
 		"fixtures/invalid/description-source-items-false-with-comments.json":                  "/roles/source ",

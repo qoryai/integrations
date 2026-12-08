@@ -11,8 +11,8 @@
 //
 // The contract also contains the requests an adapter, the program that reads a source of
 // work such as a tracker, sends the control plane, and their answers: [Adapter] at
-// start-up, [SourceCollections], [SourceItems], [SourceItemComments], [SourcesDisconnect]
-// and [ConnectionsDisconnect], the change feed [Changes] it reads back, the
+// start-up, [SourceCollections], [SourceItems], [SourceItemComments], [ChangesSeen],
+// [SourcesDisconnect] and [ConnectionsDisconnect], the change feed [Changes] it reads back, the
 // [ChangesFailed] report of a comment or of a change request it stopped trying to
 // post or apply, the [ChangesSubmitted] reply with which it reports what it did at the
 // target for a change_request entry of the feed, the [WorkItemEvent] with which it reports

@@ -248,11 +248,75 @@ func (s SourceItems) MarshalJSON() ([]byte, error) {
 	return json.Marshal(plain(s))
 }
 
-// Item is one item of work at the source. Key is the item's name as people say it at
-// its source, such as #1231, short within its collection, 1 to 64 characters, shown as
-// text and never compared or parsed; empty, the adapter gives none. A nil Labels
-// marshals as an empty list, and a nil StateReason as null. Truncated lists the fields
-// the adapter cut to fit the contract's limits: "title", "body" or "filed_by.name", cut
+// ChangesSeen is the body of POST /v1/changes-seen, changes-seen.schema.json: the change
+// requests of one collection that the adapter of the change's system sees, an event of 1
+// to 100 changes when Listing is nil, and a listing's part of 0 to 100 otherwise. The
+// adapter decides no link to a work item. The newest Time for a ref of a collection
+// replaces what the control plane holds for that ref, so the adapter takes Time from its
+// clock before it reads the change requests from the source. A nil Changes marshals as an
+// empty list.
+type ChangesSeen struct {
+	Version       int          `json:"version,case:strict"`
+	Time          string       `json:"time,case:strict"`
+	CollectionRef string       `json:"collection_ref,case:strict"`
+	Changes       []SeenChange `json:"changes,case:strict"`
+	Listing       *Listing     `json:"listing,omitempty,case:strict"`
+	// MustUnderstand lists the members of the document that the reader must understand, as
+	// JSON Pointers counted from the document: see [CheckMustUnderstand].
+	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
+}
+
+// MarshalJSON writes the document, a nil Changes as an empty list.
+func (c ChangesSeen) MarshalJSON() ([]byte, error) {
+	type plain ChangesSeen
+	if c.Changes == nil {
+		c.Changes = []SeenChange{}
+	}
+	return json.Marshal(plain(c))
+}
+
+// SeenChange is one change request in a [ChangesSeen]. Ref is the adapter's reference for
+// it in the collection, 1 to 200 characters, and URL is its page at the system. ChangeKind
+// is its kind, such as pull-request. Title is 1 to 256 characters on one line. Links are
+// the addresses of tickets that the system records as linked to it, 0 to 32; URLs are the
+// https addresses in its text, 0 to 32; Texts are the places where people write a ticket's
+// key, such as the branch name and the commit subjects, 0 to 64 strings of 1 to 300
+// characters, which the adapter never cuts. A nil Links, URLs or Texts marshals as an empty
+// list, since the schema requires each.
+type SeenChange struct {
+	Ref        string   `json:"ref,case:strict"`
+	URL        string   `json:"url,case:strict"`
+	ChangeKind string   `json:"change_kind,case:strict"`
+	Title      string   `json:"title,case:strict"`
+	Links      []string `json:"links,case:strict"`
+	URLs       []string `json:"urls,case:strict"`
+	Texts      []string `json:"texts,case:strict"`
+}
+
+// MarshalJSON writes the change, a nil Links, URLs or Texts as an empty list.
+func (c SeenChange) MarshalJSON() ([]byte, error) {
+	type plain SeenChange
+	if c.Links == nil {
+		c.Links = []string{}
+	}
+	if c.URLs == nil {
+		c.URLs = []string{}
+	}
+	if c.Texts == nil {
+		c.Texts = []string{}
+	}
+	return json.Marshal(plain(c))
+}
+
+// Item is one item of work at the source. Key is the item's name as people say it at its
+// source, 1 to 64 characters, shown as text, such as #1231; empty, the adapter gives none.
+// It is short within its collection, unless the source role of the adapter's description has
+// keys_unique: true, and then it names one item among all the source's collections, such as
+// SHOP-12. A reader matches a key against the text of a change request only when the source
+// declares keys_unique, and then by the rules in README.md, the section How the control
+// plane links a change request to a work item; otherwise it never compares or parses a key.
+// A nil Labels marshals as an empty list, and a nil StateReason as null. Truncated lists
+// the fields the adapter cut to fit the contract's limits: "title", "body" or "filed_by.name", cut
 // at a code-point boundary, or "labels", some cut to 100 characters or those past the
 // 100th left out; nil, the adapter cut none.
 type Item struct {
@@ -468,8 +532,8 @@ type Change struct {
 }
 
 // ChangeAddress is where a change is at its target: URL, the address of the change, and
-// Ref, the reference that the target gives it, such as the number of a pull request,
-// empty when the target gives none.
+// Ref, the reference that the target gives it, such as #34 for a pull request, the number as
+// the system shows it, empty when the target gives none.
 type ChangeAddress struct {
 	URL string `json:"url,case:strict"`
 	Ref string `json:"ref,omitempty,case:strict"`
@@ -655,9 +719,10 @@ const (
 	EventCleared = "cleared"
 )
 
-// The kinds of work item event that work-item-events.schema.json uses, nine. The contract
-// uses no other kind: an adapter may list others in event_kinds of its source role, each with
-// a label, and the control plane compares a kind as a string.
+// The kinds of work item event that work-item-events.schema.json uses, ten: the nine
+// change.* kinds and ticket.change_linked. The contract uses no other kind: an adapter may
+// list others in event_kinds of its source role, each with a label, and the control plane
+// compares a kind as a string.
 const (
 	EventChangeConflicted      = "change.conflicted"
 	EventChangeOutOfDate       = "change.out_of_date"
@@ -668,6 +733,13 @@ const (
 	EventChangeClosed          = "change.closed"
 	EventChangeHandedOver      = "change.handed_over"
 	EventChangeChecksRunning   = "change.checks_running"
+	// EventTicketChangeLinked is sent by the adapter of a ticket's system: open, the system
+	// records a link between the work item and a change request; cleared, it no longer
+	// does. It has WorkItemID and URL, and Key is the SHA-256 of the UTF-8 bytes of URL
+	// exactly as sent, in lower-case hexadecimal, 64 characters.
+	// The control plane compares a link by URL, and uses Key only to tell the newest event
+	// of one subject, kind and key.
+	EventTicketChangeLinked = "ticket.change_linked"
 )
 
 // WorkItemEvent is the body of POST /v1/work-item-events, work-item-events.schema.json:
@@ -675,13 +747,16 @@ const (
 // ended, State [EventCleared]. Kind is the kind of an item of event_kinds in the
 // adapter's source role. Summary is one line of 1 to 300 characters that a person reads. A
 // body has exactly one subject: ChangeRequestID with Target, ChangeRef, WorkItemID, or
-// CollectionRef. [EventChangeBaseFailed] has CollectionRef. The other eight kinds of this
-// contract, [EventChangeConflicted], [EventChangeOutOfDate], [EventChangeChecksFailed],
+// CollectionRef. [EventChangeBaseFailed] has CollectionRef. The other eight change.* kinds
+// of this contract, [EventChangeConflicted], [EventChangeOutOfDate], [EventChangeChecksFailed],
 // [EventChangeReviewCommented], [EventChangeAccepted], [EventChangeClosed],
 // [EventChangeHandedOver] and [EventChangeChecksRunning], have ChangeRequestID with
-// Target, or ChangeRef, which [EventChangeRef] describes. Comment is set exactly when Kind
+// Target, or ChangeRef, which [EventChangeRef] describes. [EventTicketChangeLinked] has
+// WorkItemID and no other subject. Comment is set exactly when Kind
 // is [EventChangeReviewCommented], with State [EventOpen]; [EventChangeAccepted] has State
-// [EventOpen] too. For one subject, kind and key, the
+// [EventOpen] too. URL is set exactly when Kind is [EventTicketChangeLinked]: the https
+// address of the change request, and Key is the SHA-256 of its UTF-8 bytes exactly as
+// sent, in lower-case hexadecimal, which no schema can check. For one subject, kind and key, the
 // adapter sends the next event only after the earlier one is answered or dropped, and two
 // events of one key have Time values at least one second apart.
 type WorkItemEvent struct {
@@ -697,6 +772,7 @@ type WorkItemEvent struct {
 	WorkItemID      string          `json:"work_item_id,omitempty,case:strict"`
 	CollectionRef   string          `json:"collection_ref,omitempty,case:strict"`
 	Comment         *EventComment   `json:"comment,omitempty,case:strict"`
+	URL             string          `json:"url,omitempty,case:strict"`
 	// MustUnderstand lists the members of the body that the control plane must
 	// understand, as JSON Pointers counted from the body: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
@@ -704,14 +780,17 @@ type WorkItemEvent struct {
 
 // EventChangeRef is the change_ref subject of a [WorkItemEvent]. Collection is the ref of
 // one of the adapter's collections, and Ref is the adapter's reference for the change at
-// that collection, such as the number of a pull request, with the rule of the ref of a
-// change address (definitions.schema.json, $defs.change_address). The same Collection and
-// Ref are the same subject. change_ref names a change request by where it is, not by id:
-// the control plane looks among the change requests it holds from the replies it received
-// for the one whose collection is Collection and whose address ref is Ref. When it holds
-// none, the answer is a signed 204 and nothing changes. A ChangeRequestID with Target is
-// still the way to name a change request by its version id, and an adapter may use either
-// form.
+// that collection, such as #34 for a pull request, the number as the system shows it, with
+// the rule of the ref of a change address (definitions.schema.json, $defs.change_address).
+// The same Collection and Ref are the same subject. change_ref names a change request by
+// where it is, not by id: the control plane looks among the change requests it holds, from
+// the replies it received and from changes-seen (changes-seen.schema.json), for the one
+// whose collection is Collection and whose ref is Ref: the ref of its address in a reply,
+// or its ref in changes-seen. A change request that it holds from changes-seen and has
+// not linked to a work item is held: the control plane records the event on it, so that
+// the event counts if a link comes later. When it holds none, because it never saw that change request, the
+// answer is a signed 204 and nothing changes. A ChangeRequestID with Target is still the
+// way to name a change request by its version id, and an adapter may use either form.
 type EventChangeRef struct {
 	Collection string `json:"collection,case:strict"`
 	Ref        string `json:"ref,case:strict"`
