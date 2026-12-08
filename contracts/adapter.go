@@ -405,7 +405,8 @@ const (
 // plane writes none; a change_request entry, written for each target of each change
 // request version that a run stores, has ChangeRequestID, ChangeKind, Target, Ref (the
 // item's ref, empty when the work item came from no item), Title, Text, Previous (nil on
-// the first entry of the first version), Data, the part that the artifact type of
+// the first entry of the first version, and on an entry that follows a change request that
+// was accepted or closed), Data, the part that the artifact type of
 // ChangeKind defines, which marshals as {} when nil, and HandedOver. HandedOver is false
 // when the change request is still being worked on and true when it is handed over for
 // people to review, and it marshals when it is false.
@@ -478,7 +479,9 @@ type ChangeAddress struct {
 // has it: the previous version of the change request or, for an entry written again, the
 // entry that it repeats. Title is empty when that entry had none, and Address is nil
 // when the adapter reported none for it. A Change marshals Previous only when it has a
-// member, since the schema refuses an empty previous.
+// member, since the schema refuses an empty previous. A Change has no Previous on an entry
+// that follows a change request that was accepted or closed: the adapter makes a new change
+// request at the target.
 type ChangePrevious struct {
 	Title   string         `json:"title,omitempty,case:strict"`
 	Address *ChangeAddress `json:"address,omitempty,case:strict"`
@@ -651,8 +654,8 @@ const (
 	EventCleared = "cleared"
 )
 
-// The kinds of work item event that work-item-events.schema.json uses. The contract uses
-// no other kind: an adapter may list others in event_kinds of its source role, each with
+// The kinds of work item event that work-item-events.schema.json uses, nine. The contract
+// uses no other kind: an adapter may list others in event_kinds of its source role, each with
 // a label, and the control plane compares a kind as a string.
 const (
 	EventChangeConflicted      = "change.conflicted"
@@ -660,33 +663,57 @@ const (
 	EventChangeChecksFailed    = "change.checks_failed"
 	EventChangeBaseFailed      = "change.base_failed"
 	EventChangeReviewCommented = "change.review_commented"
+	EventChangeAccepted        = "change.accepted"
+	EventChangeClosed          = "change.closed"
+	EventChangeHandedOver      = "change.handed_over"
+	EventChangeChecksRunning   = "change.checks_running"
 )
 
 // WorkItemEvent is the body of POST /v1/work-item-events, work-item-events.schema.json:
 // the adapter reports that the state Key of the subject began, State [EventOpen], or
 // ended, State [EventCleared]. Kind is the kind of an item of event_kinds in the
 // adapter's source role. Summary is one line of 1 to 300 characters that a person reads. A
-// body has exactly one subject: ChangeRequestID with Target, WorkItemID, or CollectionRef.
-// [EventChangeBaseFailed] has CollectionRef, and the other four kinds of this contract
-// have ChangeRequestID with Target. Comment is set exactly when Kind is
-// [EventChangeReviewCommented], with State [EventOpen]. For one subject, kind and key, the
+// body has exactly one subject: ChangeRequestID with Target, ChangeRef, WorkItemID, or
+// CollectionRef. [EventChangeBaseFailed] has CollectionRef. The other eight kinds of this
+// contract, [EventChangeConflicted], [EventChangeOutOfDate], [EventChangeChecksFailed],
+// [EventChangeReviewCommented], [EventChangeAccepted], [EventChangeClosed],
+// [EventChangeHandedOver] and [EventChangeChecksRunning], have ChangeRequestID with
+// Target, or ChangeRef, which [EventChangeRef] describes. Comment is set exactly when Kind
+// is [EventChangeReviewCommented], with State [EventOpen]; [EventChangeAccepted] has State
+// [EventOpen] too. For one subject, kind and key, the
 // adapter sends the next event only after the earlier one is answered or dropped, and two
 // events of one key have Time values at least one second apart.
 type WorkItemEvent struct {
-	Version         int           `json:"version,case:strict"`
-	Time            string        `json:"time,case:strict"`
-	Kind            string        `json:"kind,case:strict"`
-	Key             string        `json:"key,case:strict"`
-	State           string        `json:"state,case:strict"`
-	Summary         string        `json:"summary,case:strict"`
-	ChangeRequestID string        `json:"change_request_id,omitempty,case:strict"`
-	Target          *Target       `json:"target,omitempty,case:strict"`
-	WorkItemID      string        `json:"work_item_id,omitempty,case:strict"`
-	CollectionRef   string        `json:"collection_ref,omitempty,case:strict"`
-	Comment         *EventComment `json:"comment,omitempty,case:strict"`
+	Version         int             `json:"version,case:strict"`
+	Time            string          `json:"time,case:strict"`
+	Kind            string          `json:"kind,case:strict"`
+	Key             string          `json:"key,case:strict"`
+	State           string          `json:"state,case:strict"`
+	Summary         string          `json:"summary,case:strict"`
+	ChangeRequestID string          `json:"change_request_id,omitempty,case:strict"`
+	Target          *Target         `json:"target,omitempty,case:strict"`
+	ChangeRef       *EventChangeRef `json:"change_ref,omitempty,case:strict"`
+	WorkItemID      string          `json:"work_item_id,omitempty,case:strict"`
+	CollectionRef   string          `json:"collection_ref,omitempty,case:strict"`
+	Comment         *EventComment   `json:"comment,omitempty,case:strict"`
 	// MustUnderstand lists the members of the body that the control plane must
 	// understand, as JSON Pointers counted from the body: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
+}
+
+// EventChangeRef is the change_ref subject of a [WorkItemEvent]. Collection is the ref of
+// one of the adapter's collections, and Ref is the adapter's reference for the change at
+// that collection, such as the number of a pull request, with the rule of the ref of a
+// change address (definitions.schema.json, $defs.change_address). The same Collection and
+// Ref are the same subject. change_ref names a change request by where it is, not by id:
+// the control plane looks among the change requests it holds from the replies it received
+// for the one whose collection is Collection and whose address ref is Ref. When it holds
+// none, the answer is a signed 204 and nothing changes. A ChangeRequestID with Target is
+// still the way to name a change request by its version id, and an adapter may use either
+// form.
+type EventChangeRef struct {
+	Collection string `json:"collection,case:strict"`
+	Ref        string `json:"ref,case:strict"`
 }
 
 // EventComment is the comment of a [WorkItemEvent] of the kind [EventChangeReviewCommented]:
