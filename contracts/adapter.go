@@ -282,7 +282,13 @@ func (c ChangesSeen) MarshalJSON() ([]byte, error) {
 // https addresses in its text, 0 to 32; Texts are the places where people write a ticket's
 // key, such as the branch name and the commit subjects, 0 to 64 strings of 1 to 300
 // characters, which the adapter never cuts. A nil Links, URLs or Texts marshals as an empty
-// list, since the schema requires each.
+// list, since the schema requires each. WritePath is the path inside the collection where a
+// run writes to update the change request, 1 to 255 characters (code points), with no control character, no U+2028 or U+2029, and no format character other than U+200C and U+200D: for a pull
+// request its head branch, for a reply to a customer the draft reply's id, for an
+// advertising change the draft change set's id. It is empty, and left out of the JSON, when
+// the change request is outside the collection, such as a pull request from a fork, or when
+// the adapter cannot write there. A reader that finds none knows that a run cannot write
+// there.
 type SeenChange struct {
 	Ref        string   `json:"ref,case:strict"`
 	URL        string   `json:"url,case:strict"`
@@ -291,6 +297,7 @@ type SeenChange struct {
 	Links      []string `json:"links,case:strict"`
 	URLs       []string `json:"urls,case:strict"`
 	Texts      []string `json:"texts,case:strict"`
+	WritePath  string   `json:"write_path,omitempty,case:strict"`
 }
 
 // MarshalJSON writes the change, a nil Links, URLs or Texts as an empty list.

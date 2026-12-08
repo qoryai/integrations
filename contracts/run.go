@@ -40,8 +40,9 @@ const MaxInputs = 768 << 10
 // Workflow, and runs the workflow named in Workflow. Build is optional and set only with
 // Target: a run with Build builds the environment image of its target, as [Build]
 // describes. The documents are the documents of session 1: its Workflow, RunSettings,
-// TimeLimitMinutes, TypeSettings and Inputs. The control plane sets SharedRun for every
-// run of a work item that has a change request, and not for an Explore run or a run with no change request.
+// TimeLimitMinutes, TypeSettings and Inputs. The control plane sets SharedRun for every run
+// of a work item that has a change request and for every run whose ChangeRequests lists
+// one, and not for an Explore run or a run with no change request and no ChangeRequests.
 // With SharedRun, qory first sends the session-0 request. When the answer to it sets a
 // first session whose workflow is not the Workflow of the documents, the Workflow of the
 // documents does not run, and the answer's session is session 1. With SharedRun, qory
@@ -76,6 +77,17 @@ type Documents struct {
 	// version: TargetVersion is the version of Target only. A nil list is left out, and
 	// an empty list is written as [].
 	ReadTargets []Target `json:"read_targets,omitzero,case:strict"`
+	// ChangeRequests are the change requests that the run may write to, besides what it
+	// delivers: 1 to 16 items, each with a Collection, a Ref, a WritePath and a Why. qory
+	// writes only to the WritePath of a listed item, and opens or updates no change_request
+	// entry for it. A nil or empty list is left out, which means the run has none. No two
+	// items have the same Collection and Ref. The schema cannot check that:
+	// [Documents.Check] does. The control plane lists "/change_requests" in MustUnderstand
+	// whenever it sets ChangeRequests, so a qory that does not know the list refuses the
+	// documents. A run that lists
+	// change requests has Access "write", which the control plane sets; the schema does
+	// not check it.
+	ChangeRequests []RunChangeRequest `json:"change_requests,omitempty,case:strict"`
 	// TargetVersion is set only with Target: the
 	// version of the target at which the control plane checked for a harness file, the
 	// resolved_at of the read at the path of the harness file, whether the read returned
@@ -111,10 +123,11 @@ type Documents struct {
 	TimeLimitMinutes int `json:"time_limit_minutes,omitempty,case:strict"`
 	// SharedRun is true when qory sends the next-session request before session 1 and
 	// after each workflow session that did not pause, and runs the session that the answer
-	// sets. The control plane sets it true for every run of a work item that has a change request,
-	// and not for an Explore run or a run with no change request: the request of such a run gets
-	// 404 not_found. False and absent in the JSON are the same: qory sends no request, and
-	// the run has session 1 only. It is set only for the step workflow.
+	// sets. The control plane sets it true for every run of a work item that has a change
+	// request and for every run whose ChangeRequests lists one, and not for an Explore run or
+	// a run with no change request and no ChangeRequests: the request of such a run gets 404
+	// not_found. False and absent in the JSON are the same: qory sends no request, and the run
+	// has session 1 only. It is set only for the step workflow.
 	SharedRun bool `json:"shared_run,omitempty,case:strict"`
 	// BaseHeld is true when qory holds the merge of the base into the change request before
 	// session 1, for example while the checks of the base fail. The merge runs before qory
@@ -555,6 +568,31 @@ type HarnessSource struct {
 // documents.schema.json.
 const MaxDeliver = 16
 
+// RunChangeRequest is one item of the change_requests of the run documents,
+// documents.schema.json: a change request that the run may write to, all four members
+// required. Collection is the ref of the collection that has the change request, as
+// Target.Collection is. Ref is its ref in that collection, 1 to 200 characters, the ref
+// that [SeenChange] and the change_ref of a work item event have. WritePath is the path
+// inside the collection where the run writes to update it, 1 to 255 characters (code
+// points), with no control character, no U+2028 or U+2029, and no format character other
+// than U+200C and U+200D, as [SeenChange.WritePath] has it. Why is [ChangeRequestSource]
+// when the work item came from this change request, and [ChangeRequestNamed] when a member
+// named it for this run.
+type RunChangeRequest struct {
+	Collection string `json:"collection,case:strict"`
+	Ref        string `json:"ref,case:strict"`
+	WritePath  string `json:"write_path,case:strict"`
+	Why        string `json:"why,case:strict"`
+}
+
+// The values of RunChangeRequest.Why.
+const (
+	// ChangeRequestSource means that the work item came from this change request.
+	ChangeRequestSource = "source"
+	// ChangeRequestNamed means that a member named this change request for this run.
+	ChangeRequestNamed = "named"
+)
+
 // MaxReadTargets is the most entries that the read_targets of the run documents has,
 // documents.schema.json.
 const MaxReadTargets = 20
@@ -576,7 +614,8 @@ type Deliver struct {
 // Check reports the first rule of documents.schema.json that the documents
 // break and that the schema does not express: no two entries of Deliver have
 // the same Type, no two entries of ReadTargets have the same Collection,
-// none has the Collection of Target, and no two entries of the destinations of
+// none has the Collection of Target, no two items of ChangeRequests have the same
+// Collection and Ref, and no two entries of the destinations of
 // the explore inputs have the same id. Each message starts with the fix. A
 // reader of run documents calls it after it decodes them and after it
 // validates them against the schema.
@@ -602,6 +641,15 @@ func (d Documents) Check() error {
 			return fmt.Errorf("List each collection of read_targets once: %q appears twice.", e.Collection)
 		}
 		collections[e.Collection] = true
+	}
+	type changeRequest struct{ collection, ref string }
+	seen := make(map[changeRequest]bool, len(d.ChangeRequests))
+	for _, e := range d.ChangeRequests {
+		k := changeRequest{e.Collection, e.Ref}
+		if seen[k] {
+			return fmt.Errorf("List each change request once: collection %q and ref %q appear twice.", e.Collection, e.Ref)
+		}
+		seen[k] = true
 	}
 	var inputs struct {
 		Destinations []struct {
@@ -754,9 +802,10 @@ type ModelChoice struct {
 // next-session-request.schema.json: the request that qory sends to the control plane to
 // ask which session runs next. It has no verdict: the control plane reads the newest
 // verdict that the run stored after the previous step. qory sends it first with Session
-// 0, before session 1, for every run of a work item that has a change request: it asks which
-// session runs first, and no session has ended yet. State and Reason are nil, written as
-// null, exactly when Session is 0. After that, qory sends it after each workflow session
+// 0, before session 1, for every run of a work item that has a change request and for every
+// run whose ChangeRequests lists one: it asks which session runs first, and no session has
+// ended yet. State and Reason are nil, written as null, exactly when Session is 0. After
+// that, qory sends it after each workflow session
 // that did not pause, with the number of that session. It sends it only for a run whose
 // documents have SharedRun. When the session's type_settings turn on a check that runs
 // after the session, and it fails, qory stores that check's result before it sends the

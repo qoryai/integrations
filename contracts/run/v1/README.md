@@ -42,12 +42,13 @@ numbers in the answers are the control plane's sequence numbers and have none.
 
 ## Session 0
 
-For every run of a work item that has a change request, the control plane sets `shared_run`
-to `true` in the run documents, and qory sends the next-session request with `session` 0
+For every run of a work item that has a change request, and for every run whose
+`change_requests` lists one, the control plane sets `shared_run` to `true` in the run
+documents, and qory sends the next-session request with `session` 0
 before session 1. The request asks which session runs first. `state` and `reason` are `null`
 when `session` is 0, and only then. The answer is the next-session answer, and its schema
 does not change. The control plane sets no `shared_run`, or sets it to `false`, for an
-Explore run and for a run with no change request.
+Explore run and for a run with no change request and no `change_requests`.
 
 - When the answer to the session-0 request sets a first session whose `workflow` is not the
   `workflow` of the run documents, the `workflow` of the run documents does not run, and the
@@ -88,7 +89,7 @@ qory merges the base into the change request before session 1 and after each wor
 session. The control plane can tell qory to make no merge: `base_held`, an optional boolean.
 For example, the control plane sets it to `true` while the checks of the base fail. It
 matters for a run whose run documents have `shared_run` `true`: a run with no `shared_run`
-has no change request and no answers.
+has no change request, no `change_requests` and no answers.
 
 - `base_held` is a member of the run documents and of a next-session answer that has `next`
   `session`. The answer that has `next` `end` has no `base_held`: an answer with `next`
@@ -113,6 +114,49 @@ has no change request and no answers.
   plane answered. qory does not ask again at the end of the session.
 - `must_understand` of the run documents and of the answer accepts `/base_held`.
 
+## Change requests of a run
+
+The run documents may have `change_requests`: the change requests that the run may write to,
+besides what it delivers. It is a list of 1 to 16 items. A run that has none leaves the
+member out: absent means none, and an empty list is refused, so there is one way to say
+none. Each item has four members, all required:
+
+| Member | |
+|---|---|
+| `collection` | the ref of the collection that has the change request, with the rule of `target.collection` |
+| `ref` | the change request's ref in that collection, 1 to 200 characters, the `ref` that a change in `POST /v1/changes-seen` and the `change_ref` of a work item event have |
+| `write_path` | the path inside the collection where the run writes to update the change request, with the rule of `$defs.write_path` in the integration contract's `definitions.schema.json`: 1 to 255 characters (code points), with no control character, no U+2028 or U+2029, and no format character other than U+200C and U+200D. The control plane takes it from the `write_path` of the change in changes seen. For a pull request it is the head branch. |
+| `why` | `source` when the work item came from this change request, `named` when a member named it for this run |
+
+- qory writes only to the `write_path` of a listed item. It opens or updates no
+  `change_request` entry for it.
+- No two items have the same `collection` and `ref`. The schema cannot check that: a reader
+  calls `Documents.Check` after it decodes the documents, and refuses documents that break it.
+  The control plane writes no two such items.
+- A run that lists change requests has `access` `write`, which the control plane sets. The
+  schema does not check it.
+- The control plane lists `/change_requests` in `must_understand` whenever it sets
+  `change_requests`. A qory that does not define the list refuses documents that list it, by
+  the rule in [Members a reader does not define](#members-a-reader-does-not-define). The
+  schema cannot check that the control plane lists it.
+- `must_understand` accepts `/change_requests`, `/change_requests/N`, and the members
+  `collection`, `ref`, `write_path` and `why` of an item, where N is the item's index.
+
+An example, for a run that works on a pull request that a person opened: the pull request is
+`#34` in the collection `R_1001`, and its head branch is `shop-12-delivery-date`.
+
+```json
+"change_requests": [
+  {
+    "collection": "R_1001",
+    "ref": "#34",
+    "write_path": "shop-12-delivery-date",
+    "why": "source"
+  }
+],
+"must_understand": ["/change_requests"]
+```
+
 ## The work item of a next session
 
 For a run whose subject is a work item, `inputs.work_item.id` of each next-session answer
@@ -127,7 +171,7 @@ The rule covers the run documents, the next-session answer, the next-session req
 the three findings documents `findings`, `findings-post` and `findings-post-answer`. The
 findings refusal has no `must_understand`.
 It applies at the top level, and in `subject`, `build`, `run_settings`, each entry of `deliver`,
-`harness`, `model_choice` and each other object inside them.
+each item of `change_requests`, `harness`, `model_choice` and each other object inside them.
 
 - `must_understand` lists the members that the reader must understand. Each is a JSON
   Pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901)) counted from the document,

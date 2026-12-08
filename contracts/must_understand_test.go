@@ -404,7 +404,7 @@ var closedSites = map[string][]string{
 	"integration/sources-disconnect.schema.json":        {""},
 	"integration/definitions.schema.json":               {"/$defs/applied_value/else", "/$defs/change_address", "/$defs/destination", "/$defs/listing", "/$defs/person", "/$defs/target", "/$defs/target/properties/address"},
 	"run/documents.schema.json": {
-		"", "/$defs/build", "/$defs/deliver_entry", "/$defs/harness", "/$defs/harness_base", "/$defs/harness_module", "/$defs/harness_section",
+		"", "/$defs/build", "/$defs/change_request", "/$defs/deliver_entry", "/$defs/harness", "/$defs/harness_base", "/$defs/harness_module", "/$defs/harness_section",
 		"/$defs/harness_section/properties/bind", "/$defs/harness_selection", "/$defs/harness_source",
 		"/$defs/harness_workflow", "/$defs/harness_workflow/properties/before_session",
 		"/$defs/harness_workflow/properties/before_session/properties/pinned_by", "/$defs/model_choice", "/$defs/run_settings",

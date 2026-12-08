@@ -438,6 +438,39 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- A run may write to a change request that a person opened, in a collection that a workspace
+  links. The contract has the place where the run writes, the list of such change requests
+  in the run documents, and two sentences on what the control plane and the adapter send.
+  - A change in `changes-seen.schema.json` may have `write_path`: the path inside the
+    collection where a run writes to update the change request, 1 to 255 characters (code
+    points), with no control character, no U+2028 or U+2029, and no format character other
+    than U+200C and U+200D (`$defs.write_path` in `definitions.schema.json`). For a pull
+    request it is the head branch. A reply to a customer has the draft reply's id, and an
+    advertising change the
+    draft change set's id. It is absent when the change request is outside the collection,
+    such as a pull request from a fork, or when the adapter cannot write there, and a
+    reader that finds none knows that a run cannot write there. The control plane holds it
+    with the change request, and the newest `time` replaces it. `must_understand` takes
+    `/changes/N/write_path`. In Go, `SeenChange.WritePath`.
+  - An adapter sends `change.review_commented` for every change request that the control
+    plane holds, not only for those that a run opened.
+  - The run documents may have `change_requests`, 1 to 16 items. Each item has
+    `collection`, `ref`, `write_path` and `why`, all required. `why` is `source` when the
+    work item came from the change request, and `named` when a member named it for this run.
+    qory writes only to the `write_path` of a listed item, and opens or updates no
+    `change_request` entry for it. The control plane also sets `shared_run` to `true` for a
+    run whose `change_requests` lists one. Absent means none, and an empty list is refused.
+    No two items have the same `collection` and `ref`. The schema cannot check that, so a
+    reader
+    calls `Documents.Check` after it decodes the documents. The control plane lists
+    `/change_requests` in `must_understand` whenever it sets the list, so a qory that does
+    not define it refuses the documents. `must_understand` takes `/change_requests`, each
+    item, and its four members. In Go, `Documents.ChangeRequests`, a `[]RunChangeRequest`
+    with `Collection`, `Ref`, `WritePath` and `Why`, and the constants `ChangeRequestSource`
+    and `ChangeRequestNamed`.
+  - The control plane writes a `change_request` entry only for a change request that a run
+    opened. It writes none for a change request that a person opened, so it never changes
+    its title, text or draft state.
 - The adapter of a system where change requests are made reports them, and the control plane
   links them to work items, whether the work item's ticket is in the same system or another
   one. The control plane keeps each change request that an adapter reports in a collection
@@ -490,11 +523,23 @@ change what an existing reader or program relies on, and notes it under Upgradin
     or a `ticket.change_linked` event, then an address in `urls` equal to the ticket's `url`,
     then the ticket's `key` in the `title` or a text, only for a source with `keys_unique`,
     only with exactly one open candidate work item, and with no letter or digit directly
-    before or after it, case ignored, so `SHOP-123` never matches `SHOP-12`. Addresses are
-    equal when equal character for character. The first two steps match open and finished
-    work items, and the key step open ones only. A link whose evidence is gone is removed,
-    except one that a member of the workspace added, and one that a member removed stays
-    removed. A link is display only: it starts no run.
+    before or after it, case ignored, so `SHOP-123` never matches `SHOP-12`. Case folding is
+    the common and simple mappings of `CaseFolding.txt` only, with no full folding and no
+    Turkic mapping, and keys and texts are compared as written, with no normalisation. The
+    letter and digit test uses the original character beside the key. The title and each
+    text are searched apart, and the ticket being matched is one of the candidates.
+    Addresses are equal when equal character for character. The first two steps match open
+    and finished work items, and the key step open ones only. A link to an open work item
+    whose evidence
+    is gone is removed, except one that a member of the workspace added, and one that a
+    member removed stays removed. A link to a work item stays when the work item finishes:
+    the control plane never removes it when it recomputes the links. A link is display only:
+    it starts no run.
+  - The file `fixtures/key-match/key-match-cases.json`, with its schema
+    `key-match-cases.schema.json`, lists 46 cases of the key step that a reader can test
+    against: where the key is, which neighbours count, case folding, other tickets with the
+    same key, and `keys_unique`. Each case says whether the step links the change request.
+    No program sends the file.
   - In Go, `ChangesSeen` and `SeenChange`, the constant `EventTicketChangeLinked`, and
     `WorkItemEvent.URL`. The contract revision stays 1.
 - The `source` role may contain `change_nouns`: for each kind of `change_kinds`, 1 to 16, the
@@ -531,10 +576,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The next-session request has a session 0 and three optional members.
   - Session 0, before the first session:
     - qory sends the request with `session` 0 first, for every run of a work item that has a
-      change request, to ask which session runs first. `state` and `reason` are `null`
+      change request and for every run whose `change_requests` lists one, to ask which
+      session runs first. `state` and `reason` are `null`
       exactly then. The answer schema does not change.
     - The control plane sets `shared_run` to `true` for every run of a work item that has
-      a change request, and not for an Explore run or a run with no change request.
+      a change request and for every run whose `change_requests` lists one, and not for an
+      Explore run or a run with no change request and no `change_requests`.
     - When the answer sets a first session whose `workflow` is not the `workflow` of the
       run documents, the `workflow` of the run documents does not run, and the `session` of
       the answer is session 1. An answer that is the end means that no session ran.
