@@ -470,6 +470,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
     `session` 0 and a `state` made invalid, is now
     `invalid/next-session-request-session-0-with-state.json`, and
     `invalid/next-session-request-session-minus-1.json` pins the minimum.
+  - The end code `next_session_failed` also covers a failed request with `session` 0: asking
+    Qory Apiary for the next session failed, before the first session or after a session.
   - The contract revision stays 1.
 - The signed request `POST /v1/work-item-events` (`work-item-events.schema.json`), with
   which an adapter reports that something changed or ended at a system it works with: a
