@@ -402,13 +402,25 @@ const (
 // CollectionRef and Status "linked" or "unlinked"; a grant entry has ConnectionID,
 // GrantRef and Status "linked" or "unlinked"; a sync entry has Interval, nil for the
 // adapter's declared default; a watch entry has WorkItemID and URL, and the control
-// plane writes none; a change_request entry, written for each target of
-// each change request version that a run stores, has ChangeRequestID, ChangeKind, Target,
-// Ref (the item's ref, empty when the work item came from no item), Title, Text, Previous
-// (nil on the first version) and Data, the part that the artifact type of ChangeKind
-// defines, which marshals as {} when nil. It marshals with the members of its kind
-// alone. A reader skips and acknowledges an entry whose Kind its revision does not
-// define, and applies nothing of it.
+// plane writes none; a change_request entry, written for each target of each change
+// request version that a run stores, has ChangeRequestID, ChangeKind, Target, Ref (the
+// item's ref, empty when the work item came from no item), Title, Text, Previous (nil on
+// the first entry of the first version), Data, the part that the artifact type of
+// ChangeKind defines, which marshals as {} when nil, and HandedOver. HandedOver is false
+// when the change request is still being worked on and true when it is handed over for
+// people to review, and it marshals when it is false.
+//
+// The control plane may write the entry of a version again, later in the feed, when only
+// HandedOver changed, and only after it has the reply or the failure report of the entry
+// before it. While it waits, a fact that changes more than once is written once, with its
+// newest value, and not at all when that value equals the last one written. The entry
+// written again has the same ChangeRequestID, Target, Title, Text and
+// Data, and its Previous has the Title of the entry before it and the Address that the
+// adapter reported for it.
+//
+// A change_request entry marshals with the members of its kind alone. A reader skips
+// and acknowledges an entry whose Kind its revision does not define, and applies nothing
+// of it.
 //
 // AuthorName is plain text, and the control plane sends it as it is, with no escaping.
 // The adapter writes it as plain text: it escapes each character or sequence that the
@@ -442,6 +454,13 @@ type Change struct {
 	Previous        *ChangePrevious `json:"previous,omitempty,case:strict"`
 	Data            json.RawMessage `json:"data,omitempty,case:strict"`
 
+	// HandedOver is a member of a change_request entry only. It is false when the change
+	// request is still being worked on, and true when it is handed over for people to
+	// review. The adapter applies the fact by the rules of its system, and the contract
+	// names no state of any system. A change_request entry marshals it when it is false
+	// too, because the schema requires it.
+	HandedOver bool `json:"handed_over,case:strict"`
+
 	// MustUnderstand lists the members of the entry that the adapter must understand, as
 	// JSON Pointers counted from the entry: see [CheckChangeMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
@@ -455,8 +474,9 @@ type ChangeAddress struct {
 	Ref string `json:"ref,omitempty,case:strict"`
 }
 
-// ChangePrevious is the previous version of a change request for a target, as a
-// change_request entry has it: Title, empty when that version had none, and Address, nil
+// ChangePrevious is the entry before a change_request entry for a target, as the entry
+// has it: the previous version of the change request or, for an entry written again, the
+// entry that it repeats. Title is empty when that entry had none, and Address is nil
 // when the adapter reported none for it. A Change marshals Previous only when it has a
 // member, since the schema refuses an empty previous.
 type ChangePrevious struct {
@@ -515,6 +535,7 @@ type (
 		Ref             string          `json:"ref,omitempty,case:strict"`
 		Title           string          `json:"title,case:strict"`
 		Text            string          `json:"text,case:strict"`
+		HandedOver      bool            `json:"handed_over,case:strict"`
 		Previous        *ChangePrevious `json:"previous,omitempty,case:strict"`
 		Data            json.RawMessage `json:"data,case:strict"`
 		MustUnderstand  []string        `json:"must_understand,omitempty,case:strict"`
@@ -593,7 +614,7 @@ func (c Change) MarshalJSON() ([]byte, error) {
 		if data == nil {
 			data = json.RawMessage("{}")
 		}
-		return json.Marshal(changeRequestEntry{c.Kind, c.ChangeRequestID, c.ChangeKind, c.Target, c.Ref, c.Title, c.Text, c.Previous, data, c.MustUnderstand})
+		return json.Marshal(changeRequestEntry{c.Kind, c.ChangeRequestID, c.ChangeKind, c.Target, c.Ref, c.Title, c.Text, c.HandedOver, c.Previous, data, c.MustUnderstand})
 	}
 	return nil, fmt.Errorf("the change feed defines no kind %q", c.Kind)
 }
@@ -690,11 +711,15 @@ const (
 // changes-submitted.schema.json: what the adapter did at the target for the
 // change_request entry with ChangeRequestID. Target is the entry's target. Action
 // [ChangeCreated], [ChangeUpdated] or [ChangeKept] and Address are set together, or
-// both left out when the entry asks for no change at the target. Data is the result that
-// the kind defines, which this contract does not describe, and is left out when nil.
-// Applied lists what the adapter changed at the target, 1 to 100 items in the order the
-// kind defines, and is left out when nil. A reply with Applied has Action [ChangeCreated]
-// or [ChangeUpdated].
+// both left out when the entry asks for no change at the target. ChangeRequestID with
+// Target.Collection identifies a version, and an entry written again has the same pair, so a
+// reply belongs to the newest entry written with that pair. A reply repeated for the same
+// entry changes nothing. For an entry that differs from the one before only in HandedOver,
+// the Action is [ChangeUpdated] when the adapter changed the state of the change request at
+// the target, and [ChangeKept] when nothing changed. Data is the result that the kind
+// defines, which this contract does not describe, and is left out when nil. Applied lists
+// what the adapter changed at the target, 1 to 100 items in the order the kind defines, and
+// is left out when nil. A reply with Applied has Action [ChangeCreated] or [ChangeUpdated].
 type ChangesSubmitted struct {
 	Version         int             `json:"version,case:strict"`
 	Time            string          `json:"time,case:strict"`

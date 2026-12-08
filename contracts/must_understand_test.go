@@ -994,7 +994,7 @@ func TestAnEntryListsWhatTheAdapterMustUnderstand(t *testing.T) {
 	}
 	changeRequest := func(mu string) string {
 		return `{"kind": "change_request", "change_request_id": "av_0123456789abcdef", "change_kind": "pull-request", ` +
-			`"target": {"collection": "R_1001"}, "title": "t", "text": "x", "data": {"a": 1}, "must_understand": ` + mu + `}`
+			`"target": {"collection": "R_1001"}, "title": "t", "text": "x", "handed_over": false, "data": {"a": 1}, "must_understand": ` + mu + `}`
 	}
 	for _, c := range []struct {
 		name, entry string
@@ -1010,6 +1010,8 @@ func TestAnEntryListsWhatTheAdapterMustUnderstand(t *testing.T) {
 		{"a name, not a pointer", `{"kind": "sync", "interval": 600, "must_understand": ["interval"]}`, false, "starts with /"},
 		{"must_understand itself", `{"kind": "sync", "interval": 600, "must_understand": ["/must_understand"]}`, false, `Use an adapter that defines "/must_understand"`},
 		{"a nested member of a change request", changeRequest(`["/target/address/path", "/previous/title"]`), true, ""},
+		{"handed_over of a change request", changeRequest(`["/handed_over"]`), true, ""},
+		{"a member that is not handed_over", changeRequest(`["/handed"]`), false, `Use an adapter that defines "/handed"`},
 		{"a member of data", changeRequest(`["/data/a"]`), true, ""},
 		{"a member of data that the entry lacks", changeRequest(`["/data/extra/deep"]`), true, ""},
 		{"a member of the target that it does not define", changeRequest(`["/target/extra"]`), false, `Use an adapter that defines "/target/extra"`},
@@ -1275,7 +1277,7 @@ func TestTheDetailOfAnUnmetPointerStaysWithinItsLimit(t *testing.T) {
 	entry := func(p string) []byte {
 		b, err := json.Marshal(map[string]any{"kind": "change_request", "change_request_id": "av_0123456789abcdef",
 			"change_kind": "pull-request", "target": map[string]any{"collection": "R_1001"}, "title": "t", "text": "x",
-			"must_understand": []string{p}})
+			"handed_over": false, "must_understand": []string{p}})
 		if err != nil {
 			t.Fatal(err)
 		}
