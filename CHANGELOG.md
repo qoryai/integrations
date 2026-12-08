@@ -9,6 +9,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Upgrading
 
+- Write `handed_over` on every `change_request` entry of the change feed. The member is
+  required, so a control plane that writes an entry without it breaks `changes.schema.json`.
+  An adapter that does not read it keeps working and leaves the change request as it is. A
+  control plane that stores one reply for each version id and `target.collection` must now
+  record the reply of an entry written again, and an adapter replies for each entry. In Go,
+  `Change.HandedOver` is a `bool` that a `change_request` entry writes when it is `false` too.
 - Accept `session` 0, and a `null` `state`, in the next-session request. Before this
   release the request had `session` from 1 and a `state` of `succeeded`, `failed` or
   `cancelled`, so a control plane refused `session` 0 with 400 `invalid_request`. It now
@@ -432,6 +438,29 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- A `change_request` entry has `handed_over`, one fact about the change request.
+  - `handed_over` is a required boolean. `false` means the change request is still being
+    worked on, and `true` means it is handed over for people to review. The adapter applies
+    the fact by the rules of its system, and the schema gives an example. `must_understand`
+    takes `/handed_over`.
+  - The control plane may write the entry of a version again when only `handed_over`
+    changed, and only after it has the reply or the failure report of the entry before it.
+    While it waits, a fact that changes more than once is written once, with its newest
+    value, and not at all when that value equals the last one written.
+    The entry has the same `change_request_id`, `target`, `title`, `text` and `data`, and
+    its `previous` has the `title` and the `address` of the entry before it.
+  - `change_request_id` with `target.collection` identifies a version, and an entry written
+    again has the same pair. A reply or a failure report belongs to the newest entry written,
+    and the adapter sends it before it takes the next entry of that `target.collection`.
+  - The reply to an entry written again is the reply of that entry. The control plane records
+    it on the version, its `applied` shows, and a failure report for it shows as a delivery
+    failure. A repeat for the same entry changes nothing, and so does a reply for an entry
+    with a failure report, and the reverse.
+  - For an entry that differs from the one before only in `handed_over`, the reply has
+    `action` `updated` when the adapter changed the state of the change request at the
+    target (for example, a forge that has drafts turned a draft to ready for review, or
+    back), and `kept` when nothing changed.
+  - In Go, `Change` and its `change_request` entry have `HandedOver`.
 - The next-session request has a session 0 and three optional members.
   - Session 0, before the first session:
     - qory sends the request with `session` 0 first, for every run of a work item that has a
@@ -689,7 +718,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   sign-in that Qory Apiary makes with OpenAI's device code."
 - The change feed has the entry kind `change_request` (`changes.schema.json`). The
   control plane writes one for each target of each change request version that a run
-  stores. It writes it in the feed of the adapter of the target's collection, and the
+  stores, and may write it again when only `handed_over` changed. It writes it in the feed of the adapter of the target's collection, and the
   adapter applies the change there. The entry is the same for every type of workspace and
   every kind of change. Examples are a reply to a customer, a bid change for a campaign,
   and a pull request for a repository. It has these members:
@@ -699,8 +728,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
   - `title`: 1 to 256 characters on one line.
   - `text`: at most 20000 characters, possibly empty, in Markdown. The envelope has no
     rule on its lines.
-  - `previous`: absent on the first version. Otherwise it has the `title` and the
-    `address` of the previous version.
+  - `previous`: absent on the first entry of the first version; otherwise it names the
+    entry before this one.
   - `data`: the part.
 
   This contract lists no kind and no member of `data`. The artifact type whose name is
