@@ -987,9 +987,9 @@ const (
 	// rate limit or a network failure during the pull of a base image has this code, and so
 	// has any cause that qory cannot place.
 	EndCodeBuildPlatformFailed EndCode = "build_platform_failed"
-	// EndCodeNextSessionFailed: asking Qory Apiary for the next session failed, before
-	// the first session or after a session: it refused the next-session request or did
-	// not answer.
+	// EndCodeNextSessionFailed: Qory Apiary refused the request for the next session, or
+	// did not answer it. qory sends that request before the first session and after each
+	// session.
 	EndCodeNextSessionFailed EndCode = "next_session_failed"
 	// EndCodeOutputsInvalid: qory's output check stopped the run before the push: an
 	// output does not match its output type.

@@ -39,7 +39,7 @@ var endCodes = map[contracts.EndCode]string{
 	contracts.EndCodeBuildConfigRefused:      "asks for something the build does not take",
 	contracts.EndCodeBuildCommandsFailed:     "the build that the configuration describes failed",
 	contracts.EndCodeBuildPlatformFailed:     "a step that Qory runs failed",
-	contracts.EndCodeNextSessionFailed:       "it refused the next-session request or did not answer",
+	contracts.EndCodeNextSessionFailed:       "refused the request for the next session, or did not answer it",
 	contracts.EndCodeOutputsInvalid:          "an output does not match its output type",
 }
 
@@ -417,7 +417,7 @@ func TestAnInvalidOutcomeFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 func TestTheNextSessionFailedCodeCoversSessionZero(t *testing.T) {
 	_, entries := schemaEndCodes(t)
 	text := entries[string(contracts.EndCodeNextSessionFailed)]
-	for _, want := range []string{"before the first session", "after a session"} {
+	for _, want := range []string{"before the first session", "after each session"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the description of next_session_failed does not say %q: %s", want, text)
 		}
