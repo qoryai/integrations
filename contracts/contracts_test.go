@@ -503,8 +503,8 @@ func TestTheReaderRefusesWhatTheSchemaCannotSee(t *testing.T) {
 		"description-string-invalid-utf-8.json":         "the document is not UTF-8",
 		"description-string-lone-surrogate.json":        `a string holds the \u escape \ud800 of a lone surrogate`,
 		"description-member-repeated.json":              `an object repeats the member "type"`,
-		"description-source-event-kinds-same-kind.json": `Remove the second item with the kind "case.replied" from event_kinds of the source role: items 0 and 1 have it, and each kind is in one item only.`,
-		"description-source-event-kinds-same-item.json": `Remove the second item with the kind "case.replied" from event_kinds of the source role: items 0 and 1 have it, and each kind is in one item only.`,
+		"description-source-event-kinds-same-kind.json": `Remove event_kinds[1] of the source role: its kind "case.replied" is also that of event_kinds[0], and each kind is in one item only.`,
+		"description-source-event-kinds-same-item.json": `Remove event_kinds[1] of the source role: its kind "case.replied" is also that of event_kinds[0], and each kind is in one item only.`,
 	}
 	schema := compile(t, "description.schema.json")
 	got := files(t, "fixtures/refused-by-reader")

@@ -434,8 +434,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
   items of `kind` and `label` for the kinds that the adapter sends, each kind in one item
   only, and the control plane refuses a kind that no item has, 400 `invalid_request`. The
   `label` is the line that the control plane shows for the kind, in plain text, 1 to 100
-  characters on one line; the reader refuses a description with a kind in two items. The control plane keeps one record for each subject, kind and
-  key. For one subject, kind and key, the adapter sends the next event only after the
+  characters on one line; the reader refuses a description with a kind in two items. The
+  control plane keeps one record for each subject, kind and key. For one subject, kind and key, the adapter sends the next event only after the
   earlier one is answered or dropped, and never sends an event again once a newer event
   for that key exists; two events of one key have `time` values at least one second
   apart. The control plane answers a repeat, a `cleared` with no `open`, an older event,

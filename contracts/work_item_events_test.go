@@ -290,7 +290,7 @@ func TestTheMembersOfAWorkItemEventHaveTheirLimits(t *testing.T) {
 
 // TestTheEventKindsOfASourceRoleHaveTheirLimits pins event_kinds of the source role: 1 to
 // 32 items, each with a kind of the form of a kind and a label of 1 to 100 characters on
-// one line, each kind once, and no other rule of the label.
+// one line, each kind once.
 func TestTheEventKindsOfASourceRoleHaveTheirLimits(t *testing.T) {
 	schema := compile(t, "description.schema.json")
 	item := func(kind, label any) map[string]any { return map[string]any{"kind": kind, "label": label} }
@@ -352,6 +352,41 @@ func TestTheEventKindsOfASourceRoleHaveTheirLimits(t *testing.T) {
 		seen[it.Kind] = true
 		if it.Label == "" {
 			t.Errorf("the item of %q in %s has no label", it.Kind, path.Base(eventExample))
+		}
+	}
+}
+
+// TestCheckDescriptionRefusesTheLaterItemOfARepeatedKind pins the message for a kind that
+// is in more than one item of event_kinds: it names the first item whose kind an earlier
+// item has, and that earlier item, and it starts with the fix.
+func TestCheckDescriptionRefusesTheLaterItemOfARepeatedKind(t *testing.T) {
+	item := func(kind, label string) map[string]any { return map[string]any{"kind": kind, "label": label} }
+	schema := compile(t, "description.schema.json")
+	for _, c := range []struct {
+		name  string
+		items []any
+		want  string
+	}{
+		{"item 2 repeats item 0", []any{item("case.replied", "When a customer replies"), item("case.reopened", "When a case reopens"), item("case.replied", "When a customer answers")},
+			`Remove event_kinds[2] of the source role: its kind "case.replied" is also that of event_kinds[0], and each kind is in one item only.`},
+		{"a kind three times", []any{item("case.replied", "When a customer replies"), item("case.replied", "When a customer answers"), item("case.replied", "When a customer writes")},
+			`Remove event_kinds[1] of the source role: its kind "case.replied" is also that of event_kinds[0], and each kind is in one item only.`},
+		{"two kinds, each twice", []any{item("case.a", "When a"), item("case.b", "When b"), item("case.b", "When b again"), item("case.a", "When a again")},
+			`Remove event_kinds[2] of the source role: its kind "case.b" is also that of event_kinds[1], and each kind is in one item only.`},
+		{"three different kinds", []any{item("case.a", "When a"), item("case.b", "When b"), item("case.c", "When c")}, ""},
+	} {
+		doc := changeDoc(t, eventExample, false, func(d map[string]any) {
+			d["roles"].(map[string]any)["source"].(map[string]any)["event_kinds"] = c.items
+		})
+		if err := validate(schema, doc); err != nil {
+			t.Errorf("%s: the schema refuses it, and the rule is the reader's alone: %v", c.name, err)
+		}
+		err := contracts.CheckDescription(doc)
+		switch {
+		case c.want == "" && err != nil:
+			t.Errorf("%s: %v", c.name, err)
+		case c.want != "" && (err == nil || err.Error() != c.want):
+			t.Errorf("%s: %v, want %q", c.name, err, c.want)
 		}
 	}
 }

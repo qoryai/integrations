@@ -619,7 +619,7 @@ signed 204 and no body.
 
 The `summary` has the character rule of a prose line: no control character, no U+2028 or
 U+2029, and no format character other than U+200C and U+200D, and at least one character
-that is not a space. The control plane shows it as plain text.
+that is not a space, U+200C or U+200D. The control plane shows it as plain text.
 
 An example, for a draft that is behind its base:
 
@@ -673,15 +673,15 @@ The `label` is the whole line that the control plane shows for the kind. It is t
 adapter's words in plain text, never Markdown or HTML, and the control plane shows it as it
 is and adds no word around it. It is 1 to 100 characters on one line, with the character
 rule of a prose line: no control character, no U+2028 or U+2029, and no format character
-other than U+200C and U+200D. It has at least one character that is not a space. A label
-need not refer to the system by its name. An item has no other member that the contract
-defines; a reader ignores one, as it ignores an undefined member elsewhere in the
-description.
+other than U+200C and U+200D. It has at least one character that is not a space,
+U+200C or U+200D. A label need not refer to the system by its name. An item has no other
+member that the contract defines; a reader ignores one unless `must_understand` lists it,
+as it ignores an undefined member elsewhere in the description.
 
 A schema cannot count that each kind is in one item only. A reader refuses a description
 that has a kind in two items, as `contracts.CheckDescription` does, and the message starts
-with the fix: `Remove the second item with the kind "case.replied" from event_kinds of the
-source role: items 0 and 1 have it, and each kind is in one item only.`
+with the fix: `Remove event_kinds[1] of the source role: its kind "case.replied" is also
+that of event_kinds[0], and each kind is in one item only.`
 
 The kinds this contract uses are the five `change.*` kinds in
 [Kinds of work item event](#kinds-of-work-item-event), and the contract uses no other.

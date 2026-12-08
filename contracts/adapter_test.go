@@ -2276,7 +2276,7 @@ func TestTheControlPlaneRefusesWhatTheSchemaCannotSee(t *testing.T) {
 				t.Errorf("%s breaks a raw rule beside the kind rule: %v", f, err)
 			}
 			if kinds := exampleEventKinds(t); slices.Contains(kinds, workItemEventKind(t, b)) {
-				t.Errorf("%s: the kind %q is listed in event_kinds of example-source-events.json", f, workItemEventKind(t, b))
+				t.Errorf("%s: the kind %q is the kind of an item of event_kinds in example-source-events.json, and this fixture needs a kind that no item has", f, workItemEventKind(t, b))
 			}
 		case strings.HasSuffix(name, "-repeated-member.json") && schema != "adapter":
 			if err := strictJSON(schema, b); err == nil || !strings.Contains(err.Error(), "repeat") {

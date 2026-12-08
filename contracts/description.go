@@ -90,8 +90,8 @@ func CheckDescription(b []byte) error {
 	return checkEventKinds(doc)
 }
 
-// checkEventKinds refuses the first kind that two items of event_kinds of the source role
-// have, as the schema cannot count it. An item whose kind is missing or not a string is
+// checkEventKinds refuses the first item of event_kinds of the source role whose kind an
+// earlier item has, as the schema cannot count it. An item whose kind is missing or not a string is
 // left to the schema. doc is any decoded description: a value of another shape is left
 // to the schema.
 func checkEventKinds(doc any) error {
@@ -107,7 +107,7 @@ func checkEventKinds(doc any) error {
 			continue
 		}
 		if j, ok := first[kind]; ok {
-			return fmt.Errorf("Remove the second item with the kind %q from event_kinds of the source role: items %d and %d have it, and each kind is in one item only.", kind, j, i)
+			return fmt.Errorf("Remove event_kinds[%d] of the source role: its kind %q is also that of event_kinds[%d], and each kind is in one item only.", i, kind, j)
 		}
 		first[kind] = i
 	}
