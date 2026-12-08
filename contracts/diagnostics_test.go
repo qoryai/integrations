@@ -504,3 +504,26 @@ func TestARunTargetIsACollectionWithAnOptionalAddress(t *testing.T) {
 		}
 	}
 }
+
+// TestTheLogOfARunIsAtMost4MiBCharacters pins that the text of the run's log is accepted
+// at 4194304 characters and refused at 4194305.
+func TestTheLogOfARunIsAtMost4MiBCharacters(t *testing.T) {
+	schema := compileDiagnostics(t, "diagnostics.schema.json")
+	for _, c := range []struct {
+		n  int
+		ok bool
+	}{{1048577, true}, {4194304, true}, {4194305, false}} {
+		doc, err := contracts.DiagnosticsDocument("fixtures/diagnostics/completed.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		log, ok := doc.(map[string]any)["log"].(map[string]any)
+		if !ok {
+			t.Fatal("fixtures/diagnostics/completed.json has no log")
+		}
+		log["text"] = strings.Repeat("a", c.n)
+		if err := schema.Validate(doc); (err == nil) != c.ok {
+			t.Errorf("a log text of %d characters: %v, want accepted %v", c.n, err, c.ok)
+		}
+	}
+}
