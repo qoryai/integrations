@@ -2,6 +2,7 @@ package contracts_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/qoryai/integrations/contracts"
@@ -32,6 +33,8 @@ func TestChangeNounsAreCheckedAgainstChangeKinds(t *testing.T) {
 		{"a listed kind and an unlisted one", []any{"reply"}, map[string]any{"reply": pair("reply", "replies"), "pull-request": pair("pull request", "pull requests")}, true, fmt.Sprintf(fix, "pull-request")},
 		{"two unlisted kinds", []any{"reply"}, map[string]any{"b-kind": pair("b", "bs"), "a-kind": pair("a", "as")}, true, fmt.Sprintf(fix, "a-kind")},
 		{"16 listed kinds", kinds16(), nouns16(), true, ""},
+		{"change_kinds that is a string, which the schema refuses", "pull-request", map[string]any{"pull-request": pair("pull request", "pull requests")}, false, ""},
+		{"a key of 65 characters, which the schema refuses", []any{strings.Repeat("a", 65)}, map[string]any{strings.Repeat("a", 65): pair("pull request", "pull requests")}, false, ""},
 		{"no change_kinds, which the schema refuses", nil, map[string]any{"pull-request": pair("pull request", "pull requests")}, false, ""},
 	} {
 		doc := changeDoc(t, nounsExample, false, func(d map[string]any) {
@@ -76,4 +79,21 @@ func nouns16() map[string]any {
 		out[k.(string)] = map[string]any{"one": "change", "other": "changes"}
 	}
 	return out
+}
+
+// TestCheckDescriptionLeavesChangeNounsToTheSchemaWithoutASourceRole pins that a
+// description with no source role, and a source role whose change_kinds is not a list,
+// pass the reader's check, since the schema owns those rules.
+func TestCheckDescriptionLeavesChangeNounsToTheSchemaWithoutASourceRole(t *testing.T) {
+	for name, doc := range map[string]string{
+		"no source role":             `{"version":1,"roles":{}}`,
+		"no roles":                   `{"version":1}`,
+		"change_kinds not a list":    `{"roles":{"source":{"change_kinds":"pull-request","change_nouns":{"reply":{"one":"a","other":"b"}}}}}`,
+		"change_nouns not an object": `{"roles":{"source":{"change_kinds":["reply"],"change_nouns":"reply"}}}`,
+		"change_nouns without kinds": `{"roles":{"source":{"change_nouns":{"reply":{"one":"a","other":"b"}}}}}`,
+	} {
+		if err := contracts.CheckDescription([]byte(doc)); err != nil {
+			t.Errorf("%s: CheckDescription returns %v", name, err)
+		}
+	}
 }

@@ -438,18 +438,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
-- The `source` role may contain `change_nouns`: for each kind of `change_kinds`, the
+- The `source` role may contain `change_nouns`: for each kind of `change_kinds`, 1 to 16, the
   integration's words for one change request of that kind and for many, such as
-  `{"pull-request": {"one": "pull request", "other": "pull requests"}}`. The control plane
-  shows them as plain text where it names a change sent for review for the source, with a
-  capital letter at the start of a sentence. `change_nouns` has 1 to 16 kinds, each with `one`
-  and `other`, with the rule of `collection_noun`: 1 to 32 characters, lower-case letters in
-  words joined by single spaces or hyphens, never `work item` or `work items`. A source
-  with `change_nouns` also has `change_kinds`. Each key must be a kind that `change_kinds`
-  lists: the schema cannot check that, so `CheckDescription` refuses a key that it does not
-  list, with a message that starts with the fix. For a kind without nouns, the control
-  plane says `change request` and `change requests`. `must_understand` takes
-  `/roles/source/change_nouns` and the members below it.
+  `{"pull-request": {"one": "pull request", "other": "pull requests"}}`, with the rules of
+  `collection_noun`. The control plane shows them as plain text where it names a change sent
+  for review for the source. A key must be a kind that `change_kinds` lists, and
+  `CheckDescription` refuses a key that it does not list, with a message that starts with
+  the fix. For a kind without nouns, the control plane says `change request` and
+  `change requests`. `must_understand` takes `/roles/source/change_nouns` and the members below it.
 - A `change_request` entry has `handed_over`, one fact about the change request.
   - `handed_over` is a required boolean. `false` means the change request is still being
     worked on, and `true` means it is handed over for people to review. The adapter applies

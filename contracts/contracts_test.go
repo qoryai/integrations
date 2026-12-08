@@ -136,6 +136,7 @@ func TestInvalidFixturesAreRefused(t *testing.T) {
 		"fixtures/invalid/description-source-change-nouns-work-item.json":                     "/roles/source/change_nouns/pull-request/one ",
 		"fixtures/invalid/description-source-change-nouns-work-items-hyphen.json":             "/roles/source/change_nouns/pull-request/other ",
 		"fixtures/invalid/description-source-change-nouns-kind-upper-case.json":               "/ pattern",
+		"fixtures/invalid/description-source-change-nouns-kind-65-characters.json":            "/ maxLength",
 		"fixtures/invalid/description-source-change-nouns-17-kinds.json":                      "/roles/source/change_nouns maxProperties",
 		"fixtures/invalid/description-source-change-nouns-no-members.json":                    "/roles/source/change_nouns minProperties",
 		"fixtures/invalid/description-source-change-nouns-without-change-kinds.json":          "/roles/source dependentRequired/change_nouns",
