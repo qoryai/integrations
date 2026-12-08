@@ -1545,6 +1545,13 @@ change what an existing reader or program relies on, and notes it under Upgradin
   The fixture `claim-answer/max-lifetime-minutes-10080.json` is valid, and
   `invalid/claim-answer-max-lifetime-minutes-1471.json` is now
   `invalid/claim-answer-max-lifetime-minutes-10081.json`.
+- `previous.address` is the newest address that the adapter reported for the change request,
+  from any earlier entry. An entry with no `previous` starts a new change request, and its
+  version ids and those of the entries after it for the same `target.collection`, up to the next
+  entry with no `previous`, name that change request. An entry of a version is not written again
+  while its change request is accepted or closed. When the change request is opened again, the
+  entry of its newest version is written again if `handed_over` now differs from the value last
+  written.
 
 ### Removed
 

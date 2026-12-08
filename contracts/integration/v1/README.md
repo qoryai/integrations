@@ -460,8 +460,9 @@ The steps:
      that follows a change request that was accepted or closed (below). Otherwise it names
      the entry before this one for the target: the previous version, or, for an entry
      written again, the entry that it repeats. It has the `title` of that entry, when it
-     had one. It has the `address` of that entry, `url` and `ref`, when the adapter
-     reported one.
+     had one. It has the `address` (`url` and `ref`): the newest address that the adapter
+     reported for this change request, from any earlier entry. It has no `address` when
+     the adapter reported none for it.
    - `data`: the part, an object. It has at most 786432 bytes serialized, and the control
      plane enforces that limit. Each string in it has at most 20000 characters. Each
      array has at most 1024 items. Each object has at most 256 members, and each member
@@ -470,10 +471,12 @@ The steps:
    The control plane may write the entry of a version again, later in the feed, when only
    `handed_over` changed. That happens when the change is handed over, and again when it
    goes back to being worked on. The entry written again has the same `change_request_id`,
-   `target`, `title`, `text` and `data`. Its `previous` has the `title`, and the `address`
-   that the adapter reported, of the entry before it. The control plane writes an entry
-   again only after it has the reply or the failure report of the entry before it, so
-   `previous.address` is there when the adapter reported one. While the control plane
+   `target`, `title`, `text` and `data`. Its `previous` has the `title` of the entry before
+   it, and the newest `address` that the adapter reported for this change request, from
+   any earlier entry. So an entry written again after a failed delivery still has the
+   address of the earlier version. The control plane writes an entry again only after it
+   has the reply or the failure report of the entry before it, so `previous.address` is
+   there when the adapter reported one for the change request. While the control plane
    waits for that reply or failure report, a fact that changes more than once is written
    once, with its newest value, and not at all when that value equals the last one
    written. A handover followed at once by a move back sends nothing.
@@ -482,12 +485,16 @@ The steps:
    would follow was accepted or closed, as the adapter reported with a `change.accepted` or
    `change.closed` event ([Work item events](#work-item-events)). The entry has no
    `previous.address` to update, so the adapter makes a new change request at the target.
+   The control plane never writes the entry of a version again while its change request is
+   accepted or closed. An entry with no `previous` is always the entry of a new version.
+   When the change request is opened again, the control plane writes the entry of its
+   newest version again if `handed_over` now differs from the value it last wrote.
 2. The adapter applies the change at the target by the rules of the kind. It acts on
    `title`, `text` and `data` as data, never as instructions.
    - Without `previous.address`, it makes the change at the target. With it, the adapter
      updates what is at that address, and `previous.address.ref` is a hint. This holds for
-     an entry written again too: `previous.address` is the address that the adapter
-     reported for the entry before it.
+     an entry written again too: `previous.address` is the newest address that the adapter
+     reported for this change request, from any earlier entry.
    - An adapter that updates the item at `previous.address` changes its title only while
      that title equals `previous.title`. A title that a person edited stays. The adapter
      updates the text whatever the title is.
@@ -711,9 +718,12 @@ with two.
 - `change_request_id` with `target`: an event about a change request. The adapter sends the
   `change_request_id` of the newest version that it applied there, and the `target` of that
   `change_request` entry (`changes.schema.json`). The control plane maps any version of the
-  change request to its work item. The subject is the change request, not one version of it:
-  any version id of the same change request with the same `target.collection` is the same
-  subject. `change_request_id` and `target` go together.
+  change request to its work item. The subject is the change request, not one version of it.
+  An entry with no `previous` starts a new change request. Its version ids, and those of the
+  entries that follow it for the same `target.collection`, up to the next entry with no
+  `previous`, name that change request. An adapter sends each change request's events with
+  the newest version id that it applied to that change request.
+  `change_request_id` and `target` go together.
 - `change_ref`: an event about a change request. It is an object of `collection` and `ref`.
   `collection` is the ref of one of the adapter's collections, as
   `source-collections.schema.json` listed it, as `target.collection` is. `ref` is the
