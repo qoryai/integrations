@@ -1222,8 +1222,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
 ### Changed
 
 - The `log.text` of the run diagnostics, `diagnostics.schema.json`, is at most 4 MiB, 4194304
-  characters. It was at most 1 MiB. The document is still at most 8 MiB, and `log.truncated`
-  does not change.
+  characters. The document is still at most 8 MiB, and `log.truncated` does not change.
 - The descriptions of `build.environment_destination` and `build.environment_image` say the same
   rule: the build uses neither of them when the environment definition alone does not determine the
   environment image, or when the definition at the commit that it fetched is not the one that
