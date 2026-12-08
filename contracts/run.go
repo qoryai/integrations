@@ -40,10 +40,13 @@ const MaxInputs = 768 << 10
 // Workflow, and runs the workflow named in Workflow. Build is optional and set only with
 // Target: a run with Build builds the environment image of its target, as [Build]
 // describes. The documents are the documents of session 1: its Workflow, RunSettings,
-// TimeLimitMinutes, TypeSettings and Inputs. With SharedRun, each later session comes
-// from the answer to the next-session request, as [NextSessionAnswer] describes. The
-// control plane sets SharedRun for every run of a work item that has a draft, and not
-// for an Explore run or a run with no draft. Inputs
+// TimeLimitMinutes, TypeSettings and Inputs. The control plane sets SharedRun for every
+// run of a work item that has a draft, and not for an Explore run or a run with no draft.
+// With SharedRun, qory first sends the session-0 request. When the answer to it sets a
+// first session whose workflow is not the Workflow of the documents, the Workflow of the
+// documents does not run, and the answer's session is session 1. With SharedRun, qory
+// also asks for each later session after the session before it ends, and the answer
+// sets that session, as [NextSessionAnswer] describes. Inputs
 // is the step's input as the control plane wrote it, whose shape belongs to the step's
 // schema. A reader ignores a member of the documents that Documents does not have,
 // unless MustUnderstand lists it.
@@ -751,7 +754,8 @@ type ModelChoice struct {
 // that do not depend on its exit_code: a cancelled session has a reason; the reasons
 // timeout and interrupted are for a cancelled session only; and the reason gateway_lost
 // is for a failed session only. qory sends the request through Forager's link, and the
-// gateway forwards it to the control plane. A container cannot send it. The answer is
+// gateway forwards it to the control plane. A container cannot send it. For a target that
+// is not a repository, qory leaves out DraftVersion, Base and BaseVersion. The answer is
 // [NextSessionAnswer], also for Session 0.
 type NextSessionRequest struct {
 	// Session is Forager's number of the session that ended, from 1, as in its
@@ -768,20 +772,22 @@ type NextSessionRequest struct {
 	// as null, when that event has none and when Session is 0.
 	Reason *string `json:"reason,case:strict"`
 	// DraftVersion is the version of the draft that the session that ended worked on,
-	// 1 to 256 characters with no line feed. For a repository, it is the head commit at the end
-	// of the session, before qory merges the base. For a target that is not a repository,
-	// it is the id of the newest version of the artifact type that the run delivers, the
-	// Type of an entry of [Documents.Deliver]. The control plane stores it with the
-	// session's record and with the stage result. It is left out when empty.
+	// 1 to 256 characters with no line feed. For a repository, it is the head commit at
+	// the end of the session, before qory merges the base. The control plane stores it
+	// with the session's record and with the stage result. A request with Session 0 has
+	// none, because no session ended. It is left out when empty.
 	DraftVersion string `json:"draft_version,omitempty,case:strict"`
 	// Base is the result of the merge that qory made after the session, or before the
 	// first session when Session is 0: [NextSessionBaseCurrent], [NextSessionBaseMerged]
-	// or [NextSessionBaseConflicted]. For a target that is not a repository, qory leaves
-	// out Base and BaseVersion. It is left out when empty.
+	// or [NextSessionBaseConflicted]. It is left out when empty.
 	Base string `json:"base,omitempty,case:strict"`
 	// BaseVersion is the version of the base that qory merged, or tried to merge, 1 to 256
 	// characters with no line feed. When Base is [NextSessionBaseMerged], the control plane
-	// replaces the stored base of the findings with it. It is left out when empty.
+	// replaces the stored base of the findings with it. When Base is merged and BaseVersion
+	// is empty, the control plane replaces nothing. The control plane refuses a BaseVersion
+	// that does not fit the stored base of the target's kind with 400 invalid_request: for a
+	// repository, the base follows the grammar of [Documents.TargetVersion]. It is left out
+	// when empty.
 	BaseVersion string `json:"base_version,omitempty,case:strict"`
 	// MustUnderstand lists the members of the request that the control plane must
 	// understand, as JSON Pointers counted from the request: see [CheckMustUnderstand].
