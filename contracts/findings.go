@@ -38,9 +38,12 @@ func (f Findings) MarshalJSON() ([]byte, error) {
 }
 
 // FindingBase is the base of a target: the version that the first run of a take in of the
-// work item on the target started from. A take in is one start of the work item in Qory
+// work item on the target started from, or the base_version of the newest next-session
+// request that reported base merged. A take in is one start of the work item in Qory
 // Apiary, and taking the work item in again starts a new take in. Qory Apiary stores the
-// base once for each take in and each target, and refuses a different one later.
+// base for each take in and each target from the first request that has it. It replaces
+// the stored base when a next-session request reports base merged with a base_version, and
+// refuses any other base that differs from the stored one.
 type FindingBase struct {
 	Target Target `json:"target,case:strict"`
 	// Base follows the grammar of [Documents.TargetVersion].
@@ -127,8 +130,10 @@ type FindingActor struct {
 // is [FindingsPostAnswer]. Qory Apiary refuses a request with a [FindingsRefusal].
 type FindingsPost struct {
 	// Bases are the bases of the targets that the batch concerns. Qory Apiary stores a
-	// base once for each take in of the work item and each target, and refuses a different one later with
-	// the code base_changed. At most 20, and at least 1 when Events is empty.
+	// base for each take in of the work item and each target from the first request that has
+	// it. It replaces the stored base when a next-session request reports base merged with a
+	// base_version, and refuses any other base that differs from the stored one with the code
+	// base_changed. At most 20, and at least 1 when Events is empty.
 	Bases []FindingBase `json:"bases,omitempty,case:strict"`
 	// Events are 0 to 100. Events may be empty only when Bases has at least one entry:
 	// Qory Apiary then stores the bases and writes no event. A batch with no event and no
