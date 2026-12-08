@@ -9,6 +9,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Upgrading
 
+- Write `handed_over` on every `change_request` entry of the change feed. The member is
+  required, so a control plane that writes an entry without it breaks `changes.schema.json`.
+  An adapter that ignores a member it does not define keeps working. An adapter that wants
+  the fact reads it. In Go, `Change.HandedOver` is a `bool` that a `change_request` entry
+  writes when it is `false` too.
 - Accept `session` 0, and a `null` `state`, in the next-session request. Before this
   release the request had `session` from 1 and a `state` of `succeeded`, `failed` or
   `cancelled`, so a control plane refused `session` 0 with 400 `invalid_request`. It now
@@ -432,6 +437,29 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- A `change_request` entry has `handed_over`, one fact about the change request.
+  - `handed_over` is a required boolean. `false` means the change request is still being
+    worked on. `true` means it is handed over for people to review. The adapter applies the
+    fact by the rules of its system, and the contract names no state of any system.
+    Example: a forge that has drafts opens or keeps the change request as a draft while
+    the value is `false` and marks it ready for review when the value is `true`, and a
+    system with no drafts does nothing. The value is `false` again after the work item
+    moves back, and the adapter then returns the change request to the state of one that
+    is being worked on where its system can, and leaves it as it is where it cannot.
+    `must_understand` takes `/handed_over`.
+  - The control plane may write the entry of a version again, later in the feed, when only
+    `handed_over` changed. The entry written again has the same `change_request_id`,
+    `target`, `title`, `text` and `data`. Its `previous` has the `title` of the entry before
+    it, and the `address` that the adapter reported for it, so the adapter updates what is
+    at `previous.address`, as before.
+  - `change_request_id` with `target.collection` identifies a version, and an entry written
+    again has the same pair. A reply belongs to the newest entry of that pair, and the
+    control plane keeps the address of the newest reply as the address of the version.
+  - For an entry that differs from the one before only in `handed_over`, the reply has
+    `action` `updated` when the adapter changed the change request at the target, including
+    when it turned a draft to ready for review, or back. It has `kept` when nothing changed,
+    as when a person already marked it ready.
+  - In Go, `Change` and its `change_request` entry have `HandedOver`.
 - The next-session request has a session 0 and three optional members.
   - Session 0, before the first session:
     - qory sends the request with `session` 0 first, for every run of a work item that has a
