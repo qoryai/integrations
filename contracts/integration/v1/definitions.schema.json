@@ -83,7 +83,7 @@
       "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
     },
     "event_key": {
-      "description": "The key of a work item event (work-item-events.schema.json): the state that the event is about, 1 to 256 characters, such as the version of a draft and the version of its base. The kind decides what it is about. The adapter writes the same key for the same state. The control plane compares a key as a string and stores it, and never reads meaning into it.",
+      "description": "The key of a work item event (work-item-events.schema.json): the state that the event is about, 1 to 256 characters, such as the version of a change request and the version of its base. The kind decides what it is about. The adapter writes the same key for the same state. The control plane compares a key as a string and stores it, and never reads meaning into it.",
       "type": "string",
       "minLength": 1,
       "maxLength": 256,

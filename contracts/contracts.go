@@ -168,8 +168,8 @@
 // the plain inputs and result lines of the program that qory runs on a run with no run
 // code, with the Go names of the inputs and keys, [SubmitEnvSystem] and the other
 // constants of submit_program.go, [ParseSubmitLines] that reads the result lines,
-// [MarkedDescription] that writes the draft's description between the marker lines, and
-// [NextTitle] that decides the draft's title.
+// [MarkedDescription] that writes the description of the change request between the marker lines, and
+// [NextTitle] that decides the title of the change request.
 //
 // The explore contract contains one schema, inputs.schema.json, which defines the
 // inputs member of the run's documents, run/v1 documents.schema.json, for a run of the

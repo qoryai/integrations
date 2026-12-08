@@ -41,7 +41,7 @@ const MaxInputs = 768 << 10
 // Target: a run with Build builds the environment image of its target, as [Build]
 // describes. The documents are the documents of session 1: its Workflow, RunSettings,
 // TimeLimitMinutes, TypeSettings and Inputs. The control plane sets SharedRun for every
-// run of a work item that has a draft, and not for an Explore run or a run with no draft.
+// run of a work item that has a change request, and not for an Explore run or a run with no change request.
 // With SharedRun, qory first sends the session-0 request. When the answer to it sets a
 // first session whose workflow is not the Workflow of the documents, the Workflow of the
 // documents does not run, and the answer's session is session 1. With SharedRun, qory
@@ -109,8 +109,8 @@ type Documents struct {
 	TimeLimitMinutes int `json:"time_limit_minutes,omitempty,case:strict"`
 	// SharedRun is true when qory sends the next-session request before session 1 and
 	// after each workflow session that did not pause, and runs the session that the answer
-	// sets. The control plane sets it true for every run of a work item that has a draft,
-	// and not for an Explore run or a run with no draft: the request of such a run gets
+	// sets. The control plane sets it true for every run of a work item that has a change request,
+	// and not for an Explore run or a run with no change request: the request of such a run gets
 	// 404 not_found. False and absent in the JSON are the same: qory sends no request, and
 	// the run has session 1 only. It is set only for the step workflow.
 	SharedRun bool `json:"shared_run,omitempty,case:strict"`
@@ -743,7 +743,7 @@ type ModelChoice struct {
 // next-session-request.schema.json: the request that qory sends to the control plane to
 // ask which session runs next. It has no verdict: the control plane reads the newest
 // verdict that the run stored after the previous step. qory sends it first with Session
-// 0, before session 1, for every run of a work item that has a draft: it asks which
+// 0, before session 1, for every run of a work item that has a change request: it asks which
 // session runs first, and no session has ended yet. State and Reason are nil, written as
 // null, exactly when Session is 0. After that, qory sends it after each workflow session
 // that did not pause, with the number of that session. It sends it only for a run whose
@@ -771,7 +771,7 @@ type NextSessionRequest struct {
 	// Reason is the reason of the session's dev.qory.session.exited, and nil, written
 	// as null, when that event has none and when Session is 0.
 	Reason *string `json:"reason,case:strict"`
-	// DraftVersion is the version of the draft that the session that ended worked on,
+	// DraftVersion is the version of the change request that the session that ended worked on,
 	// 1 to 256 characters with no line feed. For a repository, it is the head commit at
 	// the end of the session, before qory merges the base. The control plane stores it
 	// with the session's record and with the stage result. A request with Session 0 has
@@ -796,9 +796,9 @@ type NextSessionRequest struct {
 
 // The values of [NextSessionRequest.Base].
 const (
-	// NextSessionBaseCurrent: the draft already has the base, and qory merged nothing.
+	// NextSessionBaseCurrent: the change request already has the base, and qory merged nothing.
 	NextSessionBaseCurrent = "current"
-	// NextSessionBaseMerged: qory merged the base into the draft.
+	// NextSessionBaseMerged: qory merged the base into the change request.
 	NextSessionBaseMerged = "merged"
 	// NextSessionBaseConflicted: the merge stopped on a conflict, and qory leaves the
 	// merge in progress.
