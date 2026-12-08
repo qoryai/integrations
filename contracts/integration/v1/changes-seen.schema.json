@@ -38,7 +38,7 @@
         "type": "string",
         "maxLength": 256,
         "not": {"pattern": "\\n"},
-        "pattern": "^(?:/changes|/changes/(?:0|[1-9][0-9]*)|/changes/(?:0|[1-9][0-9]*)/change_kind|/changes/(?:0|[1-9][0-9]*)/links|/changes/(?:0|[1-9][0-9]*)/links/(?:0|[1-9][0-9]*)|/changes/(?:0|[1-9][0-9]*)/ref|/changes/(?:0|[1-9][0-9]*)/texts|/changes/(?:0|[1-9][0-9]*)/texts/(?:0|[1-9][0-9]*)|/changes/(?:0|[1-9][0-9]*)/title|/changes/(?:0|[1-9][0-9]*)/url|/changes/(?:0|[1-9][0-9]*)/urls|/changes/(?:0|[1-9][0-9]*)/urls/(?:0|[1-9][0-9]*)|/collection_ref|/listing|/listing/complete|/listing/id|/listing/part|/listing/started_at|/time|/version)$"
+        "pattern": "^(?:/changes|/changes/(?:0|[1-9][0-9]*)|/changes/(?:0|[1-9][0-9]*)/change_kind|/changes/(?:0|[1-9][0-9]*)/links|/changes/(?:0|[1-9][0-9]*)/links/(?:0|[1-9][0-9]*)|/changes/(?:0|[1-9][0-9]*)/ref|/changes/(?:0|[1-9][0-9]*)/texts|/changes/(?:0|[1-9][0-9]*)/texts/(?:0|[1-9][0-9]*)|/changes/(?:0|[1-9][0-9]*)/title|/changes/(?:0|[1-9][0-9]*)/url|/changes/(?:0|[1-9][0-9]*)/urls|/changes/(?:0|[1-9][0-9]*)/urls/(?:0|[1-9][0-9]*)|/changes/(?:0|[1-9][0-9]*)/write_path|/collection_ref|/listing|/listing/complete|/listing/id|/listing/part|/listing/started_at|/time|/version)$"
       }
     }
   },
@@ -71,6 +71,10 @@
           "type": "array",
           "maxItems": 64,
           "items": {"type": "string", "minLength": 1, "maxLength": 300, "$ref": "definitions.schema.json#/$defs/text"}
+        },
+        "write_path": {
+          "description": "Optional. The path inside the collection where a run writes to update the change request, with the rule of definitions.schema.json, $defs.write_path: 1 to 255 characters (code points), with no control character, no U+2028 or U+2029, and no format character other than U+200C and U+200D. For a pull request it is the head branch. For a reply to a customer it is the draft reply's id, and for an advertising change it is the draft change set's id. It is absent when the change request is outside the collection, such as a pull request from a fork, or when the adapter cannot write there. A reader that finds none knows that a run cannot write there. The control plane holds write_path with the change request, and the newest time for the ref replaces it, as it replaces the rest of the change request: a body that has no write_path for a ref removes the one that the control plane held.",
+          "$ref": "definitions.schema.json#/$defs/write_path"
         }
       }
     }

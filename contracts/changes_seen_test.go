@@ -35,7 +35,7 @@ func seenChanges(n int) []any {
 // TestAChangesSeenBodyHasItsLimits pins each bound of POST /v1/changes-seen: 1 to 100
 // changes on an event and 0 to 100 on a listing part, and in each change the ref, the
 // title, 0 to 32 links, 0 to 32 urls, and 0 to 64 texts of 1 to 300 characters, all of
-// which are required.
+// which are required, and an optional write_path of 1 to 255 characters.
 func TestAChangesSeenBodyHasItsLimits(t *testing.T) {
 	schema := compile(t, "changes-seen.schema.json")
 	httpsURL := func(i int) any { return fmt.Sprintf("https://tracker.example.com/browse/SHOP-%d", i+1) }
@@ -95,6 +95,26 @@ func TestAChangesSeenBodyHasItsLimits(t *testing.T) {
 		{"a text that is a number", seenEvent, inSeenChange("texts", []any{1}), false},
 		{"the same text twice", seenEvent, inSeenChange("texts", []any{"Fix the total", "Fix the total"}), true},
 		{"no texts member", seenEvent, func(d map[string]any) { delete(d["changes"].([]any)[0].(map[string]any), "texts") }, false},
+		{"no write_path member", seenEvent, func(d map[string]any) {}, true},
+		{"a write_path of a branch", seenEvent, inSeenChange("write_path", "shop-12-delivery-date"), true},
+		{"a write_path of a branch with a slash and braces", seenEvent, inSeenChange("write_path", "feature/{shop-12}"), true},
+		{"a write_path of one character", seenEvent, inSeenChange("write_path", "a"), true},
+		{"a write_path of 255 characters", seenEvent, inSeenChange("write_path", strings.Repeat("é", 255)), true},
+		{"a write_path of 256 characters", seenEvent, inSeenChange("write_path", strings.Repeat("é", 256)), false},
+		{"an empty write_path", seenEvent, inSeenChange("write_path", ""), false},
+		{"a write_path with a line feed", seenEvent, inSeenChange("write_path", "shop-12\ndelivery-date"), false},
+		{"a write_path with a next line", seenEvent, inSeenChange("write_path", "shop-12\u0085delivery"), false},
+		{"a write_path with a line separator", seenEvent, inSeenChange("write_path", "shop-12\u2028delivery"), false},
+		{"a write_path with a paragraph separator", seenEvent, inSeenChange("write_path", "shop-12\u2029delivery"), false},
+		{"a write_path with a trailing line feed", seenEvent, inSeenChange("write_path", "shop-12-delivery-date\n"), false},
+		{"a write_path with a zero-width space", seenEvent, inSeenChange("write_path", "shop\u200b12"), false},
+		{"a write_path with a zero-width joiner", seenEvent, inSeenChange("write_path", "shop\u200d12"), true},
+		{"a write_path of spaces", seenEvent, inSeenChange("write_path", "   "), true},
+		{"a write_path with a tab", seenEvent, inSeenChange("write_path", "shop-12\tdelivery-date"), false},
+		{"a write_path with a NUL", seenEvent, inSeenChange("write_path", "shop\u0000-12"), false},
+		{"a write_path with a DEL", seenEvent, inSeenChange("write_path", "shop\u007f-12"), false},
+		{"a write_path that is null", seenEvent, inSeenChange("write_path", nil), false},
+		{"a write_path that is a number", seenEvent, inSeenChange("write_path", 12), false},
 		{"a listing on an event", seenEvent, set("listing", map[string]any{"id": "changes-1", "part": 1, "started_at": "2026-12-08T08:59:00Z", "complete": true}), true},
 		{"a listing without complete", seenListing, func(d map[string]any) { delete(d["listing"].(map[string]any), "complete") }, false},
 		{"a listing part 0", seenListing, func(d map[string]any) { d["listing"].(map[string]any)["part"] = 0 }, false},
@@ -119,6 +139,9 @@ func TestTheMustUnderstandOfAChangesSeenBodyTakesItsMembers(t *testing.T) {
 		{[]string{"/changes/0", "/changes/0/ref", "/changes/0/url", "/changes/0/change_kind", "/changes/0/title"}, true},
 		{[]string{"/changes/0/links", "/changes/0/links/0", "/changes/0/urls", "/changes/0/urls/12", "/changes/0/texts", "/changes/0/texts/63"}, true},
 		{[]string{"/listing/id", "/listing/part", "/listing/started_at", "/listing/complete"}, true},
+		{[]string{"/changes/0/write_path", "/changes/99/write_path"}, true},
+		{[]string{"/changes/0/write_path/0"}, false},
+		{[]string{"/changes/0/write_paths"}, false},
 		{[]string{"/changes/01"}, false},
 		{[]string{"/changes/0/body"}, false},
 		{[]string{"/changes/0/state"}, false},

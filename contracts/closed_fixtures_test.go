@@ -49,6 +49,7 @@ var closedRunFixtures = map[string]closedFixture{
 	"documents-subject-undefined-member.json":                {"documents", "/subject additionalProperties"},
 	"documents-submit-undefined-member.json":                 {"documents", "/ additionalProperties"},
 	"documents-deliver-undefined-member.json":                {"documents", "/deliver/0 additionalProperties"},
+	"documents-change-request-undefined-member.json":         {"documents", "/change_requests/0 additionalProperties"},
 	"documents-full-suite-top-level.json":                    {"documents", "/ additionalProperties"},
 	"documents-base-hold.json":                               {"documents", "/ additionalProperties"},
 	"documents-undefined-member.json":                        {"documents", "/ additionalProperties"},
