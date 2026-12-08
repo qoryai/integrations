@@ -55,7 +55,8 @@ func TestAChangeRequestEntryWritesHandedOverAlways(t *testing.T) {
 // TestAnEntryWrittenAgainChangesOnlyHandedOverAndPrevious pins the fixture of an entry
 // written again: it has the change_request_id, target, title, text and data of the entry
 // before it, its handed_over is true where the entry before it had false, and its previous
-// has that entry's title and the address that the adapter reported for it.
+// has the title of that entry and the newest address that the adapter reported for the
+// change request.
 func TestAnEntryWrittenAgainChangesOnlyHandedOverAndPrevious(t *testing.T) {
 	var feed struct {
 		Changes []map[string]any `json:"changes"`

@@ -406,8 +406,8 @@ const (
 // request version that a run stores, has ChangeRequestID, ChangeKind, Target, Ref (the
 // item's ref, empty when the work item came from no item), Title, Text, Previous (nil on
 // the first entry of the first version, and on an entry that follows a change request that
-// was accepted or closed), Data, the part that the artifact type of
-// ChangeKind defines, which marshals as {} when nil, and HandedOver. HandedOver is false
+// was accepted or closed), Data, the part that the artifact type of ChangeKind defines,
+// which marshals as {} when nil, and HandedOver. HandedOver is false
 // when the change request is still being worked on and true when it is handed over for
 // people to review, and it marshals when it is false.
 //
@@ -415,9 +415,9 @@ const (
 // HandedOver changed, and only after it has the reply or the failure report of the entry
 // before it. While it waits, a fact that changes more than once is written once, with its
 // newest value, and not at all when that value equals the last one written. The entry
-// written again has the same ChangeRequestID, Target, Title, Text and
-// Data, and its Previous has the Title of the entry before it and the Address that the
-// adapter reported for it.
+// written again has the same ChangeRequestID, Target, Title, Text and Data, and its
+// Previous has the Title of the entry before it and the newest Address that the adapter
+// reported for this change request, from any earlier entry.
 //
 // A change_request entry marshals with the members of its kind alone. A reader skips
 // and acknowledges an entry whose Kind its revision does not define, and applies nothing
@@ -477,11 +477,12 @@ type ChangeAddress struct {
 
 // ChangePrevious is the entry before a change_request entry for a target, as the entry
 // has it: the previous version of the change request or, for an entry written again, the
-// entry that it repeats. Title is empty when that entry had none, and Address is nil
-// when the adapter reported none for it. A Change marshals Previous only when it has a
-// member, since the schema refuses an empty previous. A Change has no Previous on an entry
-// that follows a change request that was accepted or closed: the adapter makes a new change
-// request at the target.
+// entry that it repeats. Title is that of the entry before this one, and is empty when that
+// entry had none. Address is the newest address that the adapter reported for this change
+// request, from any earlier entry, and is nil when the adapter reported none for it. A
+// Change marshals Previous only when it has a member, since the schema refuses an empty
+// previous. A Change has no Previous on an entry that follows a change request that was
+// accepted or closed: the adapter makes a new change request at the target.
 type ChangePrevious struct {
 	Title   string         `json:"title,omitempty,case:strict"`
 	Address *ChangeAddress `json:"address,omitempty,case:strict"`
