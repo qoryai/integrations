@@ -3,6 +3,7 @@ package contracts
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/netip"
 	"net/url"
 	"regexp"
@@ -65,7 +66,8 @@ type GuidePart struct {
 // one with a URL that does not start with https://, so that the message starts with the
 // fix and not with a schema path ([checkOAuthDevice]). It also refuses a description
 // whose source role has the same kind in two items of event_kinds, which no schema can
-// count ([checkEventKinds]).
+// count ([checkEventKinds]), and one whose change_nouns has a key that change_kinds does
+// not list, which no schema can compare ([checkChangeNouns]).
 func CheckDescription(b []byte) error {
 	if len(b) > DescriptionMaxBytes {
 		return fmt.Errorf("the document is %d bytes, more than %d (256 KiB)", len(b), DescriptionMaxBytes)
@@ -87,7 +89,33 @@ func CheckDescription(b []byte) error {
 	if err := checkOAuthDevice(doc); err != nil {
 		return err
 	}
-	return checkEventKinds(doc)
+	if err := checkEventKinds(doc); err != nil {
+		return err
+	}
+	return checkChangeNouns(doc)
+}
+
+// checkChangeNouns refuses the first key of change_nouns of the source role, in the order
+// of the keys, that change_kinds does not list, as the schema cannot compare the keys of
+// one member with the entries of another. A source role without change_nouns, and one
+// whose change_kinds is not a list, are left to the schema, which refuses change_nouns
+// without change_kinds. doc is any decoded description: a value of another shape is left
+// to the schema.
+func checkChangeNouns(doc any) error {
+	d, _ := doc.(map[string]any)
+	roles, _ := d["roles"].(map[string]any)
+	role, _ := roles["source"].(map[string]any)
+	nouns, _ := role["change_nouns"].(map[string]any)
+	kinds, ok := role["change_kinds"].([]any)
+	if !ok {
+		return nil
+	}
+	for _, kind := range slices.Sorted(maps.Keys(nouns)) {
+		if !slices.Contains(kinds, any(kind)) {
+			return fmt.Errorf("List the kind %q in change_kinds of the source role, or remove it from change_nouns: change_nouns has nouns only for kinds that change_kinds lists.", kind)
+		}
+	}
+	return nil
 }
 
 // checkEventKinds refuses the first item of event_kinds of the source role whose kind an

@@ -97,11 +97,13 @@ func TestRefusedBeyondTheSchema(t *testing.T) {
 // and prints conformance.Description's refusal on standard error.
 func TestRefusedOnTheRawBytes(t *testing.T) {
 	for name, want := range map[string]string{
-		"description-string-invalid-utf-8.json":         "describe: the document is not UTF-8\n",
-		"description-string-lone-surrogate.json":        "describe: a string holds the \\u escape \\ud800 of a lone surrogate\n",
-		"description-member-repeated.json":              "describe: an object repeats the member \"type\"\n",
-		"description-source-event-kinds-same-kind.json": "describe: Remove event_kinds[1] of the source role: its kind \"case.replied\" is also that of event_kinds[0], and each kind is in one item only.\n",
-		"description-source-event-kinds-same-item.json": "describe: Remove event_kinds[1] of the source role: its kind \"case.replied\" is also that of event_kinds[0], and each kind is in one item only.\n",
+		"description-string-invalid-utf-8.json":                       "describe: the document is not UTF-8\n",
+		"description-string-lone-surrogate.json":                      "describe: a string holds the \\u escape \\ud800 of a lone surrogate\n",
+		"description-member-repeated.json":                            "describe: an object repeats the member \"type\"\n",
+		"description-source-event-kinds-same-kind.json":               "describe: Remove event_kinds[1] of the source role: its kind \"case.replied\" is also that of event_kinds[0], and each kind is in one item only.\n",
+		"description-source-event-kinds-same-item.json":               "describe: Remove event_kinds[1] of the source role: its kind \"case.replied\" is also that of event_kinds[0], and each kind is in one item only.\n",
+		"description-source-change-nouns-kind-not-listed.json":        "describe: List the kind \"pull-request\" in change_kinds of the source role, or remove it from change_nouns: change_nouns has nouns only for kinds that change_kinds lists.\n",
+		"description-source-change-nouns-second-kind-not-listed.json": "describe: List the kind \"price-change\" in change_kinds of the source role, or remove it from change_nouns: change_nouns has nouns only for kinds that change_kinds lists.\n",
 	} {
 		code, stdout, stderr := run(t, fixture(t, "fixtures/refused-by-reader/"+name))
 		if code != 1 || stdout != "" || stderr != want {
