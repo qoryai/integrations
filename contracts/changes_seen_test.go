@@ -1,0 +1,275 @@
+package contracts_test
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/qoryai/integrations/contracts"
+)
+
+// seenEvent is the valid event of changes-seen.schema.json, and seenListing the valid
+// part of a listing.
+const (
+	seenEvent   = "fixtures/adapter/changes-seen/code-host-event.json"
+	seenListing = "fixtures/adapter/changes-seen/code-host-listing-empty.json"
+)
+
+// inSeenChange returns a change that sets one member of the first change.
+func inSeenChange(member string, v any) func(d map[string]any) {
+	return func(d map[string]any) { d["changes"].([]any)[0].(map[string]any)[member] = v }
+}
+
+// seenChanges returns n changes, each with a different ref and address.
+func seenChanges(n int) []any {
+	return repeat(n, func(i int) any {
+		return map[string]any{"ref": fmt.Sprint(i + 1), "url": fmt.Sprintf("https://code.example.com/acme/shop/pull/%d", i+1),
+			"change_kind": "pull-request", "title": "Change " + fmt.Sprint(i+1), "links": []any{}, "urls": []any{}, "texts": []any{}}
+	})
+}
+
+// TestAChangesSeenBodyHasItsLimits pins each bound of POST /v1/changes-seen: 1 to 100
+// changes on an event and 0 to 100 on a listing part, and in each change the ref, the
+// title, 0 to 32 links, 0 to 32 urls, and 0 to 64 texts of 1 to 300 characters, all of
+// which are required.
+func TestAChangesSeenBodyHasItsLimits(t *testing.T) {
+	schema := compile(t, "changes-seen.schema.json")
+	httpsURL := func(i int) any { return fmt.Sprintf("https://tracker.example.com/browse/SHOP-%d", i+1) }
+	for _, c := range []struct {
+		name    string
+		fixture string
+		change  func(d map[string]any)
+		ok      bool
+	}{
+		{"an event of one change", seenEvent, func(d map[string]any) {}, true},
+		{"an event of 100 changes", seenEvent, set("changes", seenChanges(100)), true},
+		{"an event of 101 changes", seenEvent, set("changes", seenChanges(101)), false},
+		{"an event of no change", seenEvent, set("changes", []any{}), false},
+		{"an event with no changes member", seenEvent, func(d map[string]any) { delete(d, "changes") }, false},
+		{"a listing part of no change", seenListing, func(d map[string]any) {}, true},
+		{"a listing part of 100 changes", seenListing, set("changes", seenChanges(100)), true},
+		{"a listing part of 101 changes", seenListing, set("changes", seenChanges(101)), false},
+		{"changes that are an object", seenEvent, set("changes", map[string]any{}), false},
+		{"no collection_ref", seenEvent, func(d map[string]any) { delete(d, "collection_ref") }, false},
+		{"an empty collection_ref", seenEvent, set("collection_ref", ""), false},
+		{"version 2", seenEvent, set("version", 2), false},
+		{"a time with a fraction", seenEvent, set("time", "2026-12-08T09:00:00.5Z"), false},
+		{"a time with an offset", seenEvent, set("time", "2026-12-08T09:00:00+01:00"), false},
+		{"a ref of 200 characters", seenEvent, inSeenChange("ref", strings.Repeat("r", 200)), true},
+		{"a ref of 201 characters", seenEvent, inSeenChange("ref", strings.Repeat("r", 201)), false},
+		{"an empty ref", seenEvent, inSeenChange("ref", ""), false},
+		{"a ref that is a number", seenEvent, inSeenChange("ref", 34), false},
+		{"an http url", seenEvent, inSeenChange("url", "http://code.example.com/acme/shop/pull/34"), false},
+		{"a url with user information", seenEvent, inSeenChange("url", "https://user@code.example.com/acme/shop/pull/34"), false},
+		{"a kind with a hyphen", seenEvent, inSeenChange("change_kind", "bid-changes"), true},
+		{"a kind in upper case", seenEvent, inSeenChange("change_kind", "Pull-Request"), false},
+		{"a kind of 65 characters", seenEvent, inSeenChange("change_kind", strings.Repeat("a", 65)), false},
+		{"an empty kind", seenEvent, inSeenChange("change_kind", ""), false},
+		{"a title of 256 characters", seenEvent, inSeenChange("title", strings.Repeat("é", 256)), true},
+		{"a title of 257 characters", seenEvent, inSeenChange("title", strings.Repeat("é", 257)), false},
+		{"an empty title", seenEvent, inSeenChange("title", ""), false},
+		{"a title of spaces", seenEvent, inSeenChange("title", "   "), false},
+		{"a title with a line feed", seenEvent, inSeenChange("title", "Delivery date\non the order page"), false},
+		{"32 links", seenEvent, inSeenChange("links", repeat(32, httpsURL)), true},
+		{"33 links", seenEvent, inSeenChange("links", repeat(33, httpsURL)), false},
+		{"no link", seenEvent, inSeenChange("links", []any{}), true},
+		{"a link that is http", seenEvent, inSeenChange("links", []any{"http://tracker.example.com/browse/SHOP-12"}), false},
+		{"links that are a string", seenEvent, inSeenChange("links", "https://tracker.example.com/browse/SHOP-12"), false},
+		{"no links member", seenEvent, func(d map[string]any) { delete(d["changes"].([]any)[0].(map[string]any), "links") }, false},
+		{"32 urls", seenEvent, inSeenChange("urls", repeat(32, httpsURL)), true},
+		{"33 urls", seenEvent, inSeenChange("urls", repeat(33, httpsURL)), false},
+		{"a url that is a mailto address", seenEvent, inSeenChange("urls", []any{"mailto:dana@example.com"}), false},
+		{"no urls member", seenEvent, func(d map[string]any) { delete(d["changes"].([]any)[0].(map[string]any), "urls") }, false},
+		{"64 texts", seenEvent, inSeenChange("texts", repeat(64, func(i int) any { return fmt.Sprintf("text %d", i) })), true},
+		{"65 texts", seenEvent, inSeenChange("texts", repeat(65, func(i int) any { return fmt.Sprintf("text %d", i) })), false},
+		{"no text", seenEvent, inSeenChange("texts", []any{}), true},
+		{"a text of 300 characters", seenEvent, inSeenChange("texts", []any{strings.Repeat("é", 300)}), true},
+		{"a text of 301 characters", seenEvent, inSeenChange("texts", []any{strings.Repeat("é", 301)}), false},
+		{"an empty text", seenEvent, inSeenChange("texts", []any{""}), false},
+		{"a text of one space", seenEvent, inSeenChange("texts", []any{" "}), true},
+		{"a text with a NUL", seenEvent, inSeenChange("texts", []any{"a\u0000b"}), false},
+		{"a text that is a number", seenEvent, inSeenChange("texts", []any{1}), false},
+		{"the same text twice", seenEvent, inSeenChange("texts", []any{"Fix the total", "Fix the total"}), true},
+		{"no texts member", seenEvent, func(d map[string]any) { delete(d["changes"].([]any)[0].(map[string]any), "texts") }, false},
+		{"a listing on an event", seenEvent, set("listing", map[string]any{"id": "changes-1", "part": 1, "started_at": "2026-12-08T08:59:00Z", "complete": true}), true},
+		{"a listing without complete", seenListing, func(d map[string]any) { delete(d["listing"].(map[string]any), "complete") }, false},
+		{"a listing part 0", seenListing, func(d map[string]any) { d["listing"].(map[string]any)["part"] = 0 }, false},
+	} {
+		b := changeDoc(t, c.fixture, false, c.change)
+		if err := validate(schema, b); (err == nil) != c.ok {
+			t.Errorf("%s: %v, want accepted %v", c.name, err, c.ok)
+		}
+	}
+}
+
+// TestTheMustUnderstandOfAChangesSeenBodyTakesItsMembers pins that must_understand may
+// list each member that changes-seen.schema.json defines, and refuses a pointer to one it
+// does not define.
+func TestTheMustUnderstandOfAChangesSeenBodyTakesItsMembers(t *testing.T) {
+	schema := compile(t, "changes-seen.schema.json")
+	for _, c := range []struct {
+		pointers []string
+		ok       bool
+	}{
+		{[]string{"/changes", "/collection_ref", "/listing", "/time", "/version"}, true},
+		{[]string{"/changes/0", "/changes/0/ref", "/changes/0/url", "/changes/0/change_kind", "/changes/0/title"}, true},
+		{[]string{"/changes/0/links", "/changes/0/links/0", "/changes/0/urls", "/changes/0/urls/12", "/changes/0/texts", "/changes/0/texts/63"}, true},
+		{[]string{"/listing/id", "/listing/part", "/listing/started_at", "/listing/complete"}, true},
+		{[]string{"/changes/01"}, false},
+		{[]string{"/changes/0/body"}, false},
+		{[]string{"/changes/0/state"}, false},
+		{[]string{"/items"}, false},
+		{[]string{"/changes/"}, false},
+	} {
+		b := changeDoc(t, seenEvent, false, func(d map[string]any) { d["must_understand"] = c.pointers })
+		if err := validate(schema, b); (err == nil) != c.ok {
+			t.Errorf("%v: %v, want accepted %v", c.pointers, err, c.ok)
+		}
+	}
+}
+
+// TestAChangesSeenFixtureReadsIntoItsType pins that each valid fixture of changes-seen
+// reads into contracts.ChangesSeen with no member left over, and writes back to a body that
+// the schema accepts.
+func TestAChangesSeenFixtureReadsIntoItsType(t *testing.T) {
+	schema := compile(t, "changes-seen.schema.json")
+	for _, f := range files(t, "fixtures/adapter/changes-seen") {
+		var body contracts.ChangesSeen
+		dec := json.NewDecoder(bytes.NewReader(read(t, f)))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&body); err != nil {
+			t.Errorf("%s: %v", f, err)
+			continue
+		}
+		out, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := validate(schema, out); err != nil {
+			t.Errorf("%s writes back to a body that the schema refuses: %v", f, err)
+		}
+	}
+}
+
+// TestKeysUniqueIsABooleanOfTheSourceRole pins that keys_unique is true or false in the
+// source role, that the schema refuses any other type, and that must_understand may list
+// it.
+func TestKeysUniqueIsABooleanOfTheSourceRole(t *testing.T) {
+	schema := compile(t, "description.schema.json")
+	const unique = "fixtures/example-source-keys-unique.json"
+	inSource := func(member string, v any) func(d map[string]any) {
+		return func(d map[string]any) { d["roles"].(map[string]any)["source"].(map[string]any)[member] = v }
+	}
+	for _, c := range []struct {
+		name   string
+		change func(d map[string]any)
+		ok     bool
+	}{
+		{"true", func(d map[string]any) {}, true},
+		{"false", inSource("keys_unique", false), true},
+		{"absent", func(d map[string]any) { delete(d["roles"].(map[string]any)["source"].(map[string]any), "keys_unique") }, true},
+		{"a string", inSource("keys_unique", "true"), false},
+		{"a number", inSource("keys_unique", 1), false},
+		{"null", inSource("keys_unique", nil), false},
+		{"a must_understand with the pointer", set("must_understand", []any{"/roles/source/keys_unique"}), true},
+		{"a must_understand with a pointer below it", set("must_understand", []any{"/roles/source/keys_unique/x"}), false},
+	} {
+		b := changeDoc(t, unique, false, c.change)
+		if err := validate(schema, b); (err == nil) != c.ok {
+			t.Errorf("%s: %v, want accepted %v", c.name, err, c.ok)
+		}
+		if err := contracts.CheckDescription(b); c.ok && err != nil {
+			t.Errorf("%s: CheckDescription: %v", c.name, err)
+		}
+	}
+}
+
+// linkKey returns the key of a ticket.change_linked event for a url: the SHA-256 of its UTF-8
+// bytes, in lower-case hexadecimal.
+func linkKey(url string) string {
+	sum := sha256.Sum256([]byte(url))
+	return hex.EncodeToString(sum[:])
+}
+
+// TestTheKeyOfATicketChangeLinkedFixtureIsTheHashOfItsUrl pins that each valid event of the
+// kind has a key that is the SHA-256 of its url, and that open and cleared have the same key.
+func TestTheKeyOfATicketChangeLinkedFixtureIsTheHashOfItsUrl(t *testing.T) {
+	var keys []string
+	for _, f := range []string{"ticket-change-linked.json", "ticket-change-linked-cleared.json"} {
+		var e contracts.WorkItemEvent
+		if err := json.Unmarshal(read(t, "fixtures/adapter/work-item-events/"+f), &e); err != nil {
+			t.Fatal(err)
+		}
+		if e.Key != linkKey(e.URL) {
+			t.Errorf("%s: key is %q, want the SHA-256 of its url, %q", f, e.Key, linkKey(e.URL))
+		}
+		keys = append(keys, e.Key)
+	}
+	if keys[0] != keys[1] {
+		t.Errorf("the open and the cleared event have the keys %q and %q, want one", keys[0], keys[1])
+	}
+}
+
+// TestTheUrlOfATicketChangeLinkedEventHasItsRules pins that url is required for
+// ticket.change_linked and refused for every other kind, that the kind has the subject
+// work_item_id alone, both states, that its url has the limit of $defs.url, and that its key
+// is 64 lower-case hexadecimal characters.
+func TestTheUrlOfATicketChangeLinkedEventHasItsRules(t *testing.T) {
+	schema := compile(t, "work-item-events.schema.json")
+	const open = "fixtures/adapter/work-item-events/ticket-change-linked.json"
+	const address = "https://code.example.com/"
+	long := func(n int) string { return address + strings.Repeat("a", n-len(address)) }
+	withURL := func(u string) func(d map[string]any) {
+		return func(d map[string]any) { d["url"], d["key"] = u, linkKey(u) }
+	}
+	for _, c := range []struct {
+		name   string
+		change func(d map[string]any)
+		ok     bool
+	}{
+		{"open", func(d map[string]any) {}, true},
+		{"cleared", set("state", "cleared"), true},
+		{"a url of 2048 characters", withURL(long(2048)), true},
+		{"a url of 2049 characters", withURL(long(2049)), false},
+		{"a key that is the hash of another url, which only the reader can see", set("key", linkKey("https://code.example.com/acme/shop/pull/35")), true},
+		{"a key in upper case", set("key", strings.ToUpper(linkKey("https://code.example.com/acme/shop/pull/34"))), false},
+		{"a key of 63 characters", set("key", linkKey("x")[:63]), false},
+		{"a key of 65 characters", set("key", linkKey("x")+"0"), false},
+		{"a key that is not hexadecimal", set("key", strings.Repeat("g", 64)), false},
+		{"the url as key", set("key", "https://code.example.com/acme/shop/pull/34"), false},
+		{"no url", func(d map[string]any) { delete(d, "url") }, false},
+		{"an http url", withURL("http://code.example.com/acme/shop/pull/34"), false},
+		{"a url that is not a string", set("url", 34), false},
+		{"no work_item_id", func(d map[string]any) { delete(d, "work_item_id"); d["collection_ref"] = "R_1001" }, false},
+		{"a work_item_id and a change_ref", set("change_ref", map[string]any{"collection": "R_1001", "ref": "34"}), false},
+		{"a change_ref alone", func(d map[string]any) {
+			delete(d, "work_item_id")
+			d["change_ref"] = map[string]any{"collection": "R_1001", "ref": "34"}
+		}, false},
+		{"a change_request_id and a target alone", func(d map[string]any) {
+			delete(d, "work_item_id")
+			d["change_request_id"] = "av_7k2m9q4v1x8z3c5d"
+			d["target"] = map[string]any{"collection": "R_1001"}
+		}, false},
+	} {
+		b := changeDoc(t, open, false, c.change)
+		if err := validate(schema, b); (err == nil) != c.ok {
+			t.Errorf("%s: %v, want accepted %v", c.name, err, c.ok)
+		}
+	}
+	// Every other kind refuses url, whatever its subject.
+	for _, kind := range []string{contracts.EventChangeConflicted, contracts.EventChangeClosed, contracts.EventChangeHandedOver,
+		contracts.EventChangeChecksRunning, contracts.EventChangeAccepted, "case.replied", "ticket.change_unlinked"} {
+		b := changeDoc(t, eventPlain, false, func(d map[string]any) {
+			d["kind"] = kind
+			d["url"] = "https://code.example.com/acme/shop/pull/34"
+		})
+		if err := validate(schema, b); err == nil {
+			t.Errorf("%s with a url is accepted", kind)
+		}
+	}
+}

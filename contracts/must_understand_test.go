@@ -215,6 +215,7 @@ func understoodSchemas() []understood {
 		integrationUnderstood("source-collections.schema.json", "source-collections/acme-tracker-part-1.json", "/collections", version2, nil),
 		integrationUnderstood("source-item-comments.schema.json", "source-item-comments/acme-tracker-complete.json", "/comments", version2, nil),
 		integrationUnderstood("source-items.schema.json", "source-items/acme-tracker-listing-1-part-1.json", "/items", version2, nil),
+		integrationUnderstood("changes-seen.schema.json", "changes-seen/code-host-listing-1-part-1.json", "/changes", version2, nil),
 		integrationUnderstood("sources-disconnect.schema.json", "sources-disconnect/code-host.json", "/collection_ref", version2, nil),
 		provisionerUnderstood("claim.schema.json", "claim/with-offers.json", "/wait_seconds", func(m map[string]any) { m["wait_seconds"] = json.Number("26") }),
 		provisionerUnderstood("claim-answer.schema.json", "claim-answer/machine.json", "/run_code", func(m map[string]any) { m["revision"] = json.Number("2") }),
@@ -379,6 +380,7 @@ var closedSites = map[string][]string{
 	"integration/changes-failed.schema.json":            {""},
 	"integration/work-item-events.schema.json":          {"", "/properties/change_ref", "/properties/comment"},
 	"integration/source-items.schema.json":              {"", "/$defs/item"},
+	"integration/changes-seen.schema.json":              {"", "/$defs/change"},
 	"integration/adapter-secrets.schema.json":           {"", "/properties/sealed"},
 	"integration/adapter-secrets-answer.schema.json":    {"", "/properties/sealed"},
 	"integration/adapter-secrets-plaintext.schema.json": {"", "/properties/secrets/items"},
@@ -519,7 +521,7 @@ func reachableFiles(t *testing.T, url string, seen map[string]bool) {
 // closed copies of the schemas reach no other file of those contracts.
 func TestAClosedCopyClosesTheSitesOfItsSchema(t *testing.T) {
 	reached := map[string]bool{}
-	for _, name := range []string{"description", "adapter", "changes", "changes-submitted", "changes-failed", "work-item-events", "source-items", "adapter-secrets", "adapter-secrets-answer", "adapter-secrets-plaintext", "connect-pass", "connect-return", "connections-disconnect", "grant", "grant-end", "grants", "read", "read-answer", "read-public", "refusal", "resolve", "resolve-answer", "run-credential", "run-credential-answer", "setup-pass", "source-collections", "source-item-comments", "sources-disconnect"} {
+	for _, name := range []string{"description", "adapter", "changes", "changes-submitted", "changes-failed", "work-item-events", "source-items", "changes-seen", "adapter-secrets", "adapter-secrets-answer", "adapter-secrets-plaintext", "connect-pass", "connect-return", "connections-disconnect", "grant", "grant-end", "grants", "read", "read-answer", "read-public", "refusal", "resolve", "resolve-answer", "run-credential", "run-credential-answer", "setup-pass", "source-collections", "source-item-comments", "sources-disconnect"} {
 		reachableFiles(t, contracts.Base+"/"+name+".schema.json", reached)
 	}
 	for _, name := range []string{"claim", "claim-answer", "dispatched", "machine-end", "machine-log", "refusal", "release"} {
@@ -733,6 +735,7 @@ func TestMustUnderstandListsThePointersOfItsSchema(t *testing.T) {
 		{"source-collections.schema.json", contracts.Base, contracts.Document, nil, contracts.SourceCollections{}},
 		{"source-item-comments.schema.json", contracts.Base, contracts.Document, nil, contracts.SourceItemComments{}},
 		{"source-items.schema.json", contracts.Base, contracts.Document, nil, contracts.SourceItems{}},
+		{"changes-seen.schema.json", contracts.Base, contracts.Document, nil, contracts.ChangesSeen{}},
 		{"sources-disconnect.schema.json", contracts.Base, contracts.Document, nil, contracts.SourcesDisconnect{}},
 	} {
 		raw, err := c.read(c.name)
@@ -1070,7 +1073,7 @@ func TestAnEntryListsWhatTheAdapterMustUnderstand(t *testing.T) {
 // next-session refusal, refuses members that it defines.
 func TestOnlyTheClosableSchemasHaveAClosedCopy(t *testing.T) {
 	for _, name := range []string{"description.schema.json", "adapter.schema.json", "changes.schema.json",
-		"changes-submitted.schema.json", "changes-failed.schema.json", "work-item-events.schema.json", "source-items.schema.json", "definitions.schema.json",
+		"changes-submitted.schema.json", "changes-failed.schema.json", "work-item-events.schema.json", "source-items.schema.json", "changes-seen.schema.json", "definitions.schema.json",
 		"read.schema.json", "source-collections.schema.json", "description.schema.json#/$defs/api"} {
 		_, err := contracts.CompileClosed(name)
 		want := !strings.HasPrefix(name, "definitions") && !strings.Contains(name, "#")
@@ -1332,7 +1335,7 @@ func adapterClosedType(name string) any {
 		"refusal": &contracts.Refusal{}, "resolve": &contracts.Resolve{}, "resolve-answer": &contracts.ResolveAnswer{},
 		"run-credential": &contracts.RunCredential{}, "run-credential-answer": &contracts.RunCredentialAnswer{},
 		"setup-pass": &contracts.SetupPass{}, "source-collections": &contracts.SourceCollections{},
-		"source-item-comments": &contracts.SourceItemComments{}, "source-items": &contracts.SourceItems{},
+		"source-item-comments": &contracts.SourceItemComments{}, "source-items": &contracts.SourceItems{}, "changes-seen": &contracts.ChangesSeen{},
 		"sources-disconnect": &contracts.SourcesDisconnect{},
 	}
 	best := ""
@@ -1359,7 +1362,7 @@ func TestAMarshalledDocumentKeepsItsMustUnderstand(t *testing.T) {
 		contracts.Read{}, contracts.ReadAnswer{}, contracts.ReadAnswer{Found: &found}, contracts.ReadPublic{},
 		contracts.Refusal{}, contracts.Resolve{}, contracts.ResolveAnswer{}, contracts.RunCredential{},
 		contracts.RunCredentialAnswer{}, contracts.SetupPass{}, contracts.SourceCollections{},
-		contracts.SourceItemComments{}, contracts.SourceItems{}, contracts.SourcesDisconnect{},
+		contracts.SourceItemComments{}, contracts.SourceItems{}, contracts.ChangesSeen{}, contracts.SourcesDisconnect{},
 	} {
 		ptr := reflect.New(reflect.TypeOf(v))
 		ptr.Elem().Set(reflect.ValueOf(v))

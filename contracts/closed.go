@@ -14,9 +14,10 @@ import (
 // test. See [CloseSchema].
 //
 // Each schema of the integration contract except definitions.schema.json has a closed
-// copy. The copy of source-items.schema.json closes the listing and the person that the
-// definitions share. CompileClosed returns an error for any other name, because the copy
-// of a schema that lists only some members of an object refuses members that it defines.
+// copy. The copies of source-items.schema.json and changes-seen.schema.json close the listing
+// that the definitions share, and the copy of source-items.schema.json the person too.
+// CompileClosed returns an error for any other name, because the copy of a schema that lists
+// only some members of an object refuses members that it defines.
 func CompileClosed(name string) (*jsonschema.Schema, error) {
 	return compileClosed(Base, FS, name)
 }
@@ -160,6 +161,7 @@ var closable = map[string]bool{
 	Base + "/source-collections.schema.json":        true,
 	Base + "/source-item-comments.schema.json":      true,
 	Base + "/source-items.schema.json":              true,
+	Base + "/changes-seen.schema.json":              true,
 	Base + "/sources-disconnect.schema.json":        true,
 	Base + "/description.schema.json":               true,
 	Base + "/adapter.schema.json":                   true,

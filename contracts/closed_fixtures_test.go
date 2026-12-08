@@ -140,6 +140,9 @@ var closedAdapterFixtures = map[string]closedFixture{
 	"refusal-supported-member.json":                              {"refusal", "/ additionalProperties"},
 	"setup-pass-undefined-member.json":                           {"setup-pass", "/ additionalProperties"},
 	"source-items-undefined-member.json":                         {"source-items", "/ additionalProperties"},
+	"changes-seen-undefined-member.json":                         {"changes-seen", "/ additionalProperties"},
+	"changes-seen-change-undefined-member.json":                  {"changes-seen", "/changes/0 additionalProperties"},
+	"changes-seen-listing-undefined-member.json":                 {"changes-seen", "/listing additionalProperties"},
 	"sources-disconnect-with-reason.json":                        {"sources-disconnect", "/ additionalProperties"},
 }
 
