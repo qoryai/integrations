@@ -435,8 +435,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   only, and the control plane refuses a kind that no item has, 400 `invalid_request`. The
   `label` is the line that the control plane shows for the kind, in plain text, 1 to 100
   characters on one line; the reader refuses a description with a kind in two items. The
-  control plane keeps one record for each subject, kind and key. For one subject, kind and key, the adapter sends the next event only after the
-  earlier one is answered or dropped, and never sends an event again once a newer event
+  control plane keeps one record for each subject, kind and key, and the subject of a
+  `change_request_id` is the draft, whichever version's id the event has. For one subject,
+  kind and key, the adapter sends the next event only after the earlier one is answered
+  or dropped, and never sends an event again once a newer event
   for that key exists; two events of one key have `time` values at least one second
   apart. The control plane answers a repeat, a `cleared` with no `open`, an older event,
   a `change_request_id` and `target.collection` that are not those of a stored version,
