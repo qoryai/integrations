@@ -503,21 +503,16 @@ change what an existing reader or program relies on, and notes it under Upgradin
     Apiary refused the request for the next session, or did not answer it. qory sends that
     request before the first session and after each session.
   - The contract revision stays 1.
-- `base_held`, an optional boolean that makes qory skip the merge of the base into the
-  change request.
-  - It is a member of the run documents and of the next-session answer that has `next`
-    `session`. The answer that has `next` `end` has none, and an answer with `next` `end` and
-    `base_held` is refused, as an answer with the members of both shapes is.
-  - With `true`, qory makes no merge. For example, the control plane sets it while the checks
-    of the base fail. `false` and absent mean the same: qory merges the base as before.
-  - The merge before session 1 follows `base_held` of the run documents. The merge after
-    session N follows `base_held` of the answer that started session N. Each answer sets it
-    anew, and qory keeps no memory of an earlier answer.
-  - When qory makes no merge, it sends the next-session request without `base` and
-    `base_version`.
+- `base_held`, an optional boolean, in the run documents and in the next-session answer that
+  has `next` `session`.
+  - With `true`, qory makes no merge of the base into the change request, for example while
+    the checks of the base fail. The run documents set it for the merge before session 1, and
+    an answer sets it for the merge after the session that the answer starts. `false` and
+    absent mean the same: qory merges the base.
+  - An answer with `next` `end` and `base_held` is refused.
   - `must_understand` of the run documents and of the answer takes `/base_held`.
-  - In Go, `Documents` and `NextSessionAnswer` have `BaseHeld`, a `bool` that is written
-    only when it is `true`. `NextSessionAnswer` with `Next` `end` does not write it.
+  - In Go, `Documents.BaseHeld` and `NextSessionAnswer.BaseHeld` are `bool` fields, written
+    only when `true`.
 - The signed request `POST /v1/work-item-events` (`work-item-events.schema.json`), with
   which an adapter reports that something changed or ended at a system it works with: a
   change request that no longer fits its base, a customer who replied, a place that fails, a

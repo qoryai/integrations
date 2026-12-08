@@ -46,9 +46,9 @@ const MaxInputs = 768 << 10
 // first session whose workflow is not the Workflow of the documents, the Workflow of the
 // documents does not run, and the answer's session is session 1. With SharedRun, qory
 // also asks for each later session after the session before it ends, and the answer
-// sets that session, as [NextSessionAnswer] describes. With BaseHeld, qory makes no merge
-// of the base into the change request before session 1, and the BaseHeld of the answer
-// decides the merge after each session that the answer starts. Inputs
+// sets that session, as [NextSessionAnswer] describes. With BaseHeld true, qory makes no
+// merge of the base into the change request before session 1. The BaseHeld of each answer
+// decides the merge after the session that the answer starts. Inputs
 // is the step's input as the control plane wrote it, whose shape belongs to the step's
 // schema. A reader ignores a member of the documents that Documents does not have,
 // unless MustUnderstand lists it.
@@ -117,11 +117,13 @@ type Documents struct {
 	// the run has session 1 only. It is set only for the step workflow.
 	SharedRun bool `json:"shared_run,omitempty,case:strict"`
 	// BaseHeld is true when qory holds the merge of the base into the change request before
-	// session 1, for example while the checks of the base fail. Then qory makes no merge
-	// before session 1 and sends the session-0 request with no Base and no BaseVersion.
-	// False and absent in the JSON are the same: qory merges the base before session 1.
-	// BaseHeld does not decide the merge after a session: the [NextSessionAnswer] that
-	// starts the session decides it, with its BaseHeld.
+	// session 1, for example while the checks of the base fail. The merge runs before qory
+	// sends the session-0 request. Then qory makes no merge and sends that request with no
+	// Base and no BaseVersion. False and absent in the JSON are the same: qory merges the
+	// base. It matters for a run whose documents have SharedRun true. BaseHeld does not
+	// decide the merge after a session: the BaseHeld of the [NextSessionAnswer] that starts
+	// the session decides it. To hold the merge before session 1 and after it, the
+	// documents and the answer to the session-0 request both set BaseHeld.
 	BaseHeld bool `json:"base_held,omitempty,case:strict"`
 	// TypeSettings is the type_settings object of session 1, the settings that belong to
 	// the type of the workspace. It is a JSON object whose members this contract does not
@@ -788,9 +790,10 @@ type NextSessionRequest struct {
 	DraftVersion string `json:"draft_version,omitempty,case:strict"`
 	// Base is the result of the merge that qory made after the session, or before the
 	// first session when Session is 0: [NextSessionBaseCurrent], [NextSessionBaseMerged]
-	// or [NextSessionBaseConflicted]. When BaseHeld is true for the merge, in the documents
-	// or in the answer, qory made no merge and leaves Base and BaseVersion out. It is left
-	// out when empty.
+	// or [NextSessionBaseConflicted]. When the request has Session 0 and the
+	// documents have BaseHeld true, or when the answer that started the session that ended
+	// has BaseHeld true, qory made no merge and leaves Base and BaseVersion out.
+	// DraftVersion stays for a session that ended. It is left out when empty.
 	Base string `json:"base,omitempty,case:strict"`
 	// BaseVersion is the version of the base that qory merged, or tried to merge, 1 to 256
 	// characters with no line feed. When Base is [NextSessionBaseMerged], the control plane
@@ -798,7 +801,7 @@ type NextSessionRequest struct {
 	// is empty, the control plane replaces nothing. The control plane refuses a BaseVersion
 	// that does not fit the stored base of the target's kind with 400 invalid_request: for a
 	// repository, the base follows the grammar of [Documents.TargetVersion]. It is left out
-	// when empty.
+	// when empty, and with Base when qory made no merge.
 	BaseVersion string `json:"base_version,omitempty,case:strict"`
 	// MustUnderstand lists the members of the request that the control plane must
 	// understand, as JSON Pointers counted from the request: see [CheckMustUnderstand].
@@ -859,12 +862,13 @@ type NextSessionAnswer struct {
 	// BaseHeld is true when qory holds the merge of the base into the change request after
 	// the session that the answer starts, for example while the checks of the base fail.
 	// Then qory makes no merge after that session and sends the next-session request for it
-	// with no Base and no BaseVersion. The merge before that session has run already:
-	// it follows [Documents.BaseHeld] for session 1, and the BaseHeld of the answer that
-	// started the previous session for a later session. False and absent in the JSON are
-	// the same: qory merges the base after the session. Each answer sets it anew, and
-	// qory keeps no memory of an earlier answer. It is a member of the session shape: an
-	// answer with Next [NextSessionKindEnd] does not write it.
+	// with no Base and no BaseVersion. The answer to the session-0 request starts session 1,
+	// whether or not its Workflow is the Workflow of the documents. The merge after a session
+	// is also the merge before the next session, because qory sends the request after it.
+	// False and absent in the JSON are the same: qory merges the base after the session.
+	// BaseHeld is the fact when the control plane answered: qory does not ask again at the
+	// end of the session. It is a member of the session shape: an answer with Next
+	// [NextSessionKindEnd] does not write it.
 	BaseHeld bool `json:"base_held,omitempty,case:strict"`
 	// MustUnderstand lists members of the answer that the reader must understand, as
 	// [Documents.MustUnderstand] does for the documents. An answer of either shape may
@@ -881,8 +885,9 @@ const (
 // MarshalJSON writes a. For Next "end" it writes {"next":"end"}, and MustUnderstand when
 // it is not empty, and nothing else. For Next "session" it writes the members of the
 // session shape, and MustUnderstand when it is not empty, writes type_settings when
-// it is set, and writes base_held only when it is true. It returns an error for any other Next, the empty Next included,
-// and for a session answer whose Inputs is empty, which would be written as null.
+// it is set, and writes base_held only when it is true. It returns an error for any
+// other Next, the empty Next included, and for a session answer whose Inputs is empty,
+// which would be written as null.
 func (a NextSessionAnswer) MarshalJSON() ([]byte, error) {
 	switch a.Next {
 	case NextSessionKindEnd:
