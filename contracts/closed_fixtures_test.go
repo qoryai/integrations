@@ -82,6 +82,7 @@ var closedDescriptionFixtures = map[string]closedFixture{
 	"description-model-provider-role-formats.json":                   {"description", "/roles/model_provider additionalProperties"},
 	"description-model-provider-role-hosts.json":                     {"description", "/roles/model_provider additionalProperties"},
 	"description-model-provider-role-key-variables.json":             {"description", "/roles/model_provider additionalProperties"},
+	"description-source-change-nouns-undefined-member.json":          {"description", "/roles/source/change_nouns/pull-request additionalProperties"},
 	"description-source-collection-noun-undefined-member.json":       {"description", "/roles/source/collection_noun additionalProperties"},
 	"description-source-guide-undefined-member.json":                 {"description", "/roles/source/guide/setup additionalProperties"},
 	"description-source-item-noun-undefined-member.json":             {"description", "/roles/source/item_noun additionalProperties"},

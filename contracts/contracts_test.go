@@ -127,6 +127,19 @@ func TestInvalidFixturesAreRefused(t *testing.T) {
 		"fixtures/invalid/description-source-collection-noun-non-ascii.json":                  "/roles/source/collection_noun/one pattern",
 		"fixtures/invalid/description-source-collection-noun-work-item.json":                  "/roles/source/collection_noun/one ",
 		"fixtures/invalid/description-source-collection-noun-work-items-hyphen.json":          "/roles/source/collection_noun/other ",
+		"fixtures/invalid/description-source-change-nouns-upper-case.json":                    "/roles/source/change_nouns/pull-request/one pattern",
+		"fixtures/invalid/description-source-change-nouns-double-space.json":                  "/roles/source/change_nouns/pull-request/one pattern",
+		"fixtures/invalid/description-source-change-nouns-leading-hyphen.json":                "/roles/source/change_nouns/pull-request/one pattern",
+		"fixtures/invalid/description-source-change-nouns-33-characters.json":                 "/roles/source/change_nouns/pull-request/one maxLength",
+		"fixtures/invalid/description-source-change-nouns-empty.json":                         "/roles/source/change_nouns/pull-request/other minLength; /roles/source/change_nouns/pull-request/other pattern",
+		"fixtures/invalid/description-source-change-nouns-no-other.json":                      "/roles/source/change_nouns/pull-request required other",
+		"fixtures/invalid/description-source-change-nouns-work-item.json":                     "/roles/source/change_nouns/pull-request/one ",
+		"fixtures/invalid/description-source-change-nouns-work-items-hyphen.json":             "/roles/source/change_nouns/pull-request/other ",
+		"fixtures/invalid/description-source-change-nouns-kind-upper-case.json":               "/ pattern",
+		"fixtures/invalid/description-source-change-nouns-kind-65-characters.json":            "/ maxLength",
+		"fixtures/invalid/description-source-change-nouns-17-kinds.json":                      "/roles/source/change_nouns maxProperties",
+		"fixtures/invalid/description-source-change-nouns-no-members.json":                    "/roles/source/change_nouns minProperties",
+		"fixtures/invalid/description-source-change-nouns-without-change-kinds.json":          "/roles/source dependentRequired/change_nouns",
 		"fixtures/invalid/description-source-items-true.json":                                 "/roles/source/items const",
 		"fixtures/invalid/description-source-items-false-with-item-noun.json":                 "/roles/source ",
 		"fixtures/invalid/description-source-targets-false.json":                              "/roles/source/targets const",
@@ -290,7 +303,7 @@ func TestInvalidFixturesAreRefused(t *testing.T) {
 }
 
 // TestACollectionNounIsRefusedForWorkItem pins the reason of each invalid description
-// whose collection_noun is work item or work items, which the refusal itself does not
+// whose collection_noun or change_nouns is work item or work items, which the refusal itself does not
 // name: the same document is accepted once that word is project or projects.
 func TestACollectionNounIsRefusedForWorkItem(t *testing.T) {
 	schema, err := contracts.Compile("description.schema.json")
@@ -300,6 +313,8 @@ func TestACollectionNounIsRefusedForWorkItem(t *testing.T) {
 	for name, fix := range map[string][2]string{
 		"fixtures/invalid/description-source-collection-noun-work-item.json":         {`"one": "work item"`, `"one": "project"`},
 		"fixtures/invalid/description-source-collection-noun-work-items-hyphen.json": {`"other": "work-items"`, `"other": "projects"`},
+		"fixtures/invalid/description-source-change-nouns-work-item.json":            {`"one": "work item"`, `"one": "pull request"`},
+		"fixtures/invalid/description-source-change-nouns-work-items-hyphen.json":    {`"other": "work-items"`, `"other": "pull requests"`},
 	} {
 		b, err := fs.ReadFile(contracts.FS, name)
 		if err != nil {
@@ -500,11 +515,13 @@ func quote(s string) string {
 // under fixtures keeps the rules.
 func TestTheReaderRefusesWhatTheSchemaCannotSee(t *testing.T) {
 	want := map[string]string{
-		"description-string-invalid-utf-8.json":         "the document is not UTF-8",
-		"description-string-lone-surrogate.json":        `a string holds the \u escape \ud800 of a lone surrogate`,
-		"description-member-repeated.json":              `an object repeats the member "type"`,
-		"description-source-event-kinds-same-kind.json": `Remove event_kinds[1] of the source role: its kind "case.replied" is also that of event_kinds[0], and each kind is in one item only.`,
-		"description-source-event-kinds-same-item.json": `Remove event_kinds[1] of the source role: its kind "case.replied" is also that of event_kinds[0], and each kind is in one item only.`,
+		"description-string-invalid-utf-8.json":                       "the document is not UTF-8",
+		"description-string-lone-surrogate.json":                      `a string holds the \u escape \ud800 of a lone surrogate`,
+		"description-member-repeated.json":                            `an object repeats the member "type"`,
+		"description-source-event-kinds-same-kind.json":               `Remove event_kinds[1] of the source role: its kind "case.replied" is also that of event_kinds[0], and each kind is in one item only.`,
+		"description-source-event-kinds-same-item.json":               `Remove event_kinds[1] of the source role: its kind "case.replied" is also that of event_kinds[0], and each kind is in one item only.`,
+		"description-source-change-nouns-kind-not-listed.json":        `List the kind "pull-request" in change_kinds of the source role, or remove it from change_nouns: change_nouns has nouns only for kinds that change_kinds lists.`,
+		"description-source-change-nouns-second-kind-not-listed.json": `List the kind "price-change" in change_kinds of the source role, or remove it from change_nouns: change_nouns has nouns only for kinds that change_kinds lists.`,
 	}
 	schema := compile(t, "description.schema.json")
 	got := files(t, "fixtures/refused-by-reader")
