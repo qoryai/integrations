@@ -35,12 +35,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
   are in `submit_program.go`, with the same values. The submit program uses all of them,
   and `SubmitResult.Draft` is a `*SubmittedDraft`. No Go name of the change request
   reply is a draft name.
-- Take the rules of the `pull-request` kind from the artifact type of the kind and from
-  the adapter that applies it, not from the README of the integration contract. The
-  README had a section on the kind. It covered the members of `data`, how an adapter
-  finds a draft by its branch, the block between the marker lines, the title rule and
-  the members of the reply. The section is gone. The README keeps the rules of every
-  change request, and the submit program section. No release had the section.
+- Take the rules of the `pull-request` kind from the artifact type of the kind and from the
+  adapter that applies it, not from the README of the integration contract. The README had a
+  section on the kind. It covered the members of `data`, how an adapter finds a change
+  request by its branch, the block between the marker lines, the title rule and the members
+  of the reply. The section is gone. The README keeps the rules of every change request, and
+  the submit program section. No release had the section.
 - Rename `$defs/draft_title` in `definitions.schema.json` to `$defs/change_title`. It is
   the title of a change request of any kind. It keeps the rule that `draft_title` had: 1
   to 256 characters on one line, the character rule of a prose line, and at least one
@@ -434,9 +434,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 - The next-session request has a session 0 and three optional members.
   - Session 0, before the first session:
-    - qory sends the request with `session` 0 first, for every run of a work item that has
-      a change request, to ask which session runs first. `state` and `reason` are `null` exactly then.
-      The answer schema does not change.
+    - qory sends the request with `session` 0 first, for every run of a work item that has a
+      change request, to ask which session runs first. `state` and `reason` are `null`
+      exactly then. The answer schema does not change.
     - The control plane sets `shared_run` to `true` for every run of a work item that has
       a change request, and not for an Explore run or a run with no change request.
     - When the answer sets a first session whose `workflow` is not the `workflow` of the
@@ -447,10 +447,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
       gets the answer that was stored.
   - The three members:
     - `draft_version`, 1 to 256 characters with no line feed, is the head commit of the
-      change request at the end of the session, before the merge. A request with `session` 0 has
-      none.
-    - `base` is the result of the merge of the base into the change request: `current`, `merged` or
-      `conflicted`.
+      change request at the end of the session, before the merge. A request with `session` 0
+      has none.
+    - `base` is the result of the merge of the base into the change request: `current`,
+      `merged` or `conflicted`.
     - `base_version`, 1 to 256 characters with no line feed, is the version of the base that
       qory merged, or tried to merge. The control plane refuses one that does not fit the
       stored base of the target's kind with `400` `invalid_request`: for a repository, the
@@ -477,26 +477,26 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The signed request `POST /v1/work-item-events` (`work-item-events.schema.json`), with
   which an adapter reports that something changed or ended at a system it works with: a
   change request that no longer fits its base, a customer who replied, a place that fails, a
-  comment on a change request. It has `kind`, `key`, `state` (`open` or `cleared`), a one-line
-  `summary`, and exactly one subject: `change_request_id` with `target`, `work_item_id`,
-  or `collection_ref`. The source role of the description has `event_kinds`, 1 to 32
-  items of `kind` and `label` for the kinds that the adapter sends, each kind in one item
-  only, and the control plane refuses a kind that no item has, 400 `invalid_request`. The
-  `label` is the line that the control plane shows for the kind, in plain text, 1 to 100
+  comment on a change request. It has `kind`, `key`, `state` (`open` or `cleared`), a
+  one-line `summary`, and exactly one subject: `change_request_id` with `target`,
+  `work_item_id`, or `collection_ref`. The source role of the description has `event_kinds`,
+  1 to 32 items of `kind` and `label` for the kinds that the adapter sends, each kind in one
+  item only, and the control plane refuses a kind that no item has, 400 `invalid_request`.
+  The `label` is the line that the control plane shows for the kind, in plain text, 1 to 100
   characters on one line; the reader refuses a description with a kind in two items. The
   control plane keeps one record for each subject, kind and key, and the subject of a
-  `change_request_id` is the change request, whichever version's id the event has. For one subject,
-  kind and key, the adapter sends the next event only after the earlier one is answered
-  or dropped, and never sends an event again once a newer event
-  for that key exists; two events of one key have `time` values at least one second
-  apart. The control plane answers a repeat, a `cleared` with no `open`, an older event,
-  a `change_request_id` and `target.collection` that are not those of a stored version,
-  an unknown `work_item_id`, and a `collection_ref` of a linked collection that holds no
-  open item with a signed 204 and no change. A `collection_ref` whose link is gone is
-  decided as in `POST /v1/source-items`: 403, then 409 `connection_ended`,
-  `connection_suspended` and `collection_not_linked`. The kinds this contract uses are
-  `change.conflicted`, `change.out_of_date`, `change.checks_failed`, `change.base_failed`
-  and `change.review_commented`, and it uses no other; an adapter may list others.
+  `change_request_id` is the change request, whichever version's id the event has. For one
+  subject, kind and key, the adapter sends the next event only after the earlier one is
+  answered or dropped, and never sends an event again once a newer event for that key
+  exists; two events of one key have `time` values at least one second apart. The control
+  plane answers a repeat, a `cleared` with no `open`, an older event, a `change_request_id`
+  and `target.collection` that are not those of a stored version, an unknown `work_item_id`,
+  and a `collection_ref` of a linked collection that holds no open item with a signed 204
+  and no change. A `collection_ref` whose link is gone is decided as in
+  `POST /v1/source-items`: 403, then 409 `connection_ended`, `connection_suspended` and
+  `collection_not_linked`. The kinds this contract uses are `change.conflicted`,
+  `change.out_of_date`, `change.checks_failed`, `change.base_failed` and
+  `change.review_commented`, and it uses no other; an adapter may list others.
   `change.base_failed` has `collection_ref`, and the other four have `change_request_id`
   with `target`. `change.review_commented` has `state` `open` alone, the id of the comment
   as `key`, and a `comment` with `author_name`, `text` and `url`. In Go, `WorkItemEvent`,
@@ -1464,11 +1464,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Removed
 
-- `submit_module` is no member of the adapter's start-up (`adapter.schema.json`) or of
-  the run documents (`documents.schema.json`), and `$defs/submit_module` and
-  `$defs/harness_pinned_source` are gone. A run with a run code has no submit program;
-  the forge's adapter opens the change request from the change_request entry. In Go, `SubmitModule`,
-  `Adapter.SubmitModule` and `Documents.SubmitModule` are removed.
+- `submit_module` is no member of the adapter's start-up (`adapter.schema.json`) or of the
+  run documents (`documents.schema.json`), and `$defs/submit_module` and
+  `$defs/harness_pinned_source` are gone. A run with a run code has no submit program; the
+  forge's adapter opens the change request from the change_request entry. In Go,
+  `SubmitModule`, `Adapter.SubmitModule` and `Documents.SubmitModule` are removed.
 
 ## [0.3.0] - 2026-10-12
 

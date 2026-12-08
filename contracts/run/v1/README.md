@@ -42,12 +42,12 @@ numbers in the answers are the control plane's sequence numbers and have none.
 
 ## Session 0
 
-For every run of a work item that has a change request, the control plane sets `shared_run` to `true`
-in the run documents, and qory sends the next-session request with `session` 0 before session
-1. The request asks which session runs first. `state` and `reason` are `null` when `session`
-is 0, and only then. The answer is the next-session answer, and its schema does not change.
-The control plane sets no `shared_run`, or sets it to `false`, for an Explore run and for a
-run with no change request.
+For every run of a work item that has a change request, the control plane sets `shared_run`
+to `true` in the run documents, and qory sends the next-session request with `session` 0
+before session 1. The request asks which session runs first. `state` and `reason` are `null`
+when `session` is 0, and only then. The answer is the next-session answer, and its schema
+does not change. The control plane sets no `shared_run`, or sets it to `false`, for an
+Explore run and for a run with no change request.
 
 - When the answer to the session-0 request sets a first session whose `workflow` is not the
   `workflow` of the run documents, the `workflow` of the run documents does not run, and the
@@ -59,8 +59,8 @@ run with no change request.
 
 ## The change request and the base in the request
 
-The request can say what the merge of the base into the change request did, the merge that qory made
-before session 1 or after the session.
+The request can say what the merge of the base into the change request did, the merge that
+qory made before session 1 or after the session.
 
 - `draft_version` is the version of the change request that the session worked on. For a
   repository, it is the head commit at the end of the session, before the merge. It is for

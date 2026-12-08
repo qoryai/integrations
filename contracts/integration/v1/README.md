@@ -534,13 +534,13 @@ This contract defines neither.
 ### The submit program
 
 On a run with no run code, `qory run` runs a submit program with the login of the forge's
-command line that the person made. That run has no work item and no earlier change
-request. The program opens a change request from the branch that qory made for the run and pushed,
-or edits the change request that it finds there. The branch is in `QORY_SUBMIT_BRANCH`, and is
+command line that the person made. That run has no work item and no earlier change request.
+The program opens a change request from the branch that qory made for the run and pushed, or
+edits the change request that it finds there. The branch is in `QORY_SUBMIT_BRANCH`, and is
 `qory/run-<run id>` unless that name is taken. It builds the address of each commit. The
-program sends nothing to the control plane: only the adapter sends `changes/submitted`.
-The [submit program contract](../../run/v1/submit-program/README.md) lists its inputs and
-its result lines, and the rule of the block.
+program sends nothing to the control plane: only the adapter sends `changes/submitted`. The
+[submit program contract](../../run/v1/submit-program/README.md) lists its inputs and its
+result lines, and the rule of the block.
 
 ## Comments from a person
 
@@ -644,12 +644,12 @@ An example, for a change request that is behind its base:
 An event has exactly one subject. The schema refuses an event with none and an event
 with two.
 
-- `change_request_id` with `target`: an event about a change request. The
-  adapter sends the `change_request_id` of the newest version that it applied there, and
-  the `target` of that `change_request` entry (`changes.schema.json`). The control plane
-  maps any version of the change request to its work item. The subject is the change request, not
-  one version of it: any version id of the same change request with the same `target.collection`
-  is the same subject. `change_request_id` and `target` go together.
+- `change_request_id` with `target`: an event about a change request. The adapter sends the
+  `change_request_id` of the newest version that it applied there, and the `target` of that
+  `change_request` entry (`changes.schema.json`). The control plane maps any version of the
+  change request to its work item. The subject is the change request, not one version of it:
+  any version id of the same change request with the same `target.collection` is the same
+  subject. `change_request_id` and `target` go together.
 - `work_item_id`: an event about a work item, such as a customer's reply. It is the id of
   a work item in a `work_item` entry of the change feed.
 - `collection_ref`: an event about a place, such as a base that fails. It is the
@@ -692,12 +692,11 @@ An adapter may list others in `event_kinds`, and the endpoint serves them the sa
 work item, the reply of a customer to a case. An event of such a kind has any one of the
 three subjects. An event of a `change.*` kind has the subject in the table of that
 section, and the schema refuses another.
-
-The control plane keeps one record for each subject, kind and key. For a
-`change_request_id` with `target`, it keeps the record of the change request by the work item of the
-change request, `target.collection`, kind and key. A `cleared` event has the key of the
-`open` event that it ends, and it ends that event whichever version's id each has: the
-adapter sends the id of the newest version that it applied, in both. The adapter writes
+The control plane keeps one record for each subject, kind and key. For a `change_request_id`
+with `target`, it keeps the record by the work item of the change request,
+`target.collection`, kind and key. A `cleared` event has the key of the `open` event that it
+ends, and it ends that event whichever version's id each has: the adapter sends the id of
+the newest version that it applied, in both. The adapter writes
 the same key for the same state.
 
 For one subject, kind and key, the adapter sends the next event only after the earlier
@@ -756,9 +755,9 @@ key exists. The adapter logs no summary, no comment text and no access key.
 | `change.review_commented` | `change_request_id` with `target` | a person commented on the change request | never sent |
 
 The adapter chooses each `key`, and the kind decides what the key is about: for the first
-three kinds, the version of the change request and, where the kind needs it, the version of its
-base; for `change.base_failed`, the version of the base. The schema takes any `key` of
-1 to 256 characters.
+three kinds, the version of the change request and, where the kind needs it, the version of
+its base; for `change.base_failed`, the version of the base. The schema takes any `key` of 1
+to 256 characters.
 
 A `change.review_commented` event is one event for one comment:
 
