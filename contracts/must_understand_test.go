@@ -84,7 +84,7 @@ func understoodSchemas() []understood {
 			list:    runList("fixtures/next-session-request"),
 			valid:   "fixtures/next-session-request/succeeded.json",
 			known:   "/state",
-			invalid: func(m map[string]any) { m["session"] = json.Number("0") },
+			invalid: func(m map[string]any) { m["session"] = json.Number("-1") },
 		},
 		{
 			name:    "findings.schema.json",

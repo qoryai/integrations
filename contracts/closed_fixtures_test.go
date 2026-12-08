@@ -56,6 +56,7 @@ var closedRunFixtures = map[string]closedFixture{
 	"next-session-answer-model-credential.json":              {"next-session-answer", "/ additionalProperties"},
 	"next-session-request-undefined-member.json":             {"next-session-request", "/ additionalProperties"},
 	"next-session-request-verdict.json":                      {"next-session-request", "/ additionalProperties"},
+	"next-session-request-draft-commit.json":                 {"next-session-request", "/ additionalProperties"},
 	"outcome-action.json":                                    {"outcome", "/ additionalProperties"},
 	"outcome-end-code-member.json":                           {"outcome", "/ additionalProperties"},
 	"outcome-message.json":                                   {"outcome", "/ additionalProperties"},
