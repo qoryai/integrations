@@ -37,7 +37,7 @@ that event, not this one.
 A workflow session after session 1 starts only after a next-session answer with `next`
 set to `session`. qory can run an agent hook as a session between two workflow sessions.
 The hook session takes the next Forager session number, and qory sends no next-session
-request for it, so the `session` numbers in the requests can have gaps. The `session`
+request for it, so the `session` numbers in the requests from 1 up can have gaps. The `session`
 numbers in the answers are the control plane's sequence numbers and have none.
 
 ## Session 0
@@ -49,23 +49,34 @@ is 0, and only then. The answer is the next-session answer, and its schema does 
 The control plane sets no `shared_run`, or sets it to `false`, for an Explore run and for a
 run with no draft.
 
+- When the answer to the session-0 request sets a first session whose `workflow` is not the
+  `workflow` of the run documents, the `workflow` of the run documents does not run, and the
+  `session` of the answer is session 1.
+- An answer to the session-0 request that is the end means that no session ran.
+- A request with `session` 0 after the run reported a session gets 409 `session_mismatch`,
+  unless it repeats a session-0 request that was answered. Then it gets the answer that was
+  stored.
+
 ## The draft and the base in the request
 
 The request can say what the merge of the base into the draft did, the merge that qory made
 before session 1 or after the session.
 
 - `draft_version` is the version of the draft that the session worked on. For a
-  repository, it is the head commit at the end of the session, before the merge. For a
-  target that is not a repository, it is the id of the newest version of the artifact type
-  that the run delivers, the `type` of an entry of `deliver` in the run documents.
+  repository, it is the head commit at the end of the session, before the merge. It is for
+  a session that ended, so a request with `session` 0 has none.
 - `base` is the result of the merge: `current` when the draft already has the base,
   `merged` when qory merged the base into the draft, and `conflicted` when the merge
   stopped on a conflict and qory leaves it in progress.
 - `base_version` is the version of the base that qory merged, or tried to merge. When
   `base` is `merged`, the control plane replaces the stored base of the findings with it,
   so checks of scope and freeze measure from the new merge base, and `POST findings` no
-  longer answers 409 `base_changed`.
-- For a target that is not a repository, qory leaves out `base` and `base_version`.
+  longer answers 409 `base_changed`. A `merged` request with no `base_version` replaces
+  nothing. The control plane refuses a `base_version` that does not fit the stored base of
+  the target's kind with 400 `invalid_request`: for a repository, the base follows the
+  grammar of `target_version` in `documents.schema.json`.
+- For a target that is not a repository, qory leaves out `draft_version`, `base` and
+  `base_version`.
 
 ## The work item of a next session
 
@@ -136,9 +147,9 @@ a Go type. It resolves each pointer through the `json` tags of the type.
 Apiary is outside them, because the gateway always signs its requests and sends JSON.
 
 `session_mismatch` (409) covers a `session` lower than the newest session that the run
-reported, and a request with `session` 0 after the run reported a session. A repeat of a
-request gets the stored answer: a repeat of a session-0 request gets the answer stored for
-it, not a 409.
+reported. It also covers a request with `session` 0 after the run reported a session,
+unless that request repeats a session-0 request that was answered. Then it gets the answer
+that was stored.
 
 ## Findings
 
@@ -179,10 +190,12 @@ their ids. qory reads them with `GET /v1/runs/<id>/findings` and writes them wit
 - The base of a target is the commit where the work branch of the take in was cut from the
   target's history. A take in that continues the branch of an earlier take in keeps that
   branch's cut, so the review after Verify shows what the branch adds that the target does
-  not yet have, both take ins included. Qory Apiary stores it once for each take in and
-  each target, from the first POST that has it. The same base again is accepted and changes
-  nothing. A different base later in the same take in is refused with 409 `base_changed`,
-  and the stored base stays. A target with no earlier version has no entry in `bases`.
+  not yet have, both take ins included. Qory Apiary stores it for each take in and each
+  target from the first POST that has it. The same base again is accepted and changes
+  nothing. A next-session request that reports `base` `merged` with a `base_version`
+  replaces the stored base. A POST with any other base that differs from the stored base is
+  refused with 409 `base_changed`. A target with no earlier version has no entry in
+  `bases`.
 - `events` may be empty only when `bases` has at least one entry. For such a POST, Qory
   Apiary stores the bases and writes no event. A POST with no event and no base is
   invalid, and Qory Apiary refuses it with 400 `invalid_request`, with `bases` in `names`:
