@@ -15,7 +15,8 @@
 // and [ConnectionsDisconnect], the change feed [Changes] it reads back, the
 // [ChangesFailed] report of a comment or of a change request it stopped trying to
 // post or apply, the [ChangesSubmitted] reply with which it reports what it did at the
-// target for a change_request entry of the feed, the secrets it stores in the
+// target for a change_request entry of the feed, the [WorkItemEvent] with which it reports
+// that something changed or ended at a system it works with, the secrets it stores in the
 // control plane, [AdapterSecrets], sealed to the server key, and reads
 // back sealed to its access key, [AdapterSecretsAnswer], the [Grant] it reports for a
 // connection, the [GrantEnd] it reports when the source no longer covers a grant, and
@@ -55,8 +56,8 @@
 // change_request entry, which the adapter reports failed with reason refused
 // (changes-failed.schema.json).
 //
-// The control plane reads the bodies of adapter.schema.json, changes-submitted.schema.json
-// and changes-failed.schema.json by the same rule. It ignores an undefined member of the
+// The control plane reads the bodies of adapter.schema.json, changes-submitted.schema.json,
+// changes-failed.schema.json and work-item-events.schema.json by the same rule. It ignores an undefined member of the
 // body, unless the must_understand of the body lists it. It refuses a body whose
 // must_understand lists a pointer that it does not define. An adapter sends only the
 // members of the revision that the control plane implements.

@@ -166,6 +166,7 @@ var closable = map[string]bool{
 	Base + "/changes.schema.json":                   true,
 	Base + "/changes-submitted.schema.json":         true,
 	Base + "/changes-failed.schema.json":            true,
+	Base + "/work-item-events.schema.json":          true,
 	RunBase + "/documents.schema.json":              true,
 	RunBase + "/next-session-answer.schema.json":    true,
 	RunBase + "/next-session-request.schema.json":   true,

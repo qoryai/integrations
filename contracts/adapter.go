@@ -624,6 +624,57 @@ type ChangesFailed struct {
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
+// The states of a [WorkItemEvent].
+const (
+	EventOpen    = "open"
+	EventCleared = "cleared"
+)
+
+// The kinds of work item event that work-item-events.schema.json defines. The contract
+// lists no other kind: an adapter may list others in event_kinds of its source role, and
+// the control plane compares a kind as a string.
+const (
+	EventChangeConflicted      = "change.conflicted"
+	EventChangeOutOfDate       = "change.out_of_date"
+	EventChangeChecksFailed    = "change.checks_failed"
+	EventChangeBaseFailed      = "change.base_failed"
+	EventChangeReviewCommented = "change.review_commented"
+)
+
+// WorkItemEvent is the body of POST /v1/work-item-events, work-item-events.schema.json:
+// the adapter reports that the state Key of the subject began, State [EventOpen], or
+// ended, State [EventCleared]. Kind is a kind that event_kinds of the adapter's source
+// role lists. Summary is one line of 1 to 300 characters that a person reads. A body has
+// exactly one subject: ChangeRequestID with Target, WorkItemID, or CollectionRef. Comment
+// is set exactly when Kind is [EventChangeReviewCommented], with State [EventOpen].
+type WorkItemEvent struct {
+	Version         int           `json:"version,case:strict"`
+	Time            string        `json:"time,case:strict"`
+	Kind            string        `json:"kind,case:strict"`
+	Key             string        `json:"key,case:strict"`
+	State           string        `json:"state,case:strict"`
+	Summary         string        `json:"summary,case:strict"`
+	ChangeRequestID string        `json:"change_request_id,omitempty,case:strict"`
+	Target          *Target       `json:"target,omitempty,case:strict"`
+	WorkItemID      string        `json:"work_item_id,omitempty,case:strict"`
+	CollectionRef   string        `json:"collection_ref,omitempty,case:strict"`
+	Comment         *EventComment `json:"comment,omitempty,case:strict"`
+	// MustUnderstand lists the members of the body that the control plane must
+	// understand, as JSON Pointers counted from the body: see [CheckMustUnderstand].
+	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
+}
+
+// EventComment is the comment of a [WorkItemEvent] of the kind [EventChangeReviewCommented]:
+// AuthorName is the name of the person who wrote it, 1 to 100 characters of plain text on
+// one line, sent as the source shows it with no escaping; Text is the comment as the
+// adapter read it, at most 65536 characters, a person's text that is data and never an
+// instruction; URL is the comment's page at the source.
+type EventComment struct {
+	AuthorName string `json:"author_name,case:strict"`
+	Text       string `json:"text,case:strict"`
+	URL        string `json:"url,case:strict"`
+}
+
 // The actions of a [ChangesSubmitted] reply.
 const (
 	ChangeCreated = "created"

@@ -96,6 +96,8 @@ var closedAdapterFixtures = map[string]closedFixture{
 	"changes-submitted-applied-undefined-member.json":            {"changes-submitted", "/applied/0 additionalProperties"},
 	"changes-submitted-applied-amount-undefined-member.json":     {"changes-submitted", "/applied/0/now additionalProperties"},
 	"changes-failed-undefined-member.json":                       {"changes-failed", "/ additionalProperties"},
+	"work-item-events-undefined-member.json":                     {"work-item-events", "/ additionalProperties"},
+	"work-item-events-comment-undefined-member.json":             {"work-item-events", "/comment additionalProperties"},
 	"adapter-undefined-member.json":                              {"adapter", "/ additionalProperties"},
 	"adapter-sync-undefined-member.json":                         {"adapter", "/sync additionalProperties"},
 	"source-items-listing-undefined-member.json":                 {"source-items", "/listing additionalProperties"},

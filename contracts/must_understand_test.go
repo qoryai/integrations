@@ -175,6 +175,16 @@ func understoodSchemas() []understood {
 			invalid: func(m map[string]any) { m["version"] = json.Number("2") },
 		},
 		{
+			name:    "work-item-events.schema.json",
+			open:    func() (*jsonschema.Schema, error) { return contracts.Compile("work-item-events.schema.json") },
+			closed:  func() (*jsonschema.Schema, error) { return contracts.CompileClosed("work-item-events.schema.json") },
+			read:    contracts.Document,
+			list:    intList("fixtures/adapter/work-item-events"),
+			valid:   "fixtures/adapter/work-item-events/change-review-commented.json",
+			known:   "/summary",
+			invalid: func(m map[string]any) { m["version"] = json.Number("2") },
+		},
+		{
 			name:     "changes.schema.json",
 			open:     func() (*jsonschema.Schema, error) { return contracts.Compile("changes.schema.json") },
 			closed:   func() (*jsonschema.Schema, error) { return contracts.CompileClosed("changes.schema.json") },
@@ -365,6 +375,7 @@ var closedSites = map[string][]string{
 	"integration/changes.schema.json":                   {"", "/$defs/change_request", "/$defs/change_request/properties/previous", "/$defs/collection", "/$defs/comment", "/$defs/grant", "/$defs/sync", "/$defs/watch", "/$defs/work_item"},
 	"integration/changes-submitted.schema.json":         {"", "/properties/applied/items"},
 	"integration/changes-failed.schema.json":            {""},
+	"integration/work-item-events.schema.json":          {"", "/properties/comment"},
 	"integration/source-items.schema.json":              {"", "/$defs/item"},
 	"integration/adapter-secrets.schema.json":           {"", "/properties/sealed"},
 	"integration/adapter-secrets-answer.schema.json":    {"", "/properties/sealed"},
@@ -506,7 +517,7 @@ func reachableFiles(t *testing.T, url string, seen map[string]bool) {
 // closed copies of the schemas reach no other file of those contracts.
 func TestAClosedCopyClosesTheSitesOfItsSchema(t *testing.T) {
 	reached := map[string]bool{}
-	for _, name := range []string{"description", "adapter", "changes", "changes-submitted", "changes-failed", "source-items", "adapter-secrets", "adapter-secrets-answer", "adapter-secrets-plaintext", "connect-pass", "connect-return", "connections-disconnect", "grant", "grant-end", "grants", "read", "read-answer", "read-public", "refusal", "resolve", "resolve-answer", "run-credential", "run-credential-answer", "setup-pass", "source-collections", "source-item-comments", "sources-disconnect"} {
+	for _, name := range []string{"description", "adapter", "changes", "changes-submitted", "changes-failed", "work-item-events", "source-items", "adapter-secrets", "adapter-secrets-answer", "adapter-secrets-plaintext", "connect-pass", "connect-return", "connections-disconnect", "grant", "grant-end", "grants", "read", "read-answer", "read-public", "refusal", "resolve", "resolve-answer", "run-credential", "run-credential-answer", "setup-pass", "source-collections", "source-item-comments", "sources-disconnect"} {
 		reachableFiles(t, contracts.Base+"/"+name+".schema.json", reached)
 	}
 	for _, name := range []string{"claim", "claim-answer", "dispatched", "machine-end", "machine-log", "refusal", "release"} {
@@ -697,6 +708,7 @@ func TestMustUnderstandListsThePointersOfItsSchema(t *testing.T) {
 		{"make-answer.schema.json", contracts.MachinesBase, contracts.MachinesDocument, nil, contracts.MachinesMakeAnswer{}},
 		{"changes-submitted.schema.json", contracts.Base, contracts.Document, []string{"/data"}, contracts.ChangesSubmitted{}},
 		{"changes-failed.schema.json", contracts.Base, contracts.Document, nil, contracts.ChangesFailed{}},
+		{"work-item-events.schema.json", contracts.Base, contracts.Document, nil, contracts.WorkItemEvent{}},
 		{"adapter.schema.json", contracts.Base, contracts.Document, []string{"/description"}, contracts.Adapter{}},
 		{"adapter-secrets.schema.json", contracts.Base, contracts.Document, nil, contracts.AdapterSecrets{}},
 		{"adapter-secrets-answer.schema.json", contracts.Base, contracts.Document, nil, contracts.AdapterSecretsAnswer{}},
@@ -1054,7 +1066,7 @@ func TestAnEntryListsWhatTheAdapterMustUnderstand(t *testing.T) {
 // next-session refusal, refuses members that it defines.
 func TestOnlyTheClosableSchemasHaveAClosedCopy(t *testing.T) {
 	for _, name := range []string{"description.schema.json", "adapter.schema.json", "changes.schema.json",
-		"changes-submitted.schema.json", "changes-failed.schema.json", "source-items.schema.json", "definitions.schema.json",
+		"changes-submitted.schema.json", "changes-failed.schema.json", "work-item-events.schema.json", "source-items.schema.json", "definitions.schema.json",
 		"read.schema.json", "source-collections.schema.json", "description.schema.json#/$defs/api"} {
 		_, err := contracts.CompileClosed(name)
 		want := !strings.HasPrefix(name, "definitions") && !strings.Contains(name, "#")
@@ -1308,7 +1320,7 @@ func adapterClosedType(name string) any {
 		"adapter": &contracts.Adapter{}, "adapter-secrets": &contracts.AdapterSecrets{},
 		"adapter-secrets-answer":    &contracts.AdapterSecretsAnswer{},
 		"adapter-secrets-plaintext": &contracts.AdapterSecretsPlaintext{},
-		"changes":                   &contracts.Changes{}, "changes-failed": &contracts.ChangesFailed{},
+		"changes":                   &contracts.Changes{}, "changes-failed": &contracts.ChangesFailed{}, "work-item-events": &contracts.WorkItemEvent{},
 		"changes-submitted": &contracts.ChangesSubmitted{}, "connect-pass": &contracts.ConnectPass{},
 		"connect-return": &contracts.ConnectReturn{}, "connections-disconnect": &contracts.ConnectionsDisconnect{},
 		"grant": &contracts.Grant{}, "grant-end": &contracts.GrantEnd{}, "grants": &contracts.Grants{},
@@ -1338,7 +1350,7 @@ func TestAMarshalledDocumentKeepsItsMustUnderstand(t *testing.T) {
 	found := false
 	for _, v := range []any{
 		contracts.Adapter{}, contracts.AdapterSecrets{}, contracts.AdapterSecretsAnswer{}, contracts.AdapterSecretsPlaintext{},
-		contracts.ChangesFailed{}, contracts.ChangesSubmitted{}, contracts.ConnectPass{}, contracts.ConnectReturn{},
+		contracts.ChangesFailed{}, contracts.ChangesSubmitted{}, contracts.WorkItemEvent{}, contracts.ConnectPass{}, contracts.ConnectReturn{},
 		contracts.ConnectionsDisconnect{}, contracts.Grant{}, contracts.GrantEnd{}, contracts.Grants{},
 		contracts.Read{}, contracts.ReadAnswer{}, contracts.ReadAnswer{Found: &found}, contracts.ReadPublic{},
 		contracts.Refusal{}, contracts.Resolve{}, contracts.ResolveAnswer{}, contracts.RunCredential{},

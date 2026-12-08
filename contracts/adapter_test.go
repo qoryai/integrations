@@ -39,6 +39,7 @@ var adapterSchemas = []string{
 	"changes.schema.json",
 	"changes-failed.schema.json",
 	"changes-submitted.schema.json",
+	"work-item-events.schema.json",
 	"connect-pass.schema.json",
 	"connect-return.schema.json",
 	"setup-pass.schema.json",
@@ -220,6 +221,45 @@ func TestInvalidAdapterFixturesAreRefused(t *testing.T) {
 		"changes-submitted-target-without-collection.json":                      {"changes-submitted", "/target required collection"},
 		"changes-submitted-without-change-request-id.json":                      {"changes-submitted", "/ required change_request_id"},
 		"changes-submitted-without-target.json":                                 {"changes-submitted", "/ required target"},
+		"work-item-events-change-request-id-without-target.json":                {"work-item-events", "/ dependentRequired/change_request_id"},
+		"work-item-events-collection-ref-empty.json":                            {"work-item-events", "/collection_ref minLength"},
+		"work-item-events-comment-author-name-101-characters.json":              {"work-item-events", "/comment/author_name maxLength"},
+		"work-item-events-comment-author-name-empty.json":                       {"work-item-events", "/comment/author_name minLength; /comment/author_name pattern; /comment/author_name pattern"},
+		"work-item-events-comment-author-name-line-feed.json":                   {"work-item-events", "/comment/author_name pattern"},
+		"work-item-events-comment-author-name-spaces.json":                      {"work-item-events", "/comment/author_name pattern"},
+		"work-item-events-comment-text-nul.json":                                {"work-item-events", "/comment/text pattern"},
+		"work-item-events-comment-url-http.json":                                {"work-item-events", "/comment/url pattern"},
+		"work-item-events-comment-with-other-kind.json":                         {"work-item-events", "/comment "},
+		"work-item-events-comment-without-author-name.json":                     {"work-item-events", "/comment required author_name"},
+		"work-item-events-comment-without-text.json":                            {"work-item-events", "/comment required text"},
+		"work-item-events-comment-without-url.json":                             {"work-item-events", "/comment required url"},
+		"work-item-events-key-257-characters.json":                              {"work-item-events", "/key maxLength"},
+		"work-item-events-key-empty.json":                                       {"work-item-events", "/key minLength"},
+		"work-item-events-key-nul.json":                                         {"work-item-events", "/key pattern"},
+		"work-item-events-kind-65-characters.json":                              {"work-item-events", "/kind maxLength"},
+		"work-item-events-kind-double-dot.json":                                 {"work-item-events", "/kind pattern"},
+		"work-item-events-kind-hyphen.json":                                     {"work-item-events", "/kind pattern"},
+		"work-item-events-kind-leading-digit.json":                              {"work-item-events", "/kind pattern"},
+		"work-item-events-kind-trailing-dot.json":                               {"work-item-events", "/kind pattern"},
+		"work-item-events-kind-upper-case.json":                                 {"work-item-events", "/kind pattern"},
+		"work-item-events-review-commented-cleared.json":                        {"work-item-events", "/state const"},
+		"work-item-events-review-commented-without-comment.json":                {"work-item-events", "/ required comment"},
+		"work-item-events-state-closed.json":                                    {"work-item-events", "/state enum"},
+		"work-item-events-summary-301-characters.json":                          {"work-item-events", "/summary maxLength; /summary maxLength"},
+		"work-item-events-summary-empty.json":                                   {"work-item-events", "/summary minLength; /summary pattern; /summary pattern"},
+		"work-item-events-summary-line-feed.json":                               {"work-item-events", "/summary pattern"},
+		"work-item-events-summary-spaces.json":                                  {"work-item-events", "/summary pattern"},
+		"work-item-events-target-without-change-request-id.json":                {"work-item-events", "/ dependentRequired/target"},
+		"work-item-events-two-subjects-change-request-and-collection.json":      {"work-item-events", "/ oneOf"},
+		"work-item-events-two-subjects-change-request-and-work-item.json":       {"work-item-events", "/ oneOf"},
+		"work-item-events-two-subjects-work-item-and-collection.json":           {"work-item-events", "/ oneOf"},
+		"work-item-events-version-2.json":                                       {"work-item-events", "/version const"},
+		"work-item-events-without-key.json":                                     {"work-item-events", "/ required key"},
+		"work-item-events-without-kind.json":                                    {"work-item-events", "/ required kind"},
+		"work-item-events-without-state.json":                                   {"work-item-events", "/ required state"},
+		"work-item-events-without-subject.json":                                 {"work-item-events", "/ required change_request_id; / required work_item_id; / required collection_ref"},
+		"work-item-events-without-summary.json":                                 {"work-item-events", "/ required summary"},
+		"work-item-events-work-item-id-wrong-prefix.json":                       {"work-item-events", "/work_item_id pattern"},
 		"changes-failed-comment-detail.json":                                    {"changes-failed", "/detail "},
 		"source-item-comments-comment-id-upper-case.json":                       {"source-item-comments", "/comments/0/comment_id pattern"},
 		"source-collections-no-listing.json":                                    {"source-collections", "/ required listing"},
@@ -1006,6 +1046,19 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 				{Item: contracts.Target{Collection: "CAMPAIGNS"}, Before: &contracts.AppliedValue{Value: "120", Unit: "hours"},
 					Now: &contracts.AppliedValue{Line: "paused"}},
 			}}},
+		{"work-item-events", contracts.WorkItemEvent{Version: contracts.Version, Time: now, Kind: contracts.EventChangeConflicted,
+			Key: "3e2d1c0b9a8f/4c3b2a190807", State: contracts.EventOpen, Summary: "The draft conflicts with its base.",
+			ChangeRequestID: request, Target: target}},
+		{"work-item-events", contracts.WorkItemEvent{Version: contracts.Version, Time: now, Kind: contracts.EventChangeBaseFailed,
+			Key: "9a8b7c6d5e4f", State: contracts.EventCleared, Summary: "The checks of the base pass again.",
+			CollectionRef: "R_1001"}},
+		{"work-item-events", contracts.WorkItemEvent{Version: contracts.Version, Time: now, Kind: "case.replied",
+			Key: "MSG-20481", State: contracts.EventOpen, Summary: "The customer replied to case CASE-1042.",
+			WorkItemID: "wi_8Kq2mZ4vX1"}},
+		{"work-item-events", contracts.WorkItemEvent{Version: contracts.Version, Time: now, Kind: contracts.EventChangeReviewCommented,
+			Key: "C_4821", State: contracts.EventOpen, Summary: "Dana Example commented on the draft.",
+			ChangeRequestID: request, Target: target, Comment: &contracts.EventComment{AuthorName: "Dana Example",
+				Text: "Please keep the old name.", URL: "https://code.example.com/acme/shop/pull/34#comment-4821"}}},
 		{"connect-pass", contracts.ConnectPass{Version: contracts.Version, AdapterID: "na_0123456789abcdef",
 			ConnectionID: "ac_0123456789abcdef", Nonce: "AAECAwQFBgcICQoLDA0ODw", ExpiresAt: now}},
 		{"connect-return", contracts.ConnectReturn{Version: contracts.Version, ConnectionID: "ac_0123456789abcdef",
@@ -2167,6 +2220,8 @@ func TestTheControlPlaneRefusesWhatTheSchemaCannotSee(t *testing.T) {
 		"changes-change-request-data-repeated-member.json": "changes",
 		"changes-submitted-data-repeated-member.json":      "changes-submitted",
 		"changes-submitted-address-other-host.json":        "changes-submitted",
+		"work-item-events-repeated-member.json":            "work-item-events",
+		"work-item-events-kind-not-declared.json":          "work-item-events",
 	}
 	got := files(t, "fixtures/adapter/refused-by-control-plane")
 	if len(got) != len(refused) {
@@ -2190,6 +2245,15 @@ func TestTheControlPlaneRefusesWhatTheSchemaCannotSee(t *testing.T) {
 			if err := strictJSON(schema, b); err != nil {
 				t.Errorf("%s breaks a raw rule beside the address rule: %v", f, err)
 			}
+		case name == "work-item-events-kind-not-declared.json":
+			// The schema accepts any kind of the right form: the control plane refuses
+			// the kind because the sender's description does not list it.
+			if err := strictJSON(schema, b); err != nil {
+				t.Errorf("%s breaks a raw rule beside the kind rule: %v", f, err)
+			}
+			if kinds := exampleEventKinds(t); slices.Contains(kinds, workItemEventKind(t, b)) {
+				t.Errorf("%s: the kind %q is listed in event_kinds of example-source-events.json", f, workItemEventKind(t, b))
+			}
 		case strings.HasSuffix(name, "-repeated-member.json") && schema != "adapter":
 			if err := strictJSON(schema, b); err == nil || !strings.Contains(err.Error(), "repeat") {
 				t.Errorf("%s: the raw rules refuse it for %v, want a repeated member", f, err)
@@ -2199,7 +2263,7 @@ func TestTheControlPlaneRefusesWhatTheSchemaCannotSee(t *testing.T) {
 		}
 	}
 	for _, d := range []string{"adapter", "changes", "source-collections", "source-items", "source-item-comments", "sources-disconnect",
-		"connections-disconnect", "changes-failed", "changes-submitted", "connect-pass", "connect-return", "setup-pass", "adapter-secrets", "grant", "resolve",
+		"connections-disconnect", "changes-failed", "changes-submitted", "work-item-events", "connect-pass", "connect-return", "setup-pass", "adapter-secrets", "grant", "resolve",
 		"resolve-answer", "read", "read-public", "read-answer", "run-credential", "run-credential-answer"} {
 		for _, f := range files(t, path.Join("fixtures/adapter", d)) {
 			if err := strictJSON(d, read(t, f)); err != nil {
