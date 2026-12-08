@@ -98,7 +98,16 @@ func TestAnInvalidNextSessionFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 			m["model_choice"].(map[string]any)["provider_models"] = session["model_choice"].(map[string]any)["provider_models"]
 		},
 		"next-session-answer-model-choice-effort-without-model.json":    func(m map[string]any) { m["model_choice"] = session["model_choice"] },
-		"next-session-request-session-0.json":                           func(m map[string]any) { m["session"] = json.Number("1") },
+		"next-session-request-session-minus-1.json":                     func(m map[string]any) { m["session"] = json.Number("1") },
+		"next-session-request-session-0-with-state.json":                func(m map[string]any) { m["state"] = nil },
+		"next-session-request-session-0-with-reason.json":               func(m map[string]any) { m["reason"] = nil },
+		"next-session-request-session-1-without-state.json":             func(m map[string]any) { m["session"] = json.Number("0") },
+		"next-session-request-base-rebased.json":                        func(m map[string]any) { m["base"] = "merged" },
+		"next-session-request-draft-version-empty.json":                 func(m map[string]any) { m["draft_version"] = "0123456789abcdef" },
+		"next-session-request-draft-version-257-characters.json":        func(m map[string]any) { m["draft_version"] = strings.Repeat("a", 256) },
+		"next-session-request-draft-version-line-feed.json":             func(m map[string]any) { m["draft_version"] = "ab" },
+		"next-session-request-base-version-empty.json":                  func(m map[string]any) { m["base_version"] = "0123456789abcdef" },
+		"next-session-request-must-understand-draft.json":               func(m map[string]any) { m["must_understand"] = []any{"/draft_version"} },
 		"next-session-request-session-string.json":                      func(m map[string]any) { m["session"] = json.Number("1") },
 		"next-session-request-state-paused.json":                        func(m map[string]any) { m["state"] = "failed" },
 		"next-session-request-state-unknown.json":                       func(m map[string]any) { m["state"] = "succeeded" },
@@ -153,17 +162,24 @@ func TestAnInvalidNextSessionFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 // alone, that an answer for a session writes type_settings only when it is set, and that
 // each valid fixture reads into its Go type and is written back as the same JSON value.
 func TestTheNextSessionTypesMarshalToTheirSchemas(t *testing.T) {
-	reason := "timeout"
+	reason, succeeded, cancelled := "timeout", "succeeded", "cancelled"
 	inputs := json.RawMessage(`{"version":1}`)
 	values := []struct {
 		schema string
 		v      any
 		want   string
 	}{
-		{"next-session-request", contracts.NextSessionRequest{Session: 1, State: "succeeded"},
+		{"next-session-request", contracts.NextSessionRequest{},
+			`{"session":0,"state":null,"reason":null}`},
+		{"next-session-request", contracts.NextSessionRequest{Base: contracts.NextSessionBaseMerged, BaseVersion: "89abcdef"},
+			`{"session":0,"state":null,"reason":null,"base":"merged","base_version":"89abcdef"}`},
+		{"next-session-request", contracts.NextSessionRequest{Session: 1, State: &succeeded},
 			`{"session":1,"state":"succeeded","reason":null}`},
-		{"next-session-request", contracts.NextSessionRequest{Session: 2, State: "cancelled", Reason: &reason},
-			`{"session":2,"state":"cancelled","reason":"timeout"}`},
+		{"next-session-request", contracts.NextSessionRequest{Session: 2, State: &cancelled, Reason: &reason,
+			DraftVersion: "0123456789abcdef", Base: contracts.NextSessionBaseConflicted, BaseVersion: "89abcdef"},
+			`{"session":2,"state":"cancelled","reason":"timeout","draft_version":"0123456789abcdef","base":"conflicted","base_version":"89abcdef"}`},
+		{"next-session-request", contracts.NextSessionRequest{Session: 2, State: &succeeded, Base: contracts.NextSessionBaseCurrent},
+			`{"session":2,"state":"succeeded","reason":null,"base":"current"}`},
 		{"next-session-answer", contracts.NextSessionAnswer{Next: contracts.NextSessionKindEnd}, `{"next":"end"}`},
 		{"next-session-answer", contracts.NextSessionAnswer{Next: contracts.NextSessionKindEnd, Workflow: "build", Session: 3},
 			`{"next":"end"}`},
@@ -275,12 +291,43 @@ func TestTheNextSessionStateAndReasonRules(t *testing.T) {
 		{"cancelled", str("gateway_lost"), false},
 		{"failed", str("image_user_root"), true}, {"failed", nil, true}, {"succeeded", nil, true},
 	} {
-		b, err := json.Marshal(contracts.NextSessionRequest{Session: 1, State: c.state, Reason: c.reason})
+		b, err := json.Marshal(contracts.NextSessionRequest{Session: 1, State: &c.state, Reason: c.reason})
 		if err != nil {
 			t.Fatal(err)
 		}
 		if err := validate(schema, b); (err == nil) != c.ok {
 			t.Errorf("%s: %v, want accepted %v", b, err, c.ok)
+		}
+	}
+}
+
+// TestTheNextSessionRequestAtSessionZero pins that state and reason are null exactly when
+// session is 0, that session 1 and up need a state, and that the three optional members
+// accept 1 and 256 characters and the three values of base.
+func TestTheNextSessionRequestAtSessionZero(t *testing.T) {
+	schema := compileRun(t, runSchema("next-session-request"))
+	for _, c := range []struct {
+		doc string
+		ok  bool
+	}{
+		{`{"session":0,"state":null,"reason":null}`, true},
+		{`{"session":0,"state":"failed","reason":null}`, false},
+		{`{"session":0,"state":null,"reason":"timeout"}`, false},
+		{`{"session":0,"state":null}`, false},
+		{`{"session":1,"state":null,"reason":null}`, false},
+		{`{"session":1,"state":"succeeded","reason":null}`, true},
+		{`{"session":-1,"state":null,"reason":null}`, false},
+		{`{"session":2,"state":"succeeded","reason":null,"draft_version":"a"}`, true},
+		{`{"session":2,"state":"succeeded","reason":null,"draft_version":"` + strings.Repeat("a", 256) + `"}`, true},
+		{`{"session":2,"state":"succeeded","reason":null,"base_version":"` + strings.Repeat("a", 257) + `"}`, false},
+		{`{"session":2,"state":"succeeded","reason":null,"base":"current"}`, true},
+		{`{"session":2,"state":"succeeded","reason":null,"base":"merged"}`, true},
+		{`{"session":2,"state":"succeeded","reason":null,"base":"conflicted"}`, true},
+		{`{"session":2,"state":"succeeded","reason":null,"base":null}`, false},
+		{`{"session":2,"state":"succeeded","reason":null,"must_understand":["/base","/base_version","/draft_version"]}`, true},
+	} {
+		if err := validate(schema, []byte(c.doc)); (err == nil) != c.ok {
+			t.Errorf("%s: %v, want accepted %v", c.doc, err, c.ok)
 		}
 	}
 }

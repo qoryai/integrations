@@ -40,8 +40,13 @@ const MaxInputs = 768 << 10
 // Workflow, and runs the workflow named in Workflow. Build is optional and set only with
 // Target: a run with Build builds the environment image of its target, as [Build]
 // describes. The documents are the documents of session 1: its Workflow, RunSettings,
-// TimeLimitMinutes, TypeSettings and Inputs. With SharedRun, each later session comes
-// from the answer to the next-session request, as [NextSessionAnswer] describes. Inputs
+// TimeLimitMinutes, TypeSettings and Inputs. The control plane sets SharedRun for every
+// run of a work item that has a draft, and not for an Explore run or a run with no draft.
+// With SharedRun, qory first sends the session-0 request. When the answer to it sets a
+// first session whose workflow is not the Workflow of the documents, the Workflow of the
+// documents does not run, and the answer's session is session 1. With SharedRun, qory
+// also asks for each later session after the session before it ends, and the answer
+// sets that session, as [NextSessionAnswer] describes. Inputs
 // is the step's input as the control plane wrote it, whose shape belongs to the step's
 // schema. A reader ignores a member of the documents that Documents does not have,
 // unless MustUnderstand lists it.
@@ -102,10 +107,12 @@ type Documents struct {
 	// time limit. The limit of each later session is the TimeLimitMinutes of the
 	// [NextSessionAnswer]. It is set only for the step workflow.
 	TimeLimitMinutes int `json:"time_limit_minutes,omitempty,case:strict"`
-	// SharedRun is true when qory sends the next-session request after each workflow
-	// session that did not pause and runs the session that the answer sets. False and
-	// absent in the JSON are the same: qory sends no request, and the run has session 1
-	// only. It is set only for the step workflow.
+	// SharedRun is true when qory sends the next-session request before session 1 and
+	// after each workflow session that did not pause, and runs the session that the answer
+	// sets. The control plane sets it true for every run of a work item that has a draft,
+	// and not for an Explore run or a run with no draft: the request of such a run gets
+	// 404 not_found. False and absent in the JSON are the same: qory sends no request, and
+	// the run has session 1 only. It is set only for the step workflow.
 	SharedRun bool `json:"shared_run,omitempty,case:strict"`
 	// TypeSettings is the type_settings object of session 1, the settings that belong to
 	// the type of the workspace. It is a JSON object whose members this contract does not
@@ -733,35 +740,70 @@ type ModelChoice struct {
 }
 
 // NextSessionRequest is the body of the next-session request, run/v1
-// next-session-request.schema.json: the request that qory sends to the control plane
-// after a session of the run ended, to ask for the next session. It has no verdict: the
-// control plane reads the newest verdict that the run stored after the previous step.
-// When the session's type_settings turn on a check that runs after the session, and it
-// fails, qory stores that check's result before it sends the request. So the control
-// plane reads the newest verdict after that result. qory sends it after each workflow
-// session that did not pause, for a run whose documents have SharedRun. State and Reason
-// follow the rules of the session's dev.qory.session.exited that do not depend on its
-// exit_code: a cancelled session has a reason; the reasons timeout and interrupted are
-// for a cancelled session only; and the reason gateway_lost is for a failed session
-// only. qory sends the request through Forager's link, and the gateway forwards it to
-// the control plane. A container cannot send it.
+// next-session-request.schema.json: the request that qory sends to the control plane to
+// ask which session runs next. It has no verdict: the control plane reads the newest
+// verdict that the run stored after the previous step. qory sends it first with Session
+// 0, before session 1, for every run of a work item that has a draft: it asks which
+// session runs first, and no session has ended yet. State and Reason are nil, written as
+// null, exactly when Session is 0. After that, qory sends it after each workflow session
+// that did not pause, with the number of that session. It sends it only for a run whose
+// documents have SharedRun. When the session's type_settings turn on a check that runs
+// after the session, and it fails, qory stores that check's result before it sends the
+// request. So the control plane reads the newest verdict after that result. For a session
+// that ended, State and Reason follow the rules of the session's dev.qory.session.exited
+// that do not depend on its exit_code: a cancelled session has a reason; the reasons
+// timeout and interrupted are for a cancelled session only; and the reason gateway_lost
+// is for a failed session only. qory sends the request through Forager's link, and the
+// gateway forwards it to the control plane. A container cannot send it. For a target that
+// is not a repository, qory leaves out DraftVersion, Base and BaseVersion. The answer is
+// [NextSessionAnswer], also for Session 0.
 type NextSessionRequest struct {
 	// Session is Forager's number of the session that ended, from 1, as in its
-	// dev.qory.session.exited. qory can run an agent hook as a session between two
-	// workflow sessions. The hook session takes the next Forager session number, and qory
-	// sends no next-session request for it, so the `session` numbers in the requests can
-	// have gaps.
+	// dev.qory.session.exited, or 0 before the first session. qory can run an agent hook
+	// as a session between two workflow sessions. The hook session takes the next Forager
+	// session number, and qory sends no next-session request for it, so the `session`
+	// numbers in the requests from 1 up can have gaps.
 	Session int `json:"session,case:strict"`
-	// State is how the session ended: "succeeded", "failed" or "cancelled". A session
-	// that paused has no request.
-	State string `json:"state,case:strict"`
+	// State is how the session ended: "succeeded", "failed" or "cancelled". It is nil,
+	// written as null, when Session is 0, and only then. A session that paused has no
+	// request.
+	State *string `json:"state,case:strict"`
 	// Reason is the reason of the session's dev.qory.session.exited, and nil, written
-	// as null, when that event has none.
+	// as null, when that event has none and when Session is 0.
 	Reason *string `json:"reason,case:strict"`
+	// DraftVersion is the version of the draft that the session that ended worked on,
+	// 1 to 256 characters with no line feed. For a repository, it is the head commit at
+	// the end of the session, before qory merges the base. The control plane stores it
+	// with the session's record and with the stage result. A request with Session 0 has
+	// none, because no session ended. It is left out when empty.
+	DraftVersion string `json:"draft_version,omitempty,case:strict"`
+	// Base is the result of the merge that qory made after the session, or before the
+	// first session when Session is 0: [NextSessionBaseCurrent], [NextSessionBaseMerged]
+	// or [NextSessionBaseConflicted]. It is left out when empty.
+	Base string `json:"base,omitempty,case:strict"`
+	// BaseVersion is the version of the base that qory merged, or tried to merge, 1 to 256
+	// characters with no line feed. When Base is [NextSessionBaseMerged], the control plane
+	// replaces the stored base of the findings with it. When Base is merged and BaseVersion
+	// is empty, the control plane replaces nothing. The control plane refuses a BaseVersion
+	// that does not fit the stored base of the target's kind with 400 invalid_request: for a
+	// repository, the base follows the grammar of [Documents.TargetVersion]. It is left out
+	// when empty.
+	BaseVersion string `json:"base_version,omitempty,case:strict"`
 	// MustUnderstand lists the members of the request that the control plane must
 	// understand, as JSON Pointers counted from the request: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
+
+// The values of [NextSessionRequest.Base].
+const (
+	// NextSessionBaseCurrent: the draft already has the base, and qory merged nothing.
+	NextSessionBaseCurrent = "current"
+	// NextSessionBaseMerged: qory merged the base into the draft.
+	NextSessionBaseMerged = "merged"
+	// NextSessionBaseConflicted: the merge stopped on a conflict, and qory leaves the
+	// merge in progress.
+	NextSessionBaseConflicted = "conflicted"
+)
 
 // NextSessionAnswer is the answer to the next-session request, run/v1
 // next-session-answer.schema.json. It is the next session of the run, with Next
@@ -945,8 +987,9 @@ const (
 	// rate limit or a network failure during the pull of a base image has this code, and so
 	// has any cause that qory cannot place.
 	EndCodeBuildPlatformFailed EndCode = "build_platform_failed"
-	// EndCodeNextSessionFailed: the next-session request after a session failed: Qory
-	// Apiary refused it or did not answer.
+	// EndCodeNextSessionFailed: Qory Apiary refused the request for the next session, or
+	// did not answer it. qory sends that request before the first session and after each
+	// session.
 	EndCodeNextSessionFailed EndCode = "next_session_failed"
 	// EndCodeOutputsInvalid: qory's output check stopped the run before the push: an
 	// output does not match its output type.
