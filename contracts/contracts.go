@@ -57,10 +57,10 @@
 // (changes-failed.schema.json).
 //
 // The control plane reads the bodies of adapter.schema.json, changes-submitted.schema.json,
-// changes-failed.schema.json and work-item-events.schema.json by the same rule. It ignores an undefined member of the
-// body, unless the must_understand of the body lists it. It refuses a body whose
-// must_understand lists a pointer that it does not define. An adapter sends only the
-// members of the revision that the control plane implements.
+// changes-failed.schema.json and work-item-events.schema.json by the same rule. It
+// ignores an undefined member of the body, unless the must_understand of the body lists
+// it. It refuses a body whose must_understand lists a pointer that it does not define.
+// An adapter sends only the members of the revision that the control plane implements.
 //
 // The description, the run documents and the documents of the provisioner and machines
 // contracts follow the same rule of must_understand. A writer sends them to a reader that

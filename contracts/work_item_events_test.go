@@ -127,9 +127,60 @@ func TestAWorkItemEventHasExactlyOneSubject(t *testing.T) {
 		}, false},
 		{"a change_request_id of another prefix", func(d map[string]any) { d["change_request_id"] = "wi_8Kq2mZ4vX1" }, false},
 	} {
-		b := changeDoc(t, eventPlain, false, c.change)
+		// The kind is one that the contract does not use, so that the subject rule of the
+		// kinds it uses does not decide the case.
+		b := changeDoc(t, eventPlain, false, func(d map[string]any) {
+			d["kind"] = "case.replied"
+			c.change(d)
+		})
 		if err := validate(schema, b); (err == nil) != c.ok {
 			t.Errorf("%s: %v, want accepted %v", c.name, err, c.ok)
+		}
+	}
+}
+
+// TestTheKindsOfTheContractHaveTheirSubject pins that change.base_failed has a
+// collection_ref and no other subject, that the other four kinds of the contract have a
+// change_request_id with a target and no other subject, and that a kind that the contract
+// does not use may have any one of the three.
+func TestTheKindsOfTheContractHaveTheirSubject(t *testing.T) {
+	schema := compile(t, "work-item-events.schema.json")
+	subjects := map[string]func(d map[string]any){
+		"change_request_id": func(d map[string]any) {},
+		"work_item_id": func(d map[string]any) {
+			delete(d, "change_request_id")
+			delete(d, "target")
+			d["work_item_id"] = "wi_8Kq2mZ4vX1"
+		},
+		"collection_ref": func(d map[string]any) {
+			delete(d, "change_request_id")
+			delete(d, "target")
+			d["collection_ref"] = "R_1001"
+		},
+	}
+	comment := map[string]any{"author_name": "Dana Example", "text": "Looks good.", "url": "https://code.example.com/acme/shop/pull/34#comment-1"}
+	for kind, subject := range map[string]string{
+		contracts.EventChangeConflicted:      "change_request_id",
+		contracts.EventChangeOutOfDate:       "change_request_id",
+		contracts.EventChangeChecksFailed:    "change_request_id",
+		contracts.EventChangeReviewCommented: "change_request_id",
+		contracts.EventChangeBaseFailed:      "collection_ref",
+		"case.replied":                       "",
+		"change.review_commented_elsewhere":  "",
+		"changes.conflicted":                 "",
+	} {
+		for name, set := range subjects {
+			b := changeDoc(t, eventPlain, false, func(d map[string]any) {
+				d["kind"] = kind
+				if kind == contracts.EventChangeReviewCommented {
+					d["comment"] = comment
+				}
+				set(d)
+			})
+			want := subject == "" || subject == name
+			if err := validate(schema, b); (err == nil) != want {
+				t.Errorf("%s with %s: %v, want accepted %v", kind, name, err, want)
+			}
 		}
 	}
 }

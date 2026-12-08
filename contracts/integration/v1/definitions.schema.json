@@ -83,14 +83,14 @@
       "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
     },
     "event_key": {
-      "description": "The key of a work item event (work-item-events.schema.json): the state that the event is about, 1 to 256 characters, such as the head of a draft and the tip of its base. The adapter writes the same key for the same state. The control plane compares a key as a string and stores it, and never reads meaning into it.",
+      "description": "The key of a work item event (work-item-events.schema.json): the state that the event is about, 1 to 256 characters, such as the version of a draft and the version of its base. The kind decides what it is about. The adapter writes the same key for the same state. The control plane compares a key as a string and stores it, and never reads meaning into it.",
       "type": "string",
       "minLength": 1,
       "maxLength": 256,
       "$ref": "#/$defs/text"
     },
     "event_summary": {
-      "description": "The summary of a work item event (work-item-events.schema.json) is 1 to 300 characters on one line, as plain text. It has the character rule of a prose line (description.schema.json, $defs.line): no control character (category Cc: U+0000 to U+001F and U+007F to U+009F), no U+2028 or U+2029, and no format character (category Cf) other than U+200C and U+200D. It has at least one character that is not a space, U+200C or U+200D. A space is U+0020, U+00A0, U+1680, U+2000 to U+200A, U+202F, U+205F or U+3000.",
+      "description": "The summary of a work item event (work-item-events.schema.json) is 1 to 300 characters on one line, as plain text: the control plane shows it as plain text. It has the character rule of a prose line (description.schema.json, $defs.line): no control character (category Cc: U+0000 to U+001F and U+007F to U+009F), no U+2028 or U+2029, and no format character (category Cf) other than U+200C and U+200D. It has at least one character that is not a space, U+200C or U+200D. A space is U+0020, U+00A0, U+1680, U+2000 to U+200A, U+202F, U+205F or U+3000.",
       "type": "string",
       "maxLength": 300,
       "pattern": "[^ \u00a0\u1680\u2000-\u200a\u202f\u205f\u200c\u200d\u3000]",

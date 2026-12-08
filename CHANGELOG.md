@@ -431,19 +431,25 @@ change what an existing reader or program relies on, and notes it under Upgradin
   comment on a draft. It has `kind`, `key`, `state` (`open` or `cleared`), a one-line
   `summary`, and exactly one subject: `change_request_id` with `target`, `work_item_id`,
   or `collection_ref`. The source role of the description has `event_kinds`, the 1 to 32
-  kinds that the adapter sends, and the control plane refuses a kind that it does not
-  list, 400 `invalid_request`. The control plane keeps one record for each subject, kind
-  and key; it answers a repeat, a `cleared` with no `open`, an older event and an
-  unknown `change_request_id` or `work_item_id` with a signed 204 and no change. A
-  `collection_ref` is decided as in `POST /v1/source-items`: 403, then 409
-  `connection_ended`, `connection_suspended` and `collection_not_linked`. The
-  contract defines the kinds `change.conflicted`, `change.out_of_date`,
-  `change.checks_failed`, `change.base_failed` and `change.review_commented`, and an
-  adapter may list others. `change.review_commented` has `state` `open` alone, the id of
-  the comment as `key`, and a `comment` with `author_name`, `text` and `url`. In Go,
-  `WorkItemEvent`, `EventComment`, and the constants `EventOpen`, `EventCleared`,
-  `EventChangeConflicted`, `EventChangeOutOfDate`, `EventChangeChecksFailed`,
-  `EventChangeBaseFailed` and `EventChangeReviewCommented`. The contract revision stays 1.
+  kinds that the adapter sends, and the control plane refuses a kind that is not in it,
+  400 `invalid_request`. The control plane keeps one record for each subject, kind and
+  key. For one subject, kind and key, the adapter sends the next event only after the
+  earlier one is answered or dropped, and never sends an event again once a newer event
+  for that key exists; two events of one key have `time` values at least one second
+  apart. The control plane answers a repeat, a `cleared` with no `open`, an older event,
+  a `change_request_id` and `target.collection` that are not those of a stored version,
+  an unknown `work_item_id`, and a `collection_ref` of a linked collection that holds no
+  open item with a signed 204 and no change. A `collection_ref` whose link is gone is
+  decided as in `POST /v1/source-items`: 403, then 409 `connection_ended`,
+  `connection_suspended` and `collection_not_linked`. The kinds this contract uses are
+  `change.conflicted`, `change.out_of_date`, `change.checks_failed`, `change.base_failed`
+  and `change.review_commented`, and it uses no other; an adapter may list others.
+  `change.base_failed` has `collection_ref`, and the other four have `change_request_id`
+  with `target`. `change.review_commented` has `state` `open` alone, the id of the comment
+  as `key`, and a `comment` with `author_name`, `text` and `url`. In Go, `WorkItemEvent`,
+  `EventComment`, and the constants `EventOpen`, `EventCleared`, `EventChangeConflicted`,
+  `EventChangeOutOfDate`, `EventChangeChecksFailed`, `EventChangeBaseFailed` and
+  `EventChangeReviewCommented`. The contract revision stays 1.
 - Four end codes for a failed build in the run. Each has its side in the description in
   `outcome.schema.json` and in `contracts.EndCode`.
   `build_config_missing` (repository side): the target has no environment configuration at

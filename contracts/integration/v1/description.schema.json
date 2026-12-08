@@ -131,7 +131,7 @@
               "additionalProperties": {"type": "string", "maxLength": 60, "pattern": "[^ \u00a0\u1680\u2000-\u200a\u202f\u205f\u200c\u200d\u3000]", "$ref": "#/$defs/line"}
             },
             "event_kinds": {
-              "description": "The kinds of work item event that the adapter sends with POST /v1/work-item-events (work-item-events.schema.json), 1 to 32, each once, such as change.out_of_date. The control plane refuses an event of a kind that is not in event_kinds, 400 invalid_request. A kind is a string in dot-separated groups (definitions.schema.json, $defs.event_kind), which the control plane compares as a string. This contract lists the kinds change.conflicted, change.out_of_date, change.checks_failed, change.base_failed and change.review_commented (README.md, the section Work item events), and no other. An adapter may list any other kind that has the form. Absent, the adapter sends no event.",
+              "description": "The kinds of work item event that the adapter sends with POST /v1/work-item-events (work-item-events.schema.json), 1 to 32, each once, such as change.out_of_date. The control plane refuses an event of a kind that is not in event_kinds, 400 invalid_request. A kind is a string in dot-separated groups (definitions.schema.json, $defs.event_kind), which the control plane compares as a string. The kinds this contract uses are change.conflicted, change.out_of_date, change.checks_failed, change.base_failed and change.review_commented (README.md, the section Work item events), and the contract uses no other. An adapter may list any other kind that has the form. Absent, the adapter sends no event.",
               "type": "array",
               "minItems": 1,
               "maxItems": 32,

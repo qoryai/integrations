@@ -630,9 +630,9 @@ const (
 	EventCleared = "cleared"
 )
 
-// The kinds of work item event that work-item-events.schema.json defines. The contract
-// lists no other kind: an adapter may list others in event_kinds of its source role, and
-// the control plane compares a kind as a string.
+// The kinds of work item event that work-item-events.schema.json uses. The contract uses
+// no other kind: an adapter may list others in event_kinds of its source role, and the
+// control plane compares a kind as a string.
 const (
 	EventChangeConflicted      = "change.conflicted"
 	EventChangeOutOfDate       = "change.out_of_date"
@@ -643,10 +643,14 @@ const (
 
 // WorkItemEvent is the body of POST /v1/work-item-events, work-item-events.schema.json:
 // the adapter reports that the state Key of the subject began, State [EventOpen], or
-// ended, State [EventCleared]. Kind is a kind that event_kinds of the adapter's source
-// role lists. Summary is one line of 1 to 300 characters that a person reads. A body has
-// exactly one subject: ChangeRequestID with Target, WorkItemID, or CollectionRef. Comment
-// is set exactly when Kind is [EventChangeReviewCommented], with State [EventOpen].
+// ended, State [EventCleared]. Kind is a kind that is in event_kinds of the adapter's
+// source role. Summary is one line of 1 to 300 characters that a person reads. A body has
+// exactly one subject: ChangeRequestID with Target, WorkItemID, or CollectionRef.
+// [EventChangeBaseFailed] has CollectionRef, and the other four kinds of this contract
+// have ChangeRequestID with Target. Comment is set exactly when Kind is
+// [EventChangeReviewCommented], with State [EventOpen]. For one subject, kind and key, the
+// adapter sends the next event only after the earlier one is answered or dropped, and two
+// events of one key have Time values at least one second apart.
 type WorkItemEvent struct {
 	Version         int           `json:"version,case:strict"`
 	Time            string        `json:"time,case:strict"`
