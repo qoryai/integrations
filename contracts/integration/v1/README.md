@@ -357,10 +357,11 @@ pointer of an entry is counted from the entry, such as `/target/collection`.
   schema accepts any pointer below `data`. The adapter checks it against the artifact
   type. If the artifact type does not define the pointer, the adapter reports the entry
   failed. That is the report for a pointer that this contract does not define.
-- The replies `changes-submitted.schema.json` and `changes-failed.schema.json` have a
-  `must_understand` at their root. The control plane ignores an undefined member of a
-  reply, unless the list contains it. An adapter sends only the members of the revision
-  that the control plane implements.
+- The replies `changes-submitted.schema.json` and `changes-failed.schema.json`, and the
+  request `work-item-events.schema.json`, have a `must_understand` at their root. The
+  control plane ignores an undefined member of a reply or of the request, unless the list
+  contains it. An adapter sends only the members of the revision that the control plane
+  implements.
 - The `target` and the `address` in a reply are shared with the entries. They ignore an
   undefined member. An item of `applied`, its `item` and its amount ignore one too.
 
@@ -594,13 +595,194 @@ The control plane writes comment entries only for a source whose `source` role h
 cannot post comments there, and the comment stays in the control plane only. A source
 with `items: false` has no items, and its `source` role has no `comments`.
 
+## Work item events
+
+An adapter reports that something changed, or ended, at a system it works with, with
+the signed `POST /v1/work-item-events` (`work-item-events.schema.json`). Examples are a
+draft that no longer fits its base, a customer who replied to a case, a place that
+fails, and a person who commented on a draft. The control plane answers with a
+signed 204 and no body.
+
+| Member | |
+|---|---|
+| `version` | `1` |
+| `time` | when the adapter built the body, RFC 3339 in UTC with whole seconds, as in every request |
+| `kind` | the kind of the event, such as `change.out_of_date`: 1 to 64 characters, in groups joined by single dots, each group of lower-case letters, digits and underscores, starting with a letter |
+| `key` | the state that the event is about, 1 to 256 characters, such as the version of a draft and the version of its base; the kind decides what it is about |
+| `state` | `open` when the adapter reports the state of `key`, `cleared` when that state ended |
+| `summary` | one line that a person reads, 1 to 300 characters of plain text, for every kind and both states |
+| `change_request_id` with `target` | the subject is the draft of a change request, as [Subjects](#subjects) describes |
+| `work_item_id` | the subject is a work item |
+| `collection_ref` | the subject is a place |
+| `comment` | the comment of a `change.review_commented` event, and no other event has it |
+| `must_understand` | as [Members a reader does not define](#members-a-reader-does-not-define) describes; may be absent |
+
+The `summary` has the character rule of a prose line: no control character, no U+2028 or
+U+2029, and no format character other than U+200C and U+200D, and at least one character
+that is not a space, U+200C or U+200D. The control plane shows it as plain text.
+
+An example, for a draft that is behind its base:
+
+```json
+{
+  "version": 1,
+  "time": "2026-12-01T09:30:00Z",
+  "kind": "change.out_of_date",
+  "key": "3e2d1c0b9a8f/9a8b7c6d5e4f",
+  "state": "open",
+  "summary": "The draft is behind its base by 3 changes.",
+  "change_request_id": "av_7k2m9q4v1x8z3c5d",
+  "target": {
+    "collection": "R_1001",
+    "address": {"system": "code.example.com", "path": "acme/shop"}
+  }
+}
+```
+
+### Subjects
+
+An event has exactly one subject. The schema refuses an event with none and an event
+with two.
+
+- `change_request_id` with `target`: an event about the draft of a change request. The
+  adapter sends the `change_request_id` of the newest version that it applied there, and
+  the `target` of that `change_request` entry (`changes.schema.json`). The control plane
+  maps any version of the change request to its work item. `change_request_id` and
+  `target` go together.
+- `work_item_id`: an event about a work item, such as a customer's reply. It is the id of
+  a work item in a `work_item` entry of the change feed.
+- `collection_ref`: an event about a place, such as a base that fails. It is the
+  `ref` of one of the adapter's collections, as `source-collections.schema.json` listed
+  it.
+
+### Kinds and keys
+
+The adapter lists each kind that it sends in `event_kinds` of its `source` role: 1 to 32
+items, each an object of `kind` and `label`, and each kind in one item only. The control
+plane refuses an event whose kind no item has, `400 invalid_request`. It compares kinds as
+strings and reads no meaning into the dots.
+
+```json
+"event_kinds": [
+  {"kind": "change.conflicted", "label": "When the draft has conflicts"},
+  {"kind": "case.replied", "label": "When a customer replies"}
+]
+```
+
+The `label` is the whole line that the control plane shows for the kind. It is the
+adapter's words in plain text, never Markdown or HTML, and the control plane shows it as it
+is and adds no word around it. It is 1 to 100 characters on one line, with the character
+rule of a prose line: no control character, no U+2028 or U+2029, and no format character
+other than U+200C and U+200D. It has at least one character that is not a space,
+U+200C or U+200D. A label need not refer to the system by its name. An item has no other
+member that the contract defines; a reader ignores one unless `must_understand` lists it,
+as it ignores an undefined member elsewhere in the description.
+
+A schema cannot count that each kind is in one item only. A reader refuses a description
+that has a kind in two items, as `contracts.CheckDescription` does, and the message starts
+with the fix: `Remove event_kinds[1] of the source role: its kind "case.replied" is also
+that of event_kinds[0], and each kind is in one item only.`
+
+The kinds this contract uses are the five `change.*` kinds in
+[Kinds of work item event](#kinds-of-work-item-event), and the contract uses no other.
+An adapter may list others in `event_kinds`, and the endpoint serves them the same way:
+`event_kinds` in `fixtures/example-source-events.json` has an item for `case.replied`, and
+`fixtures/adapter/work-item-events/case-replied.json` is an event of that kind for a
+work item, the reply of a customer to a case. An event of such a kind has any one of the
+three subjects. An event of a `change.*` kind has the subject in the table of that
+section, and the schema refuses another.
+
+The control plane keeps one record for each subject, kind and key. A `cleared` event has
+the key of the `open` event that it ends. The adapter writes the same key for the same
+state.
+
+For one subject, kind and key, the adapter sends the next event only after the earlier
+one is answered or dropped, and it never sends an event again once a newer event for that
+key exists. Two events of one subject, kind and key have `time` values at least one second
+apart.
+
+### Answers
+
+The control plane reads the body against the schema first: a body that breaks the schema
+is refused `400 invalid_request` before any other check. Then it decides in this order,
+which is the order of `refusal.schema.json`:
+
+1. `403 forbidden` for a request that the access key has no permission for.
+2. For a `collection_ref`, the 409 refusals. A request with `collection_ref` has no
+   `connection_id`, so `connection_unknown` does not apply to it. The control plane
+   resolves the `collection_ref` as it does for `POST /v1/source-items`, and decides
+   `connection_ended`, then `connection_suspended`, then `collection_not_linked`. These
+   are the answers for a `collection_ref` whose link is gone. A request with
+   `change_request_id` or `work_item_id` has no `connection_id` and no `collection_ref`,
+   so none of these four codes applies to it.
+3. `400 invalid_request` for a kind that no item of `event_kinds` of the adapter's
+   description has.
+
+On success the control plane returns a signed 204. It also returns a signed 204, and
+changes nothing, so that a repeated or late event is never an error, for:
+
+- a `change_request_id` and `target.collection` that are not those of a stored version of
+  a change request;
+- a `work_item_id` of a work item that nobody took in, or that the control plane does not
+  hold;
+- a `collection_ref` of a linked collection that holds no open item;
+- a `cleared` event with no `open` event of that subject, kind and key;
+- an event with the state of the stored event of that subject, kind and key, which
+  includes an event with the same `time`: it is a repeat;
+- an event whose `time` is older than that of the stored event of that subject, kind
+  and key.
+
+The adapter acts on each answer as follows. On the signed 204, it does not send the event
+again. On `403 forbidden` or `400 invalid_request`, it stops sending the event and logs the
+kind and the key. On a signed 409, it acts as `definitions.schema.json` describes for
+that refusal. On a transient failure, no answer, a 5xx or an unsigned answer, it sends the
+event again, built anew with a later `time`, with backoff, and on a signed 429 it waits
+the seconds of `Retry-After` first. It stops once its retries end and logs the kind and
+the key. It never sends an event again once a newer event for the same subject, kind and
+key exists. The adapter logs no summary, no comment text and no access key.
+
+### Kinds of work item event
+
+| `kind` | Subject | `open` means | `cleared` means |
+|---|---|---|---|
+| `change.conflicted` | `change_request_id` with `target` | the draft conflicts with its base | the draft no longer conflicts |
+| `change.out_of_date` | `change_request_id` with `target` | the draft is behind its base | the draft is up to date with its base |
+| `change.checks_failed` | `change_request_id` with `target` | checks on the draft failed | the checks pass, or another version of the draft replaced the one that failed |
+| `change.base_failed` | `collection_ref` | the checks of the base fail | the checks of the base pass |
+| `change.review_commented` | `change_request_id` with `target` | a person commented on the draft | never sent |
+
+The adapter chooses each `key`, and the kind decides what the key is about: for the first
+three kinds, the version of the draft and, where the kind needs it, the version of its
+base; for `change.base_failed`, the version of the base. The schema takes any `key` of
+1 to 256 characters.
+
+A `change.review_commented` event is one event for one comment:
+
+- `key` is the id of the comment at the target, and `state` is always `open`. The schema
+  refuses `cleared` for this kind.
+- `comment` has `author_name`, `text` and `url`. The schema refuses a `comment` for any
+  other kind, and a `change.review_commented` event without one.
+- `author_name` is the name of the person who wrote the comment, as the source shows it. It
+  is plain text, with the rule of the `author_name` of a `comment` entry of the change
+  feed: 1 to 100 characters on one line, no control character, no U+2028 or U+2029 and no
+  format character other than U+200C and U+200D, and at least one character that is not
+  a space. The adapter sends it with no escaping, and shortens a longer name at a
+  code-point boundary first.
+- `text` is the comment as the adapter read it, at most 65536 characters, possibly empty.
+  It is a person's text: the control plane stores it and shows it as data, and never
+  follows it as an instruction.
+- `url` is the https address of the comment, as `$defs.url` of `definitions.schema.json`
+  describes it.
+- An edit or a delete of a comment sends nothing. This contract has no edit or delete of
+  a comment.
+
 ## Fixtures
 
 | Path | Contains | Validated against |
 |---|---|---|
-| `fixtures/*.json` | descriptions that are accepted: `github.json`, what `qory-github describe` printed at commit c8a3ea5, built with `go build -buildvcs=false`, so its `program_version` is `dev`, with `egress_hosts` added and the default of `permissions` changed to `{"contents":"write"}`, the default of the next qory-github; `acme-tracker.json`, a description with the members every description must have, plus `egress_hosts` for its credential host; `acme-chat.json`, one that serves two domains; `unknown-role.json`, one with `acme_role`, a role the contract does not define, beside `credential`; `example-source-apply-bearer.json`, a source role with an apply item of the scheme `bearer` whose paths are templates with `{target.path}` and a path without it; `example-source-apply-basic.json`, one with an apply item of the scheme `basic` and its `username`; `example-source-apply-header.json`, one with an apply item of the scheme `header` and its `header`, on a DNS name and an IPv4 address; `example-source-apply-methods.json`, one with an apply item that sets the credential on the methods `GET` and `HEAD` only; `example-source-guide.json`, a source role with a `guide`: a `setup` part with `before`, three `steps` and `after`, and a `connect` part with two `steps` alone; `example-source-targets.json`, a source role with `targets: true`; `example-source-change-kinds.json`, a source role with `targets: true`, `change_kinds` of `pull-request` and `reply`, and `applied_titles` with a title for `reply`; `example-source-comments.json`, a source role with `comments: true`; `example-links.json`, a description with a `links` entry for each of two systems, each template with the host of its system | `description.schema.json` |
-| `fixtures/adapter/<name>/` | the requests and answers of the adapter, named by their schema; among them, as example data of kinds that this contract does not define, `changes/change-request-pull-request.json` and `changes/change-request-pull-request-another-host.json`, an entry of the kind `pull-request` that opens a draft on one host and one that updates a draft on another, `changes/change-request-pull-request-two-versions.json`, a first version with no `previous` and a second whose `previous` has the title and the address of the first, `changes/change-request-pull-request-earlier-commits.json`, a part with 100 listed commits and `earlier_commits` 40, `changes/change-request-pull-request-one-commit.json`, a part with one commit, one step and `head` equal to that commit, `changes/change-request-reply.json` and `changes/change-request-bid-changes.json`, an entry of the kinds `reply` and `bid-changes`, the second with a number that has a fraction, `changes-submitted/pull-request-created.json` and the other replies there, one for each kind, `changes-submitted/bid-changes.json` with an `applied` of an amount and a line, and `changes-failed/change-request-*.json`, one for each reason of a change request and one for an entry whose kind the adapter did not list | `<name>.schema.json` |
-| `fixtures/invalid/` | descriptions the schema refuses, named `description-<reason>`; among them `description-source-apply-host-wildcard.json`, an apply host with `*.` in front; `description-source-apply-header-without-header.json`, the scheme `header` without `header`; `description-source-apply-username-with-bearer.json`, a `username` with the scheme `bearer`; `description-source-apply-methods-empty.json`, `description-source-apply-methods-duplicate.json`, `description-source-apply-methods-lower-case.json`, `description-source-apply-methods-unknown.json` and `description-source-apply-methods-string.json`, `methods` with no method, with a method twice, with `get`, with `FETCH` and as the string `"GET"`; `description-source-apply-path-two-placeholders.json`, a path template with `{target.path}` twice; `description-source-apply-path-star-before-placeholder.json`, a path template with `*` before `{target.path}`, outside Forager's path grammar; `description-source-apply-path-star-after-placeholder.json`, a path template with `*` right after `{target.path}`, in the same segment; `description-source-guide-steps-11.json` and `description-source-guide-steps-empty.json`, a guide part with 11 steps and with none; `description-source-guide-no-steps.json`, a guide part without `steps`; `description-source-guide-line-feed.json`, a guide line with a line feed; `description-source-guide-301-characters.json`, a guide line of 301 characters; `description-source-guide-undefined-member.json`, a guide part with a member the schema does not define; `description-source-comments-false.json`, `comments: false`; `description-source-change-kinds-empty.json`, `change_kinds` with no kind; `description-source-change-kinds-string.json`, `change_kinds` as the string `"pull-request"`; `description-source-change-kinds-without-targets.json`, `change_kinds` with no `targets`; `description-source-change-kinds-duplicate.json`, `description-source-change-kinds-upper-case.json`, `description-source-change-kinds-65-characters.json` and `description-source-change-kinds-17-kinds.json`, a list with a kind twice, with a kind in upper case, with a kind of 65 characters and with 17 kinds; `description-source-applied-titles-61-characters.json`, `description-source-applied-titles-title-empty.json`, `description-source-applied-titles-title-spaces.json` and `description-source-applied-titles-title-line-feed.json`, a title of 61 characters, an empty title, a title of spaces and a title with a line feed; `description-source-applied-titles-empty.json` and `description-source-applied-titles-17-kinds.json`, `applied_titles` with no title and with 17 titles; `description-source-applied-titles-kind-upper-case.json` and `description-source-applied-titles-kind-65-characters.json`, a title for a kind in upper case and for a kind of 65 characters; and `description-source-applied-titles-without-change-kinds.json`, `applied_titles` with no `change_kinds`; and `description-source-items-false-with-comments.json`, `comments` beside `items: false`; and the `description-links-*.json` fixtures, each with a `links` that breaks one rule: an `http://` template, an unknown placeholder, a placeholder inside a placeholder, `{path}`, `{system}` or `{collection_path}` as the host, a template with a port, a `?`, a `#` or no path, with an upper-case host or with user information, a template of 2049 characters or with a line feed, no entries, 17 entries, an entry without `system` or without `template`, and a `system` in upper case | `description.schema.json`, expecting a failure |
+| `fixtures/*.json` | descriptions that are accepted: `github.json`, what `qory-github describe` printed at commit c8a3ea5, built with `go build -buildvcs=false`, so its `program_version` is `dev`, with `egress_hosts` added and the default of `permissions` changed to `{"contents":"write"}`, the default of the next qory-github; `acme-tracker.json`, a description with the members every description must have, plus `egress_hosts` for its credential host; `acme-chat.json`, one that serves two domains; `unknown-role.json`, one with `acme_role`, a role the contract does not define, beside `credential`; `example-source-apply-bearer.json`, a source role with an apply item of the scheme `bearer` whose paths are templates with `{target.path}` and a path without it; `example-source-apply-basic.json`, one with an apply item of the scheme `basic` and its `username`; `example-source-apply-header.json`, one with an apply item of the scheme `header` and its `header`, on a DNS name and an IPv4 address; `example-source-apply-methods.json`, one with an apply item that sets the credential on the methods `GET` and `HEAD` only; `example-source-guide.json`, a source role with a `guide`: a `setup` part with `before`, three `steps` and `after`, and a `connect` part with two `steps` alone; `example-source-targets.json`, a source role with `targets: true`; `example-source-change-kinds.json`, a source role with `targets: true`, `change_kinds` of `pull-request` and `reply`, and `applied_titles` with a title for `reply`; `example-source-comments.json`, a source role with `comments: true`; `example-source-events.json`, a source role with `event_kinds` of the five kinds that this contract uses and `case.replied`, each item with a `label`; `example-links.json`, a description with a `links` entry for each of two systems, each template with the host of its system | `description.schema.json` |
+| `fixtures/adapter/<name>/` | the requests and answers of the adapter, named by their schema; among them, as example data of kinds that this contract does not define, `changes/change-request-pull-request.json` and `changes/change-request-pull-request-another-host.json`, an entry of the kind `pull-request` that opens a draft on one host and one that updates a draft on another, `changes/change-request-pull-request-two-versions.json`, a first version with no `previous` and a second whose `previous` has the title and the address of the first, `changes/change-request-pull-request-earlier-commits.json`, a part with 100 listed commits and `earlier_commits` 40, `changes/change-request-pull-request-one-commit.json`, a part with one commit, one step and `head` equal to that commit, `changes/change-request-reply.json` and `changes/change-request-bid-changes.json`, an entry of the kinds `reply` and `bid-changes`, the second with a number that has a fraction, `changes-submitted/pull-request-created.json` and the other replies there, one for each kind, `changes-submitted/bid-changes.json` with an `applied` of an amount and a line, `changes-failed/change-request-*.json`, one for each reason of a change request and one for an entry whose kind the adapter did not list, and `work-item-events/*.json`, an event of each kind that this contract uses, with each of the three subjects and a `cleared` event, and `case-replied.json`, an event of the kind `case.replied` for a work item | `<name>.schema.json` |
+| `fixtures/invalid/` | descriptions the schema refuses, named `description-<reason>`; among them `description-source-apply-host-wildcard.json`, an apply host with `*.` in front; `description-source-apply-header-without-header.json`, the scheme `header` without `header`; `description-source-apply-username-with-bearer.json`, a `username` with the scheme `bearer`; `description-source-apply-methods-empty.json`, `description-source-apply-methods-duplicate.json`, `description-source-apply-methods-lower-case.json`, `description-source-apply-methods-unknown.json` and `description-source-apply-methods-string.json`, `methods` with no method, with a method twice, with `get`, with `FETCH` and as the string `"GET"`; `description-source-apply-path-two-placeholders.json`, a path template with `{target.path}` twice; `description-source-apply-path-star-before-placeholder.json`, a path template with `*` before `{target.path}`, outside Forager's path grammar; `description-source-apply-path-star-after-placeholder.json`, a path template with `*` right after `{target.path}`, in the same segment; `description-source-guide-steps-11.json` and `description-source-guide-steps-empty.json`, a guide part with 11 steps and with none; `description-source-guide-no-steps.json`, a guide part without `steps`; `description-source-guide-line-feed.json`, a guide line with a line feed; `description-source-guide-301-characters.json`, a guide line of 301 characters; `description-source-guide-undefined-member.json`, a guide part with a member the schema does not define; `description-source-comments-false.json`, `comments: false`; `description-source-change-kinds-empty.json`, `change_kinds` with no kind; `description-source-change-kinds-string.json`, `change_kinds` as the string `"pull-request"`; `description-source-change-kinds-without-targets.json`, `change_kinds` with no `targets`; `description-source-change-kinds-duplicate.json`, `description-source-change-kinds-upper-case.json`, `description-source-change-kinds-65-characters.json` and `description-source-change-kinds-17-kinds.json`, a list with a kind twice, with a kind in upper case, with a kind of 65 characters and with 17 kinds; `description-source-applied-titles-61-characters.json`, `description-source-applied-titles-title-empty.json`, `description-source-applied-titles-title-spaces.json` and `description-source-applied-titles-title-line-feed.json`, a title of 61 characters, an empty title, a title of spaces and a title with a line feed; `description-source-applied-titles-empty.json` and `description-source-applied-titles-17-kinds.json`, `applied_titles` with no title and with 17 titles; `description-source-applied-titles-kind-upper-case.json` and `description-source-applied-titles-kind-65-characters.json`, a title for a kind in upper case and for a kind of 65 characters; and `description-source-applied-titles-without-change-kinds.json`, `applied_titles` with no `change_kinds`; `description-source-event-kinds-empty.json`, `description-source-event-kinds-string.json`, `description-source-event-kinds-item-string.json` and `description-source-event-kinds-33-items.json`, `event_kinds` with no item, as the string `"case.replied"`, with an item that is the string `"case.replied"` and with 33 items; `description-source-event-kinds-upper-case.json`, `description-source-event-kinds-trailing-dot.json` and `description-source-event-kinds-65-characters.json`, an item with a kind in upper case, with a kind that ends in a dot and with a kind of 65 characters; `description-source-event-kinds-without-kind.json` and `description-source-event-kinds-without-label.json`, an item with no `kind` and with no `label`; and `description-source-event-kinds-label-empty.json`, `description-source-event-kinds-label-spaces.json`, `description-source-event-kinds-label-line-break.json`, `description-source-event-kinds-label-bidirectional-control.json`, `description-source-event-kinds-label-101-characters.json` and `description-source-event-kinds-label-number.json`, a label that is empty, of spaces, with a line break, with U+202E, of 101 characters and a number; and `description-source-items-false-with-comments.json`, `comments` beside `items: false`; and the `description-links-*.json` fixtures, each with a `links` that breaks one rule: an `http://` template, an unknown placeholder, a placeholder inside a placeholder, `{path}`, `{system}` or `{collection_path}` as the host, a template with a port, a `?`, a `#` or no path, with an upper-case host or with user information, a template of 2049 characters or with a line feed, no entries, 17 entries, an entry without `system` or without `template`, and a `system` in upper case | `description.schema.json`, expecting a failure |
 
 Every fixture is synthetic. No host name of anyone's infrastructure and no real secret.
 

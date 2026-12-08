@@ -83,6 +83,7 @@ var closedDescriptionFixtures = map[string]closedFixture{
 	"description-source-guide-undefined-member.json":                 {"description", "/roles/source/guide/setup additionalProperties"},
 	"description-source-item-noun-undefined-member.json":             {"description", "/roles/source/item_noun additionalProperties"},
 	"description-source-undefined-member.json":                       {"description", "/roles/source additionalProperties"},
+	"description-source-event-kinds-item-undefined-member.json":      {"description", "/roles/source/event_kinds/0 additionalProperties"},
 }
 
 // closedAdapterFixtures are the fixtures of integration/v1/fixtures/adapter/closed, by file
@@ -96,6 +97,8 @@ var closedAdapterFixtures = map[string]closedFixture{
 	"changes-submitted-applied-undefined-member.json":            {"changes-submitted", "/applied/0 additionalProperties"},
 	"changes-submitted-applied-amount-undefined-member.json":     {"changes-submitted", "/applied/0/now additionalProperties"},
 	"changes-failed-undefined-member.json":                       {"changes-failed", "/ additionalProperties"},
+	"work-item-events-undefined-member.json":                     {"work-item-events", "/ additionalProperties"},
+	"work-item-events-comment-undefined-member.json":             {"work-item-events", "/comment additionalProperties"},
 	"adapter-undefined-member.json":                              {"adapter", "/ additionalProperties"},
 	"adapter-sync-undefined-member.json":                         {"adapter", "/sync additionalProperties"},
 	"source-items-listing-undefined-member.json":                 {"source-items", "/listing additionalProperties"},

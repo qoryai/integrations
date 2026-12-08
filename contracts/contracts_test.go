@@ -140,6 +140,21 @@ func TestInvalidFixturesAreRefused(t *testing.T) {
 		"fixtures/invalid/description-source-change-kinds-upper-case.json":                    "/roles/source/change_kinds/0 pattern",
 		"fixtures/invalid/description-source-change-kinds-65-characters.json":                 "/roles/source/change_kinds/0 maxLength",
 		"fixtures/invalid/description-source-change-kinds-17-kinds.json":                      "/roles/source/change_kinds maxItems",
+		"fixtures/invalid/description-source-event-kinds-33-items.json":                       "/roles/source/event_kinds maxItems",
+		"fixtures/invalid/description-source-event-kinds-65-characters.json":                  "/roles/source/event_kinds/0/kind maxLength",
+		"fixtures/invalid/description-source-event-kinds-empty.json":                          "/roles/source/event_kinds minItems",
+		"fixtures/invalid/description-source-event-kinds-item-string.json":                    "/roles/source/event_kinds/0 type",
+		"fixtures/invalid/description-source-event-kinds-label-101-characters.json":           "/roles/source/event_kinds/0/label maxLength",
+		"fixtures/invalid/description-source-event-kinds-label-bidirectional-control.json":    "/roles/source/event_kinds/0/label pattern",
+		"fixtures/invalid/description-source-event-kinds-label-empty.json":                    "/roles/source/event_kinds/0/label minLength; /roles/source/event_kinds/0/label pattern; /roles/source/event_kinds/0/label pattern",
+		"fixtures/invalid/description-source-event-kinds-label-line-break.json":               "/roles/source/event_kinds/0/label pattern",
+		"fixtures/invalid/description-source-event-kinds-label-number.json":                   "/roles/source/event_kinds/0/label type",
+		"fixtures/invalid/description-source-event-kinds-label-spaces.json":                   "/roles/source/event_kinds/0/label pattern",
+		"fixtures/invalid/description-source-event-kinds-string.json":                         "/roles/source/event_kinds type",
+		"fixtures/invalid/description-source-event-kinds-trailing-dot.json":                   "/roles/source/event_kinds/0/kind pattern",
+		"fixtures/invalid/description-source-event-kinds-upper-case.json":                     "/roles/source/event_kinds/0/kind pattern",
+		"fixtures/invalid/description-source-event-kinds-without-kind.json":                   "/roles/source/event_kinds/0 required kind",
+		"fixtures/invalid/description-source-event-kinds-without-label.json":                  "/roles/source/event_kinds/0 required label",
 		"fixtures/invalid/description-source-applied-titles-61-characters.json":               "/roles/source/applied_titles/reply maxLength",
 		"fixtures/invalid/description-source-applied-titles-without-change-kinds.json":        "/roles/source dependentRequired/applied_titles",
 		"fixtures/invalid/description-source-applied-titles-empty.json":                       "/roles/source/applied_titles minProperties",
@@ -485,9 +500,11 @@ func quote(s string) string {
 // under fixtures keeps the rules.
 func TestTheReaderRefusesWhatTheSchemaCannotSee(t *testing.T) {
 	want := map[string]string{
-		"description-string-invalid-utf-8.json":  "the document is not UTF-8",
-		"description-string-lone-surrogate.json": `a string holds the \u escape \ud800 of a lone surrogate`,
-		"description-member-repeated.json":       `an object repeats the member "type"`,
+		"description-string-invalid-utf-8.json":         "the document is not UTF-8",
+		"description-string-lone-surrogate.json":        `a string holds the \u escape \ud800 of a lone surrogate`,
+		"description-member-repeated.json":              `an object repeats the member "type"`,
+		"description-source-event-kinds-same-kind.json": `Remove event_kinds[1] of the source role: its kind "case.replied" is also that of event_kinds[0], and each kind is in one item only.`,
+		"description-source-event-kinds-same-item.json": `Remove event_kinds[1] of the source role: its kind "case.replied" is also that of event_kinds[0], and each kind is in one item only.`,
 	}
 	schema := compile(t, "description.schema.json")
 	got := files(t, "fixtures/refused-by-reader")

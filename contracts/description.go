@@ -63,7 +63,9 @@ type GuidePart struct {
 // leniently, and leaves the schema's rules to the schema, with one exception: it also
 // refuses an oauth_device that the schema refuses too, one without oauth_refresh and
 // one with a URL that does not start with https://, so that the message starts with the
-// fix and not with a schema path ([checkOAuthDevice]).
+// fix and not with a schema path ([checkOAuthDevice]). It also refuses a description
+// whose source role has the same kind in two items of event_kinds, which no schema can
+// count ([checkEventKinds]).
 func CheckDescription(b []byte) error {
 	if len(b) > DescriptionMaxBytes {
 		return fmt.Errorf("the document is %d bytes, more than %d (256 KiB)", len(b), DescriptionMaxBytes)
@@ -82,7 +84,34 @@ func CheckDescription(b []byte) error {
 	if json.Unmarshal(b, &doc) != nil {
 		return nil
 	}
-	return checkOAuthDevice(doc)
+	if err := checkOAuthDevice(doc); err != nil {
+		return err
+	}
+	return checkEventKinds(doc)
+}
+
+// checkEventKinds refuses the first item of event_kinds of the source role whose kind an
+// earlier item has, as the schema cannot count it. An item whose kind is missing or not a string is
+// left to the schema. doc is any decoded description: a value of another shape is left
+// to the schema.
+func checkEventKinds(doc any) error {
+	d, _ := doc.(map[string]any)
+	roles, _ := d["roles"].(map[string]any)
+	role, _ := roles["source"].(map[string]any)
+	items, _ := role["event_kinds"].([]any)
+	first := map[string]int{}
+	for i, v := range items {
+		item, _ := v.(map[string]any)
+		kind, ok := item["kind"].(string)
+		if !ok {
+			continue
+		}
+		if j, ok := first[kind]; ok {
+			return fmt.Errorf("Remove event_kinds[%d] of the source role: its kind %q is also that of event_kinds[%d], and each kind is in one item only.", i, kind, j)
+		}
+		first[kind] = i
+	}
+	return nil
 }
 
 // oauthDeviceURLs are the four URL members of oauth_device, in the order that

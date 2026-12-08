@@ -135,9 +135,11 @@ func TestAMisspelledMemberFailsConformance(t *testing.T) {
 // and a description past each limit description.schema.json states in words.
 func TestADescriptionKeepsTheRulesOnItsRawBytes(t *testing.T) {
 	refused := map[string]string{
-		"fixtures/refused-by-reader/description-string-invalid-utf-8.json":  "describe: the document is not UTF-8",
-		"fixtures/refused-by-reader/description-string-lone-surrogate.json": `describe: a string holds the \u escape \ud800 of a lone surrogate`,
-		"fixtures/refused-by-reader/description-member-repeated.json":       `describe: an object repeats the member "type"`,
+		"fixtures/refused-by-reader/description-string-invalid-utf-8.json":         "describe: the document is not UTF-8",
+		"fixtures/refused-by-reader/description-string-lone-surrogate.json":        `describe: a string holds the \u escape \ud800 of a lone surrogate`,
+		"fixtures/refused-by-reader/description-member-repeated.json":              `describe: an object repeats the member "type"`,
+		"fixtures/refused-by-reader/description-source-event-kinds-same-kind.json": `describe: Remove event_kinds[1] of the source role: its kind "case.replied" is also that of event_kinds[0], and each kind is in one item only.`,
+		"fixtures/refused-by-reader/description-source-event-kinds-same-item.json": `describe: Remove event_kinds[1] of the source role: its kind "case.replied" is also that of event_kinds[0], and each kind is in one item only.`,
 	}
 	got := fixtures(t, "fixtures/refused-by-reader")
 	if len(got) != len(refused) {
