@@ -526,30 +526,65 @@ change what an existing reader or program relies on, and notes it under Upgradin
   change request that no longer fits its base, a customer who replied, a place that fails, a
   comment on a change request. It has `kind`, `key`, `state` (`open` or `cleared`), a
   one-line `summary`, and exactly one subject: `change_request_id` with `target`,
-  `work_item_id`, or `collection_ref`. The source role of the description has `event_kinds`,
-  1 to 32 items of `kind` and `label` for the kinds that the adapter sends, each kind in one
-  item only, and the control plane refuses a kind that no item has, 400 `invalid_request`.
-  The `label` is the line that the control plane shows for the kind, in plain text, 1 to 100
-  characters on one line; the reader refuses a description with a kind in two items. The
-  control plane keeps one record for each subject, kind and key, and the subject of a
-  `change_request_id` is the change request, whichever version's id the event has. For one
-  subject, kind and key, the adapter sends the next event only after the earlier one is
-  answered or dropped, and never sends an event again once a newer event for that key
-  exists; two events of one key have `time` values at least one second apart. The control
-  plane answers a repeat, a `cleared` with no `open`, an older event, a `change_request_id`
-  and `target.collection` that are not those of a stored version, an unknown `work_item_id`,
-  and a `collection_ref` of a linked collection that holds no open item with a signed 204
-  and no change. A `collection_ref` whose link is gone is decided as in
-  `POST /v1/source-items`: 403, then 409 `connection_ended`, `connection_suspended` and
-  `collection_not_linked`. The kinds this contract uses are `change.conflicted`,
-  `change.out_of_date`, `change.checks_failed`, `change.base_failed` and
-  `change.review_commented`, and it uses no other; an adapter may list others.
-  `change.base_failed` has `collection_ref`, and the other four have `change_request_id`
-  with `target`. `change.review_commented` has `state` `open` alone, the id of the comment
-  as `key`, and a `comment` with `author_name`, `text` and `url`. In Go, `WorkItemEvent`,
-  `EventComment`, and the constants `EventOpen`, `EventCleared`, `EventChangeConflicted`,
-  `EventChangeOutOfDate`, `EventChangeChecksFailed`, `EventChangeBaseFailed` and
-  `EventChangeReviewCommented`. The contract revision stays 1.
+  `change_ref`, `work_item_id`, or `collection_ref`. The source role of the description has
+  `event_kinds`, 1 to 32 items of `kind` and `label` for the kinds that the adapter sends,
+  each kind in one item only, and the control plane refuses a kind that no item has, 400
+  `invalid_request`. The `label` is the line that the control plane shows for the kind, in
+  plain text, 1 to 100 characters on one line; the reader refuses a description with a kind
+  in two items. The control plane keeps one record for each subject, kind and key, and the
+  subject of a `change_request_id` is the change request, whichever version's id the event
+  has. For one subject, kind and key, the adapter sends the next event only after the
+  earlier one is answered or dropped, and never sends an event again once a newer event for
+  that key exists; two events of one key have `time` values at least one second apart. The
+  control plane answers a repeat, a `cleared` with no `open`, an older event, a
+  `change_request_id` and `target.collection` that are not those of a stored version, an
+  unknown `work_item_id`, a `collection_ref` of a linked collection that holds no open
+  item, a `change_ref` that the control plane holds no change request for, and a
+  `change_ref` whose collection is not linked in any workspace, with a signed 204 and no
+  change. A `collection_ref` whose link is gone is decided as in `POST /v1/source-items`:
+  403, then 409 `connection_ended`, `connection_suspended` and `collection_not_linked`. The
+  204 cases for a `change_ref` come after the 403 check and are never a 409.
+  - The kinds this contract uses are `change.conflicted`, `change.out_of_date`,
+    `change.checks_failed`, `change.base_failed`, `change.review_commented`,
+    `change.accepted`, `change.closed`, `change.handed_over` and `change.checks_running`,
+    and it uses no other; an adapter may list others. `change.base_failed` has
+    `collection_ref`. The other eight have `change_request_id` with `target`, or
+    `change_ref`.
+  - The subject `change_ref` is an object of `collection` and `ref`: the collection, as
+    `target.collection` is, and the adapter's reference for the change at that collection,
+    such as the number of a pull request, with the rule of `$defs.change_address.ref`.
+    `change_ref` names a change request by where it is, not by id: the control plane looks
+    among the change requests it holds from the replies it received for the one whose
+    collection is `collection` and whose address ref is `ref`. When it holds none, the
+    answer is a signed 204 and nothing changes. `change_request_id` with `target` is still
+    the way to name a change request by its version id, and an adapter may use either form.
+    `must_understand` takes `/change_ref`, `/change_ref/collection` and `/change_ref/ref`.
+  - `change.review_commented` has `state` `open` alone, the id of the comment as `key`, and
+    a `comment` with `author_name`, `text` and `url`.
+  - `change.accepted` has `open` alone: the place took the change in, and its `key` is the
+    version at which it did, such as the merge commit. `change.closed` means closed without
+    being taken in, and `cleared` that it was opened again. `change.handed_over` means ready
+    for people to review, and `cleared` that it went back to being worked on; it never
+    changes the `handed_over` fact of the entry and never makes the control plane write an
+    entry again. `change.closed` and `change.handed_over` have the version of the change
+    request at that moment as `key`. `change.checks_running` means checks run on the change
+    request, with the version they run on as `key`, and `cleared` that they ended; it
+    changes nothing about `change.checks_failed`, and an adapter may send both.
+  - The kinds table has a `Starts a run automatically` column. `change.accepted`,
+    `change.closed`, `change.handed_over`, `change.checks_running`, `change.base_failed` and
+    `change.review_commented` never start a run automatically. For `change.conflicted`,
+    `change.out_of_date` and `change.checks_failed` the contract does not forbid it, and the
+    workspace's list of what starts a run decides. A `change.review_commented` event starts
+    a run only when a member of the workspace asks for it.
+  - The control plane writes a `change_request` entry with no `previous` when the change
+    request that it would follow was accepted or closed, and the adapter then makes a new
+    change request at the target.
+  - In Go, `WorkItemEvent`, `EventChangeRef` with `Collection` and `Ref`, `EventComment`, and
+    the constants `EventOpen`, `EventCleared`, `EventChangeConflicted`,
+    `EventChangeOutOfDate`, `EventChangeChecksFailed`, `EventChangeBaseFailed`,
+    `EventChangeReviewCommented`, `EventChangeAccepted`, `EventChangeClosed`,
+    `EventChangeHandedOver` and `EventChangeChecksRunning`. `WorkItemEvent` has `ChangeRef`. The
+    contract revision stays 1.
 - Four end codes for a failed build in the run. Each has its side in the description in
   `outcome.schema.json` and in `contracts.EndCode`.
   `build_config_missing` (repository side): the target has no environment configuration at

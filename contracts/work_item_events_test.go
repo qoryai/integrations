@@ -67,7 +67,7 @@ func workItemEventKind(t *testing.T, b []byte) string {
 
 // TestTheKindOfEachWorkItemEventFixtureIsDeclared pins that each valid event fixture has
 // a kind of an item of event_kinds in example-source-events.json, since an adapter sends
-// only the kinds that its description has, that the example has the five kinds that the
+// only the kinds that its description has, that the example has the nine kinds that the
 // contract uses and one other, each with a label, and that each of them has a fixture.
 func TestTheKindOfEachWorkItemEventFixtureIsDeclared(t *testing.T) {
 	declared := exampleEventKinds(t)
@@ -80,7 +80,8 @@ func TestTheKindOfEachWorkItemEventFixtureIsDeclared(t *testing.T) {
 		}
 	}
 	for _, kind := range []string{contracts.EventChangeConflicted, contracts.EventChangeOutOfDate, contracts.EventChangeChecksFailed,
-		contracts.EventChangeBaseFailed, contracts.EventChangeReviewCommented, "case.replied"} {
+		contracts.EventChangeBaseFailed, contracts.EventChangeReviewCommented, contracts.EventChangeAccepted,
+		contracts.EventChangeClosed, contracts.EventChangeHandedOver, contracts.EventChangeChecksRunning, "case.replied"} {
 		if !slices.Contains(declared, kind) {
 			t.Errorf("no item of event_kinds in %s has the kind %q", eventExample, kind)
 		}
@@ -88,17 +89,27 @@ func TestTheKindOfEachWorkItemEventFixtureIsDeclared(t *testing.T) {
 			t.Errorf("no valid fixture has the kind %q", kind)
 		}
 	}
-	if got := contracts.EventChangeReviewCommented; got != "change.review_commented" {
-		t.Errorf("EventChangeReviewCommented is %q", got)
+	for got, want := range map[string]string{
+		contracts.EventChangeReviewCommented: "change.review_commented",
+		contracts.EventChangeAccepted:        "change.accepted",
+		contracts.EventChangeClosed:          "change.closed",
+		contracts.EventChangeHandedOver:      "change.handed_over",
+		contracts.EventChangeChecksRunning:   "change.checks_running",
+	} {
+		if got != want {
+			t.Errorf("a kind constant is %q, want %q", got, want)
+		}
 	}
 }
 
-// TestAWorkItemEventHasExactlyOneSubject pins that the schema accepts an event with a
-// change_request_id and its target, with a work_item_id, or with a collection_ref, and
-// refuses an event with none of them, with two, or with a target and no change_request_id.
+// TestAWorkItemEventHasExactlyOneSubject pins that the schema accepts an event of a kind
+// that the contract does not use with a change_request_id and its target, with a
+// change_ref, with a work_item_id, or with a collection_ref, and refuses an event with none
+// of them, with two, or with a target and no change_request_id.
 func TestAWorkItemEventHasExactlyOneSubject(t *testing.T) {
 	schema := compile(t, "work-item-events.schema.json")
 	target := map[string]any{"collection": "R_1001"}
+	changeRef := map[string]any{"collection": "R_1001", "ref": "34"}
 	for _, c := range []struct {
 		name   string
 		change func(doc map[string]any)
@@ -143,6 +154,32 @@ func TestAWorkItemEventHasExactlyOneSubject(t *testing.T) {
 			d["target"] = target
 		}, false},
 		{"a change_request_id of another prefix", func(d map[string]any) { d["change_request_id"] = "wi_8Kq2mZ4vX1" }, false},
+		{"a change_ref", func(d map[string]any) {
+			delete(d, "change_request_id")
+			delete(d, "target")
+			d["change_ref"] = changeRef
+		}, true},
+		{"a change_ref and a change_request_id with a target", func(d map[string]any) { d["change_ref"] = changeRef }, false},
+		{"a change_ref and a change_request_id with no target", func(d map[string]any) {
+			delete(d, "target")
+			d["change_ref"] = changeRef
+		}, false},
+		{"a change_ref and a work_item_id", func(d map[string]any) {
+			delete(d, "change_request_id")
+			delete(d, "target")
+			d["change_ref"] = changeRef
+			d["work_item_id"] = "wi_8Kq2mZ4vX1"
+		}, false},
+		{"a change_ref and a collection_ref", func(d map[string]any) {
+			delete(d, "change_request_id")
+			delete(d, "target")
+			d["change_ref"] = changeRef
+			d["collection_ref"] = "R_1001"
+		}, false},
+		{"a change_ref and a target with no change_request_id", func(d map[string]any) {
+			delete(d, "change_request_id")
+			d["change_ref"] = changeRef
+		}, false},
 	} {
 		// The kind is one that the contract does not use, so that the subject rule of the
 		// kinds it uses does not decide the case.
@@ -157,13 +194,18 @@ func TestAWorkItemEventHasExactlyOneSubject(t *testing.T) {
 }
 
 // TestTheKindsOfTheContractHaveTheirSubject pins that change.base_failed has a
-// collection_ref and no other subject, that the other four kinds of the contract have a
-// change_request_id with a target and no other subject, and that a kind that the contract
-// does not use may have any one of the three.
+// collection_ref and no other subject, that the kinds that take a change request have a
+// change_request_id with a target, or a change_ref, and no other subject, and that a kind
+// that the contract does not use may have any one of the four.
 func TestTheKindsOfTheContractHaveTheirSubject(t *testing.T) {
 	schema := compile(t, "work-item-events.schema.json")
 	subjects := map[string]func(d map[string]any){
 		"change_request_id": func(d map[string]any) {},
+		"change_ref": func(d map[string]any) {
+			delete(d, "change_request_id")
+			delete(d, "target")
+			d["change_ref"] = map[string]any{"collection": "R_1001", "ref": "34"}
+		},
 		"work_item_id": func(d map[string]any) {
 			delete(d, "change_request_id")
 			delete(d, "target")
@@ -176,15 +218,20 @@ func TestTheKindsOfTheContractHaveTheirSubject(t *testing.T) {
 		},
 	}
 	comment := map[string]any{"author_name": "Dana Example", "text": "Looks good.", "url": "https://code.example.com/acme/shop/pull/34#comment-1"}
-	for kind, subject := range map[string]string{
-		contracts.EventChangeConflicted:      "change_request_id",
-		contracts.EventChangeOutOfDate:       "change_request_id",
-		contracts.EventChangeChecksFailed:    "change_request_id",
-		contracts.EventChangeReviewCommented: "change_request_id",
-		contracts.EventChangeBaseFailed:      "collection_ref",
-		"case.replied":                       "",
-		"change.review_commented_elsewhere":  "",
-		"changes.conflicted":                 "",
+	change := []string{"change_request_id", "change_ref"}
+	for kind, allowed := range map[string][]string{
+		contracts.EventChangeConflicted:      change,
+		contracts.EventChangeOutOfDate:       change,
+		contracts.EventChangeChecksFailed:    change,
+		contracts.EventChangeReviewCommented: change,
+		contracts.EventChangeAccepted:        change,
+		contracts.EventChangeClosed:          change,
+		contracts.EventChangeHandedOver:      change,
+		contracts.EventChangeChecksRunning:   change,
+		contracts.EventChangeBaseFailed:      {"collection_ref"},
+		"case.replied":                       {"change_request_id", "change_ref", "work_item_id", "collection_ref"},
+		"change.review_commented_elsewhere":  {"change_request_id", "change_ref", "work_item_id", "collection_ref"},
+		"changes.conflicted":                 {"change_request_id", "change_ref", "work_item_id", "collection_ref"},
 	} {
 		for name, set := range subjects {
 			b := changeDoc(t, eventPlain, false, func(d map[string]any) {
@@ -192,12 +239,103 @@ func TestTheKindsOfTheContractHaveTheirSubject(t *testing.T) {
 				if kind == contracts.EventChangeReviewCommented {
 					d["comment"] = comment
 				}
+				if kind == contracts.EventChangeAccepted {
+					d["state"] = "open"
+				}
 				set(d)
 			})
-			want := subject == "" || subject == name
+			want := slices.Contains(allowed, name)
 			if err := validate(schema, b); (err == nil) != want {
 				t.Errorf("%s with %s: %v, want accepted %v", kind, name, err, want)
 			}
+		}
+	}
+}
+
+// TestTheStateOfTheNewKinds pins that change.accepted has the state open alone, and that
+// change.closed, change.handed_over and change.checks_running have both states.
+func TestTheStateOfTheNewKinds(t *testing.T) {
+	schema := compile(t, "work-item-events.schema.json")
+	for _, c := range []struct {
+		fixture string
+		kind    string
+		cleared bool
+	}{
+		{"fixtures/adapter/work-item-events/change-accepted.json", contracts.EventChangeAccepted, false},
+		{"fixtures/adapter/work-item-events/change-closed.json", contracts.EventChangeClosed, true},
+		{"fixtures/adapter/work-item-events/change-handed-over.json", contracts.EventChangeHandedOver, true},
+		{"fixtures/adapter/work-item-events/change-checks-running.json", contracts.EventChangeChecksRunning, true},
+		{"fixtures/adapter/work-item-events/change-checks-running-change-request-id.json", contracts.EventChangeChecksRunning, true},
+	} {
+		for _, state := range []string{"open", "cleared"} {
+			b := changeDoc(t, c.fixture, false, set("state", state))
+			want := state == "open" || c.cleared
+			if err := validate(schema, b); (err == nil) != want {
+				t.Errorf("%s, %s: %v, want accepted %v", c.kind, state, err, want)
+			}
+		}
+		b := changeDoc(t, c.fixture, false, func(d map[string]any) {})
+		if got := workItemEventKind(t, b); got != c.kind {
+			t.Errorf("%s has the kind %q, want %q", c.fixture, got, c.kind)
+		}
+	}
+}
+
+// TestAChangeRefHasItsLimits pins the members of a change_ref: a collection and a ref,
+// both required, the ref of 1 to 200 characters by the rule of the ref of a change
+// address, and no other member that the schema defines.
+func TestAChangeRefHasItsLimits(t *testing.T) {
+	schema := compile(t, "work-item-events.schema.json")
+	const fixture = "fixtures/adapter/work-item-events/change-closed.json"
+	in := func(member string, v any) func(d map[string]any) {
+		return func(d map[string]any) { d["change_ref"].(map[string]any)[member] = v }
+	}
+	for _, c := range []struct {
+		name   string
+		change func(d map[string]any)
+		ok     bool
+	}{
+		{"a collection and a ref", func(d map[string]any) {}, true},
+		{"no collection", func(d map[string]any) { delete(d["change_ref"].(map[string]any), "collection") }, false},
+		{"no ref", func(d map[string]any) { delete(d["change_ref"].(map[string]any), "ref") }, false},
+		{"an empty ref", in("ref", ""), false},
+		{"a ref of 200 characters", in("ref", strings.Repeat("r", 200)), true},
+		{"a ref of 201 characters", in("ref", strings.Repeat("r", 201)), false},
+		{"a ref with a NUL", in("ref", "a\u0000b"), false},
+		{"a ref that is a number", in("ref", 34), false},
+		{"an empty collection", in("collection", ""), false},
+		{"a collection that is a number", in("collection", 1001), false},
+		{"a change_ref that is a string", set("change_ref", "34"), false},
+		{"a change_ref that is null", set("change_ref", nil), false},
+	} {
+		b := changeDoc(t, fixture, false, c.change)
+		if err := validate(schema, b); (err == nil) != c.ok {
+			t.Errorf("%s: %v, want accepted %v", c.name, err, c.ok)
+		}
+	}
+}
+
+// TestTheMustUnderstandOfAWorkItemEventTakesTheChangeRef pins that the must_understand of
+// an event may list the members of a change_ref, and refuses a member of a
+// change_ref that the schema does not define.
+func TestTheMustUnderstandOfAWorkItemEventTakesTheChangeRef(t *testing.T) {
+	schema := compile(t, "work-item-events.schema.json")
+	for _, c := range []struct {
+		pointers []string
+		ok       bool
+	}{
+		{[]string{"/change_ref"}, true},
+		{[]string{"/change_ref/collection", "/change_ref/ref"}, true},
+		{[]string{"/work_item_id"}, true},
+		{[]string{"/change_ref/extra"}, false},
+		{[]string{"/change_ref/"}, false},
+		{[]string{"/url"}, false},
+	} {
+		b := changeDoc(t, "fixtures/adapter/work-item-events/change-closed.json", false, func(d map[string]any) {
+			d["must_understand"] = c.pointers
+		})
+		if err := validate(schema, b); (err == nil) != c.ok {
+			t.Errorf("%v: %v, want accepted %v", c.pointers, err, c.ok)
 		}
 	}
 }
