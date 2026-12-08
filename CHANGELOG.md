@@ -1302,7 +1302,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The texts of the schemas, the READMEs, the Go comments and the example data say "change
   request" where they said "draft". A destination may have no draft state. No member, value,
   rule or Go name changes. "draft" stays where it is the name of a member, such as
-  `draft_version`, or the state of a pull request.
+  `draft_version`, or the state of a pull request. The texts of the submit program contract
+  follow: the program opens or updates the change request, as a draft where the forge has
+  drafts, and `QORY_SUBMIT_DRAFT`, the `draft_` keys and the Go names keep their names.
 - The `log.text` of the run diagnostics, `diagnostics.schema.json`, is at most 4 MiB, 4194304
   characters. The document is still at most 8 MiB, and `log.truncated` does not change.
 - The descriptions of `build.environment_destination` and `build.environment_image` say the same
