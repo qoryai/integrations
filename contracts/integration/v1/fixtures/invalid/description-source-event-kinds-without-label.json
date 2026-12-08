@@ -19,39 +19,9 @@
       "access": "In Example Desk, open Settings, then Connected adapters, to change which queues the adapter reads.",
       "disconnect": "In Example Desk, open Settings, then Connected adapters, and remove the adapter.",
       "event_kinds": [
-        "case.kind_0",
-        "case.kind_1",
-        "case.kind_2",
-        "case.kind_3",
-        "case.kind_4",
-        "case.kind_5",
-        "case.kind_6",
-        "case.kind_7",
-        "case.kind_8",
-        "case.kind_9",
-        "case.kind_10",
-        "case.kind_11",
-        "case.kind_12",
-        "case.kind_13",
-        "case.kind_14",
-        "case.kind_15",
-        "case.kind_16",
-        "case.kind_17",
-        "case.kind_18",
-        "case.kind_19",
-        "case.kind_20",
-        "case.kind_21",
-        "case.kind_22",
-        "case.kind_23",
-        "case.kind_24",
-        "case.kind_25",
-        "case.kind_26",
-        "case.kind_27",
-        "case.kind_28",
-        "case.kind_29",
-        "case.kind_30",
-        "case.kind_31",
-        "case.kind_32"
+        {
+          "kind": "case.replied"
+        }
       ]
     }
   }

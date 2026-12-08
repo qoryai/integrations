@@ -631,8 +631,8 @@ const (
 )
 
 // The kinds of work item event that work-item-events.schema.json uses. The contract uses
-// no other kind: an adapter may list others in event_kinds of its source role, and the
-// control plane compares a kind as a string.
+// no other kind: an adapter may list others in event_kinds of its source role, each with
+// a label, and the control plane compares a kind as a string.
 const (
 	EventChangeConflicted      = "change.conflicted"
 	EventChangeOutOfDate       = "change.out_of_date"
@@ -643,9 +643,9 @@ const (
 
 // WorkItemEvent is the body of POST /v1/work-item-events, work-item-events.schema.json:
 // the adapter reports that the state Key of the subject began, State [EventOpen], or
-// ended, State [EventCleared]. Kind is a kind that is in event_kinds of the adapter's
-// source role. Summary is one line of 1 to 300 characters that a person reads. A body has
-// exactly one subject: ChangeRequestID with Target, WorkItemID, or CollectionRef.
+// ended, State [EventCleared]. Kind is the kind of an item of event_kinds in the
+// adapter's source role. Summary is one line of 1 to 300 characters that a person reads. A
+// body has exactly one subject: ChangeRequestID with Target, WorkItemID, or CollectionRef.
 // [EventChangeBaseFailed] has CollectionRef, and the other four kinds of this contract
 // have ChangeRequestID with Target. Comment is set exactly when Kind is
 // [EventChangeReviewCommented], with State [EventOpen]. For one subject, kind and key, the

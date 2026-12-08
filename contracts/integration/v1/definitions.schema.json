@@ -77,7 +77,7 @@
       "$ref": "description.schema.json#/$defs/line"
     },
     "event_kind": {
-      "description": "The kind of a work item event (work-item-events.schema.json): 1 to 64 characters, in groups joined by single dots. A group starts with a lower-case letter, a to z, and has lower-case letters, digits and underscores, such as change.out_of_date or case.replied. The adapter lists each kind that it sends in event_kinds of its source role (description.schema.json). The control plane compares a kind as a string and reads no meaning into the dots.",
+      "description": "The kind of a work item event (work-item-events.schema.json): 1 to 64 characters, in groups joined by single dots. A group starts with a lower-case letter, a to z, and has lower-case letters, digits and underscores, such as change.out_of_date or case.replied. The adapter lists each kind that it sends in an item of event_kinds of its source role (description.schema.json). The control plane compares a kind as a string and reads no meaning into the dots.",
       "type": "string",
       "maxLength": 64,
       "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"

@@ -367,6 +367,7 @@ var closedSites = map[string][]string{
 		"/properties/roles/properties/model_provider/properties/models/items",
 		"/properties/roles/properties/source",
 		"/properties/roles/properties/source/properties/collection_noun",
+		"/properties/roles/properties/source/properties/event_kinds/items",
 		"/properties/roles/properties/source/properties/guide",
 		"/properties/roles/properties/source/properties/item_noun",
 		"/properties/roles/properties/source/properties/setup",

@@ -19,7 +19,10 @@
       "access": "In Example Desk, open Settings, then Connected adapters, to change which queues the adapter reads.",
       "disconnect": "In Example Desk, open Settings, then Connected adapters, and remove the adapter.",
       "event_kinds": [
-        "Case.replied"
+        {
+          "kind": "Case.replied",
+          "label": "When a customer replies"
+        }
       ]
     }
   }

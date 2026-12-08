@@ -19,21 +19,38 @@ const (
 	eventExample = "fixtures/example-source-events.json"
 )
 
-// exampleEventKinds returns the event_kinds of the source role of the example
-// description, example-source-events.json.
-func exampleEventKinds(t *testing.T) []string {
+// exampleEventItems returns the event_kinds of the source role of the example
+// description, example-source-events.json: each item has a kind and a label.
+func exampleEventItems(t *testing.T) []struct{ Kind, Label string } {
 	t.Helper()
 	var d struct {
 		Roles struct {
 			Source struct {
-				EventKinds []string `json:"event_kinds"`
+				EventKinds []struct {
+					Kind  string `json:"kind"`
+					Label string `json:"label"`
+				} `json:"event_kinds"`
 			} `json:"source"`
 		} `json:"roles"`
 	}
 	if err := json.Unmarshal(read(t, eventExample), &d); err != nil {
 		t.Fatal(err)
 	}
-	return d.Roles.Source.EventKinds
+	items := make([]struct{ Kind, Label string }, len(d.Roles.Source.EventKinds))
+	for i, it := range d.Roles.Source.EventKinds {
+		items[i] = struct{ Kind, Label string }{it.Kind, it.Label}
+	}
+	return items
+}
+
+// exampleEventKinds returns the kinds of the items of the example description.
+func exampleEventKinds(t *testing.T) []string {
+	t.Helper()
+	var kinds []string
+	for _, it := range exampleEventItems(t) {
+		kinds = append(kinds, it.Kind)
+	}
+	return kinds
 }
 
 // workItemEventKind returns the kind of the event in b.
@@ -49,9 +66,9 @@ func workItemEventKind(t *testing.T, b []byte) string {
 }
 
 // TestTheKindOfEachWorkItemEventFixtureIsDeclared pins that each valid event fixture has
-// a kind that event_kinds of example-source-events.json lists, since an adapter sends only
-// the kinds that its description lists, that the example lists the five kinds that the
-// contract defines and one other, and that each defined kind has a fixture.
+// a kind of an item of event_kinds in example-source-events.json, since an adapter sends
+// only the kinds that its description has, that the example has the five kinds that the
+// contract uses and one other, each with a label, and that each of them has a fixture.
 func TestTheKindOfEachWorkItemEventFixtureIsDeclared(t *testing.T) {
 	declared := exampleEventKinds(t)
 	used := map[string]bool{}
@@ -59,13 +76,13 @@ func TestTheKindOfEachWorkItemEventFixtureIsDeclared(t *testing.T) {
 		kind := workItemEventKind(t, read(t, f))
 		used[kind] = true
 		if !slices.Contains(declared, kind) {
-			t.Errorf("%s has the kind %q, which event_kinds of %s does not list", f, kind, eventExample)
+			t.Errorf("%s has the kind %q, which no item of event_kinds in %s has", f, kind, eventExample)
 		}
 	}
 	for _, kind := range []string{contracts.EventChangeConflicted, contracts.EventChangeOutOfDate, contracts.EventChangeChecksFailed,
 		contracts.EventChangeBaseFailed, contracts.EventChangeReviewCommented, "case.replied"} {
 		if !slices.Contains(declared, kind) {
-			t.Errorf("event_kinds of %s does not list %q", eventExample, kind)
+			t.Errorf("no item of event_kinds in %s has the kind %q", eventExample, kind)
 		}
 		if !used[kind] {
 			t.Errorf("no valid fixture has the kind %q", kind)
@@ -272,29 +289,47 @@ func TestTheMembersOfAWorkItemEventHaveTheirLimits(t *testing.T) {
 }
 
 // TestTheEventKindsOfASourceRoleHaveTheirLimits pins event_kinds of the source role: 1 to
-// 32 kinds, each once, each of the form of a kind, and the list goes with no other
-// member.
+// 32 items, each with a kind of the form of a kind and a label of 1 to 100 characters on
+// one line, each kind once, and no other rule of the label.
 func TestTheEventKindsOfASourceRoleHaveTheirLimits(t *testing.T) {
 	schema := compile(t, "description.schema.json")
-	kinds := func(n int) []any {
-		return repeat(n, func(i int) any { return fmt.Sprintf("case.kind_%d", i) })
+	item := func(kind, label any) map[string]any { return map[string]any{"kind": kind, "label": label} }
+	items := func(n int) []any {
+		return repeat(n, func(i int) any { return item(fmt.Sprintf("case.kind_%d", i), fmt.Sprintf("When kind %d happens", i)) })
 	}
+	one := func(label any) []any { return []any{item("case.replied", label)} }
 	for _, c := range []struct {
-		name  string
-		kinds any
-		ok    bool
+		name   string
+		kinds  any
+		ok     bool
+		reader bool // the reader refuses it too: a kind twice
 	}{
-		{"one kind", []any{"case.replied"}, true},
-		{"32 kinds", kinds(32), true},
-		{"33 kinds", kinds(33), false},
-		{"no kind", []any{}, false},
-		{"a kind twice", []any{"case.replied", "case.replied"}, false},
-		{"a kind in upper case", []any{"Case.replied"}, false},
-		{"a kind with a hyphen", []any{"case.re-plied"}, false},
-		{"a kind that is not a string", []any{1}, false},
-		{"a string", "case.replied", false},
-		{"a kind of 64 characters", []any{strings.Repeat("a", 64)}, true},
-		{"a kind of 65 characters", []any{strings.Repeat("a", 65)}, false},
+		{"one item", one("When a customer replies"), true, false},
+		{"32 items", items(32), true, false},
+		{"33 items", items(33), false, false},
+		{"no item", []any{}, false, false},
+		{"a kind twice, which only the reader refuses", []any{item("case.replied", "When a customer replies"), item("case.replied", "When a customer answers")}, true, true},
+		{"a kind in upper case", []any{item("Case.replied", "When a customer replies")}, false, false},
+		{"a kind with a hyphen", []any{item("case.re-plied", "When a customer replies")}, false, false},
+		{"a kind that is not a string", []any{item(1, "When a customer replies")}, false, false},
+		{"an item that is a string", []any{"case.replied"}, false, false},
+		{"a list that is a string", "case.replied", false, false},
+		{"a kind of 64 characters", []any{item(strings.Repeat("a", 64), "When a customer replies")}, true, false},
+		{"a kind of 65 characters", []any{item(strings.Repeat("a", 65), "When a customer replies")}, false, false},
+		{"an item without a label", []any{map[string]any{"kind": "case.replied"}}, false, false},
+		{"an item without a kind", []any{map[string]any{"label": "When a customer replies"}}, false, false},
+		{"a label of 100 characters", one(strings.Repeat("é", 100)), true, false},
+		{"a label of 101 characters", one(strings.Repeat("é", 101)), false, false},
+		{"an empty label", one(""), false, false},
+		{"a label of spaces", one("   "), false, false},
+		{"a label of no-break spaces", one("\u00a0\u00a0"), false, false},
+		{"a label with a line feed", one("When a customer\nreplies"), false, false},
+		{"a label with U+2028", one("When a customer\u2028replies"), false, false},
+		{"a label with U+202E", one("When a customer \u202ereplies"), false, false},
+		{"a label with U+200D", one("When a customer\u200dreplies"), true, false},
+		{"a label that is a number", one(1), false, false},
+		{"a label with markup, which is plain text", one("When <b>a</b> customer replies"), true, false},
+		{"an item with a member that the schema does not define", []any{map[string]any{"kind": "case.replied", "label": "When a customer replies", "icon": "x"}}, true, false},
 	} {
 		doc := changeDoc(t, eventExample, false, func(d map[string]any) {
 			d["roles"].(map[string]any)["source"].(map[string]any)["event_kinds"] = c.kinds
@@ -302,14 +337,21 @@ func TestTheEventKindsOfASourceRoleHaveTheirLimits(t *testing.T) {
 		if err := validate(schema, doc); (err == nil) != c.ok {
 			t.Errorf("%s: %v, want accepted %v", c.name, err, c.ok)
 		}
-	}
-	// The kinds of the example are the ones that its events use, and the list is distinct.
-	got := exampleEventKinds(t)
-	seen := map[string]bool{}
-	for _, k := range got {
-		if seen[k] {
-			t.Errorf("event_kinds of %s lists %q twice", path.Base(eventExample), k)
+		if c.ok {
+			if err := contracts.CheckDescription(doc); (err != nil) != c.reader {
+				t.Errorf("%s: CheckDescription returns %v, want a refusal %v", c.name, err, c.reader)
+			}
 		}
-		seen[k] = true
+	}
+	// The items of the example have a kind once each and a label each.
+	seen := map[string]bool{}
+	for _, it := range exampleEventItems(t) {
+		if seen[it.Kind] {
+			t.Errorf("event_kinds of %s has the kind %q twice", path.Base(eventExample), it.Kind)
+		}
+		seen[it.Kind] = true
+		if it.Label == "" {
+			t.Errorf("the item of %q in %s has no label", it.Kind, path.Base(eventExample))
+		}
 	}
 }

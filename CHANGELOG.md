@@ -430,9 +430,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
   draft that no longer fits its base, a customer who replied, a place that fails, a
   comment on a draft. It has `kind`, `key`, `state` (`open` or `cleared`), a one-line
   `summary`, and exactly one subject: `change_request_id` with `target`, `work_item_id`,
-  or `collection_ref`. The source role of the description has `event_kinds`, the 1 to 32
-  kinds that the adapter sends, and the control plane refuses a kind that is not in it,
-  400 `invalid_request`. The control plane keeps one record for each subject, kind and
+  or `collection_ref`. The source role of the description has `event_kinds`, 1 to 32
+  items of `kind` and `label` for the kinds that the adapter sends, each kind in one item
+  only, and the control plane refuses a kind that no item has, 400 `invalid_request`. The
+  `label` is the line that the control plane shows for the kind, in plain text, 1 to 100
+  characters on one line; the reader refuses a description with a kind in two items. The control plane keeps one record for each subject, kind and
   key. For one subject, kind and key, the adapter sends the next event only after the
   earlier one is answered or dropped, and never sends an event again once a newer event
   for that key exists; two events of one key have `time` values at least one second
