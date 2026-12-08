@@ -4,7 +4,7 @@
   "kind": "change.review_commented",
   "key": "C_4821",
   "state": "cleared",
-  "summary": "Dana Example commented on the draft.",
+  "summary": "Dana Example commented on the change request.",
   "change_request_id": "av_7k2m9q4v1x8z3c5d",
   "target": {
     "collection": "R_1001",
