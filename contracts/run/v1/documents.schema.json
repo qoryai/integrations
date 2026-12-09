@@ -465,7 +465,7 @@
       "type": "boolean"
     },
     "base_held": {
-      "description": "Whether qory holds the merge of the base into the change request before session 1, for example while the checks of the base fail. The merge runs before qory sends the session-0 request. With true, qory makes no merge and sends the session-0 request without base and base_version. Absent and false mean the same: qory merges the base. It matters for a run whose documents have shared_run true. base_held does not decide the merge after a session: the base_held of the next-session answer that starts the session decides it. To hold the merge before session 1 and after it, the run documents and the answer to the session-0 request both set base_held.",
+      "description": "Whether qory holds the merge of the base into the change request before session 1, for example while the checks of the base fail. The merge runs before qory sends the session-0 request. With true, qory makes no merge in any folder, and sends the session-0 request without base and base_version, in the request and in each entry of its change_requests. Absent and false mean the same: qory merges the base. It matters for a run whose documents have shared_run true. base_held does not decide the merge after a session: the base_held of the next-session answer that starts the session decides it. To hold the merge before session 1 and after it, the run documents and the answer to the session-0 request both set base_held.",
       "type": "boolean"
     },
     "type_settings": {

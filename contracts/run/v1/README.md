@@ -42,13 +42,14 @@ numbers in the answers are the control plane's sequence numbers and have none.
 
 ## Session 0
 
-For every run of a work item that has a change request, and for every run whose
-`change_requests` lists one, the control plane sets `shared_run` to `true` in the run
+For every run of a work item that has a change request, and for every run whose run
+documents have `change_requests`, the control plane sets `shared_run` to `true` in the run
 documents, and qory sends the next-session request with `session` 0
 before session 1. The request asks which session runs first. `state` and `reason` are `null`
 when `session` is 0, and only then. The answer is the next-session answer, and its schema
 does not change. The control plane sets no `shared_run`, or sets it to `false`, for an
-Explore run and for a run with no change request and no `change_requests`.
+Explore run and for a run with no change request and no `change_requests` in its run
+documents.
 
 - When the answer to the session-0 request sets a first session whose `workflow` is not the
   `workflow` of the run documents, the `workflow` of the run documents does not run, and the
@@ -61,7 +62,9 @@ Explore run and for a run with no change request and no `change_requests`.
 ## The change request and the base in the request
 
 The request can say what the merge of the base into the change request did, the merge that
-qory made before session 1 or after the session.
+qory made before session 1 or after the session. This section and its three members are
+about the working folder `.`. For the other folders, see
+[Change requests in other folders](#change-requests-in-other-folders).
 
 - `draft_version` is the version of the change request that the session worked on. For a
   repository, it is the head commit at the end of the session, before the merge. It is for
@@ -79,9 +82,68 @@ qory made before session 1 or after the session.
 - For a target that is not a repository, qory leaves out `draft_version`, `base` and
   `base_version`.
 - When the request has `session` 0 and the run documents have `base_held` `true`, or when the
-  answer that started the session that ended has `base_held` `true`, qory made no merge and
-  leaves out `base` and `base_version`. `draft_version` stays for a session that ended. See
+  answer that started the session that ended has `base_held` `true`, qory made no merge, in
+  any folder, and leaves out `base` and `base_version` of the request and of each entry of
+  `change_requests`. `draft_version` stays for a session that ended. See
   [Holding the base merge](#holding-the-base-merge).
+
+## Change requests in other folders
+
+A run can work on change requests in several folders: the working folder `.`, and for each
+other change request in the run documents the folder `.qory/change-requests/<name>`. The
+working folder `.` is the folder where the run works. qory merges the base into each folder
+separately. `draft_version`, `base` and `base_version` of the request are for the working
+folder. The request may have `change_requests`, which says what the merge did in each other
+folder.
+
+- `change_requests` is a list of 1 to 16 entries. qory leaves it out when the run has no other
+  folder: absent means none, and an empty list is refused, so there is one way to say none.
+- An entry has `name`, required, and optionally `draft_version`, `base` and `base_version`.
+- `name` is the folder's name, as qory gives it in the `qory.change_requests` member of the
+  run's inputs: 1 to 64 characters, lower-case letters, digits and `-`, not starting with
+  `-`. The control plane reads no meaning into it beyond telling the folders apart.
+- `draft_version`, `base` and `base_version` of an entry have the limits and the left-out
+  cases of the members of the request with the same names, for that folder. An entry leaves
+  out `base` and `base_version` when qory made no merge in the folder, and when `base_held`
+  holds the merge, as the request does. An entry of a request with `session` 0 has no
+  `draft_version`. For a target that is not a repository, an entry has none of the three.
+- No two entries have the same `name`. The schema cannot check that: a reader refuses a
+  request that breaks it.
+- qory lists `/change_requests` in `must_understand` whenever it sends `change_requests`,
+  because a control plane that dropped the list would not see what the merge did in the
+  other folders. A control plane that does not define the list refuses the request with 400
+  `invalid_request`, by the rule in
+  [Members a reader does not define](#members-a-reader-does-not-define). The schema cannot
+  check that qory lists it.
+- `must_understand` accepts `/change_requests`, `/change_requests/N`, and the members `name`,
+  `draft_version`, `base` and `base_version` of an entry, where N is the entry's index.
+
+An example, for a run with two other folders, after session 2: the merge in the first folder
+brought in the base, and the second folder had it already.
+
+```json
+{
+  "session": 2,
+  "state": "succeeded",
+  "reason": null,
+  "draft_version": "0123456789abcdef0123456789abcdef01234567",
+  "base": "current",
+  "change_requests": [
+    {
+      "name": "r-1001-34-5d41402a",
+      "draft_version": "fedcba9876543210fedcba9876543210fedcba98",
+      "base": "merged",
+      "base_version": "89abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "name": "r-1001-35-7c6a180b",
+      "draft_version": "0123456789abcdef0123456789abcdef01234567",
+      "base": "current"
+    }
+  ],
+  "must_understand": ["/change_requests"]
+}
+```
 
 ## Holding the base merge
 
@@ -89,13 +151,13 @@ qory merges the base into the change request before session 1 and after each wor
 session. The control plane can tell qory to make no merge: `base_held`, an optional boolean.
 For example, the control plane sets it to `true` while the checks of the base fail. It
 matters for a run whose run documents have `shared_run` `true`: a run with no `shared_run`
-has no change request, no `change_requests` and no answers.
+has no change request, no `change_requests` in its run documents and no answers.
 
 - `base_held` is a member of the run documents and of a next-session answer that has `next`
   `session`. The answer that has `next` `end` has no `base_held`: an answer with `next`
   `end` and `base_held` is refused, as any answer with the members of both shapes is.
-- With `true`, qory makes no merge. `false` and absent mean the same: qory merges the base as
-  before.
+- With `true`, qory makes no merge, in the working folder and in every other folder. `false`
+  and absent mean the same: qory merges the base as before.
 - Each merge follows one `base_held`:
   - The merge before session 1 follows `base_held` of the run documents. It runs before qory
     sends the session-0 request.
@@ -108,7 +170,8 @@ has no change request, no `change_requests` and no answers.
   To hold the merge before session 1 and after it, the run documents and the answer to the
   session-0 request both set `base_held`.
 - When qory makes no merge, it sends the next-session request without `base` and
-  `base_version`, and with `draft_version` for a session that ended.
+  `base_version`, and each entry of `change_requests` without `base` and `base_version`. The
+  request and each entry have `draft_version` for a session that ended.
 - Each answer sets `base_held` anew: an answer without `base_held` means qory merges after
   its session, whatever the earlier answers set. `base_held` is the fact when the control
   plane answered. qory does not ask again at the end of the session.
@@ -178,7 +241,8 @@ The rule covers the run documents, the next-session answer, the next-session req
 the three findings documents `findings`, `findings-post` and `findings-post-answer`. The
 findings refusal has no `must_understand`.
 It applies at the top level, and in `subject`, `build`, `run_settings`, each entry of `deliver`,
-each item of `change_requests`, `harness`, `model_choice` and each other object inside them.
+each item of `change_requests` of the run documents, each entry of `change_requests` of the
+next-session request, `harness`, `model_choice` and each other object inside them.
 
 - `must_understand` lists the members that the reader must understand. Each is a JSON
   Pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901)) counted from the document,
