@@ -14,7 +14,7 @@ break: `Documents.Check`, `Findings.Check`, `FindingsPost.Check` and
 | `next-session-answer.schema.json` | the next session of the run, or the end of the run |
 | `next-session-refusal.schema.json` | the control plane's coded refusal of the request |
 | `outcome.schema.json` | how the run ended |
-| `findings.schema.json` | the findings of the run's work item, with their events, and the base of each target |
+| `findings.schema.json` | the findings of the run's work item, with their events, and the base of each target and name |
 | `findings-post.schema.json` | the batch of events that qory writes about the findings |
 | `findings-post-answer.schema.json` | the id of each new finding, and the open blocking findings of each stage |
 | `findings-refusal.schema.json` | Qory Apiary's coded refusal of a findings request, or of a verdict |
@@ -73,12 +73,13 @@ about the working folder `.`. For the other folders, see
   `merged` when qory merged the base into the change request, and `conflicted` when the merge
   stopped on a conflict and qory leaves it in progress.
 - `base_version` is the version of the base that qory merged, or tried to merge. When
-  `base` is `merged`, the control plane replaces the stored base of the findings with it,
-  so checks of scope and freeze measure from the new merge base, and `POST findings` no
-  longer answers 409 `base_changed`. A `merged` request with no `base_version` replaces
-  nothing. The control plane refuses a `base_version` that does not fit the stored base of
-  the target's kind with 400 `invalid_request`: for a repository, the base follows the
-  grammar of `target_version` in `documents.schema.json`.
+  `base` is `merged`, the control plane replaces the stored base of the findings with it
+  (the entry of `bases` that has no `name`), so checks of scope and freeze measure from
+  the new merge base, and `POST findings` no longer answers 409 `base_changed`. A
+  `merged` request with no `base_version` replaces nothing. The control plane refuses a
+  `base_version` that does not fit the stored base of the target's kind with 400
+  `invalid_request`: for a repository, the base follows the grammar of `target_version` in
+  `documents.schema.json`.
 - For a target that is not a repository, qory leaves out `draft_version`, `base` and
   `base_version`.
 - When the request has `session` 0 and the run documents have `base_held` `true`, or when the
@@ -115,6 +116,9 @@ folder.
   `invalid_request`, by the rule in
   [Members a reader does not define](#members-a-reader-does-not-define). The schema cannot
   check that qory lists it.
+- When `base` of an entry is `merged`, the control plane replaces the stored base of the
+  findings of that folder with its `base_version`: the entry of `bases` with the same
+  `name`. See [Findings](#findings).
 - `must_understand` accepts `/change_requests`, `/change_requests/N`, and the members `name`,
   `draft_version`, `base` and `base_version` of an entry, where N is the entry's index.
 
@@ -341,11 +345,37 @@ their ids. qory reads them with `GET /v1/runs/<id>/findings` and writes them wit
   target's history. A take in that continues the branch of an earlier take in keeps that
   branch's cut, so the review after Verify shows what the branch adds that the target does
   not yet have, both take ins included. Qory Apiary stores it for each take in and each
-  target from the first POST that has it. The same base again is accepted and changes
-  nothing. A next-session request that reports `base` `merged` with a `base_version`
-  replaces the stored base. A POST with any other base that differs from the stored base is
-  refused with 409 `base_changed`. A target with no earlier version has no entry in
-  `bases`.
+  target and name from the first POST that has it. The same base again is accepted and
+  changes nothing. A next-session request that reports `base` `merged` with a
+  `base_version` replaces the stored base of the working folder, the entry with no `name`.
+  The next item says the other folders. A POST with any other base that differs from the
+  stored base is refused with 409 `base_changed`. A target with no earlier version has no
+  entry in `bases`.
+- A change request in a folder other than the working folder `.` has a base in `bases`:
+  an entry with the same `target` and a `name`, the folder's name as qory gives it in the
+  `qory.change_requests` member of the run's inputs (1 to 64 characters, lower-case
+  letters, digits and `-`, not starting with `-`). An entry for the working folder has no
+  `name`. No two entries have the same `target` and `name`. A `base_version`
+  of an entry of `change_requests` in a next-session request replaces the stored base of the
+  entry with that `name`, and the `base_version` of the request replaces the one that has
+  no `name`. A writer lists `/bases/N/name` in `must_understand` whenever it sets `name`
+  for entry N, so a reader that does not define it refuses the document instead of
+  merging the bases of two folders. The schema cannot check that a writer lists it. For
+  two folders of one repository:
+
+  ```json
+  "bases": [
+    {
+      "target": {"collection": "R_1001", "address": {"system": "code.example.com", "path": "acme/shop"}},
+      "base": "0123456789abcdef0123456789abcdef01234567"
+    },
+    {
+      "target": {"collection": "R_1001", "address": {"system": "code.example.com", "path": "acme/shop"}},
+      "name": "r-1001-34-5d41402a",
+      "base": "fedcba9876543210fedcba9876543210fedcba98"
+    }
+  ]
+  ```
 - `events` may be empty only when `bases` has at least one entry. For such a POST, Qory
   Apiary stores the bases and writes no event. A POST with no event and no base is
   invalid, and Qory Apiary refuses it with 400 `invalid_request`, with `bases` in `names`:
@@ -378,5 +408,6 @@ Send changes-requested in place of passed: build has 1 open blocking finding.
 ```
 
 The schema cannot check that no two events of a batch have the same `ref`, that no two
-findings have the same id, or that no list of bases, created ids or stages repeats an
-entry. `FindingsPost.Check`, `Findings.Check` and `FindingsPostAnswer.Check` check them.
+findings have the same id, that no list of bases repeats a target and name, or that no list
+of created ids or stages repeats an entry. `FindingsPost.Check`, `Findings.Check` and
+`FindingsPostAnswer.Check` check them.

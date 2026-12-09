@@ -147,6 +147,24 @@ func TestAnInvalidFindingsFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 			delete(object(t, m, "findings", 0, "events", 2, "actor"), "name")
 		},
 		"findings-base-space.json": func(t *testing.T, m map[string]any) { object(t, m, "bases", 0)["base"] = version },
+		"findings-base-name-upper-case.json": func(t *testing.T, m map[string]any) {
+			object(t, m, "bases", 0)["name"] = "shop"
+		},
+		"findings-post-base-name-upper-case.json": func(t *testing.T, m map[string]any) {
+			object(t, m, "bases", 0)["name"] = "shop"
+		},
+		"findings-post-base-name-leading-dash.json": func(t *testing.T, m map[string]any) {
+			object(t, m, "bases", 0)["name"] = "shop"
+		},
+		"findings-post-base-name-empty.json": func(t *testing.T, m map[string]any) {
+			delete(object(t, m, "bases", 0), "name")
+		},
+		"findings-post-base-name-65-characters.json": func(t *testing.T, m map[string]any) {
+			object(t, m, "bases", 0)["name"] = strings.Repeat("a", 64)
+		},
+		"findings-post-base-name-slash.json": func(t *testing.T, m map[string]any) {
+			object(t, m, "bases", 0)["name"] = "a-b"
+		},
 		"findings-event-accepted-by-qory.json": func(t *testing.T, m map[string]any) {
 			object(t, m, "findings", 3, "events", 1)["actor"] = map[string]any{"kind": "person"}
 		},
@@ -363,6 +381,8 @@ func TestCheckRefusesWhatTheFindingsSchemasCannotSay(t *testing.T) {
 		"findings-id-twice.json":                `List each finding once: "f1" appears twice.`,
 		"findings-base-target-twice.json":       `List the base of each target once: {"collection":"R_1001","address":{"system":"code.example.com","path":"acme/shop"}} appears twice.`,
 		"findings-post-bases-target-twice.json": `List the base of each target once: {"collection":"R_1001","address":{"system":"code.example.com","path":"acme/shop"}} appears twice.`,
+		"findings-base-name-twice.json":         `List the base of each target and name once: {"collection":"R_1001","address":{"system":"code.example.com","path":"acme/shop"}} with the name "r-1001-34-5d41402a" appears twice.`,
+		"findings-post-bases-name-twice.json":   `List the base of each target and name once: {"collection":"R_1001","address":{"system":"code.example.com","path":"acme/shop"}} with the name "r-1001-34-5d41402a" appears twice.`,
 		"findings-post-ref-twice.json":          `Give each raise a different ref: "r1" appears twice.`,
 		"findings-post-answer-ref-twice.json":   `List each ref of created once: "r1" appears twice.`,
 		"findings-post-answer-stage-twice.json": `List each stage of open_blocking once: "build" appears twice.`,
