@@ -48,8 +48,8 @@ const MaxInputs = 768 << 10
 // documents does not run, and the answer's session is session 1. With SharedRun, qory
 // also asks for each later session after the session before it ends, and the answer
 // sets that session, as [NextSessionAnswer] describes. With BaseHeld true, qory makes no
-// merge of the base into the change request before session 1. The BaseHeld of each answer
-// decides the merge after the session that the answer starts. Inputs
+// merge of the base into the change request, in any folder, before session 1. The
+// BaseHeld of each answer decides the merge after the session that the answer starts. Inputs
 // is the step's input as the control plane wrote it, whose shape belongs to the step's
 // schema. A reader ignores a member of the documents that Documents does not have,
 // unless MustUnderstand lists it.
@@ -130,8 +130,9 @@ type Documents struct {
 	SharedRun bool `json:"shared_run,omitempty,case:strict"`
 	// BaseHeld is true when qory holds the merge of the base into the change request before
 	// session 1, for example while the checks of the base fail. The merge runs before qory
-	// sends the session-0 request. Then qory makes no merge and sends that request with no
-	// Base and no BaseVersion. False and absent in the JSON are the same: qory merges the
+	// sends the session-0 request. Then qory makes no merge in any folder, and sends that
+	// request with no Base and no BaseVersion, in the request and in each entry of its
+	// ChangeRequests. False and absent in the JSON are the same: qory merges the
 	// base. It matters for a run whose documents have SharedRun true. BaseHeld does not
 	// decide the merge after a session: the BaseHeld of the [NextSessionAnswer] that starts
 	// the session decides it. To hold the merge before session 1 and after it, the
@@ -809,7 +810,7 @@ type ModelChoice struct {
 // ask which session runs next. It has no verdict: the control plane reads the newest
 // verdict that the run stored after the previous step. qory sends it first with Session
 // 0, before session 1, for every run of a work item that has a change request and for every
-// run whose ChangeRequests lists one: it asks which session runs first, and no session has
+// run whose run documents have ChangeRequests: it asks which session runs first, and no session has
 // ended yet. State and Reason are nil, written as null, exactly when Session is 0. After
 // that, qory sends it after each workflow session
 // that did not pause, with the number of that session. It sends it only for a run whose
@@ -821,8 +822,9 @@ type ModelChoice struct {
 // timeout and interrupted are for a cancelled session only; and the reason gateway_lost
 // is for a failed session only. qory sends the request through Forager's link, and the
 // gateway forwards it to the control plane. A container cannot send it. For a target that
-// is not a repository, qory leaves out DraftVersion, Base and BaseVersion. The answer is
-// [NextSessionAnswer], also for Session 0.
+// is not a repository, qory leaves out DraftVersion, Base and BaseVersion, and the same
+// members of each entry of ChangeRequests. The answer is [NextSessionAnswer], also for
+// Session 0.
 type NextSessionRequest struct {
 	// Session is Forager's number of the session that ended, from 1, as in its
 	// dev.qory.session.exited, or 0 before the first session. qory can run an agent hook
@@ -858,12 +860,50 @@ type NextSessionRequest struct {
 	// repository, the base follows the grammar of [Documents.TargetVersion]. It is left out
 	// when empty, and with Base when qory made no merge.
 	BaseVersion string `json:"base_version,omitempty,case:strict"`
+	// ChangeRequests are the change requests of the run in a folder other than the working
+	// folder ".", one entry for each folder .qory/change-requests/<name>, with what the
+	// merge of the base into that folder did. DraftVersion, Base and BaseVersion of the
+	// request are for the working folder. When BaseHeld holds the merge, qory leaves out
+	// Base and BaseVersion of the request and of every entry. It has 1 to 16 entries, and
+	// is left out when the run has no other folder: absent means none, and an empty list is
+	// refused, so there is one way to say none. No two entries have the same Name. The
+	// schema cannot check that: a reader refuses a request that breaks it. qory lists
+	// /change_requests in MustUnderstand whenever it sends ChangeRequests, because a
+	// control plane that dropped the list would not see what the merge did in the other
+	// folders. A control plane that does not define the list refuses the request, 400
+	// invalid_request. The schema cannot check that qory lists it.
+	ChangeRequests []NextSessionChangeRequest `json:"change_requests,omitempty,case:strict"`
 	// MustUnderstand lists the members of the request that the control plane must
 	// understand, as JSON Pointers counted from the request: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
-// The values of [NextSessionRequest.Base].
+// NextSessionChangeRequest is an entry of [NextSessionRequest.ChangeRequests]: a folder
+// other than the working folder, and what the merge of the base into its change request
+// did. DraftVersion, Base and BaseVersion have the limits and the left-out cases of the
+// members of [NextSessionRequest] with the same names, for this folder. qory leaves out
+// Base and BaseVersion when it made no merge in the folder, and when BaseHeld holds the
+// merge. An entry of a request with Session 0 has no DraftVersion, and for a target that
+// is not a repository an entry has none of the three.
+type NextSessionChangeRequest struct {
+	// Name is the name of the folder, as qory gives it in the qory.change_requests member
+	// of the run's inputs: 1 to 64 characters, lower-case letters, digits and "-", not
+	// starting with "-". The folder is .qory/change-requests/<name>. The control plane
+	// reads no meaning into it beyond telling the folders apart.
+	Name string `json:"name,case:strict"`
+	// DraftVersion is the version of the change request in this folder that the session
+	// that ended worked on, 1 to 256 characters with no line feed. It is left out when empty.
+	DraftVersion string `json:"draft_version,omitempty,case:strict"`
+	// Base is the result of the merge that qory made in this folder: [NextSessionBaseCurrent],
+	// [NextSessionBaseMerged] or [NextSessionBaseConflicted]. It is left out when empty,
+	// and when qory made no merge in the folder.
+	Base string `json:"base,omitempty,case:strict"`
+	// BaseVersion is the version of the base that qory merged, or tried to merge, in this
+	// folder, 1 to 256 characters with no line feed. It is left out when empty, and with Base.
+	BaseVersion string `json:"base_version,omitempty,case:strict"`
+}
+
+// The values of [NextSessionRequest.Base] and [NextSessionChangeRequest.Base].
 const (
 	// NextSessionBaseCurrent: the change request already has the base, and qory merged nothing.
 	NextSessionBaseCurrent = "current"
@@ -916,8 +956,9 @@ type NextSessionAnswer struct {
 	Inputs json.RawMessage `json:"inputs,omitempty,case:strict"`
 	// BaseHeld is true when qory holds the merge of the base into the change request after
 	// the session that the answer starts, for example while the checks of the base fail.
-	// Then qory makes no merge after that session and sends the next-session request for it
-	// with no Base and no BaseVersion. The answer to the session-0 request starts session 1,
+	// Then qory makes no merge after that session in any folder, and sends the next-session
+	// request for it with no Base and no BaseVersion, in the request and in each entry of its
+	// ChangeRequests. The answer to the session-0 request starts session 1,
 	// whether or not its Workflow is the Workflow of the documents. The merge after a session
 	// is also the merge before the next session, because qory sends the request after it.
 	// False and absent in the JSON are the same: qory merges the base after the session.

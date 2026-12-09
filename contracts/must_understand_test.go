@@ -412,7 +412,7 @@ var closedSites = map[string][]string{
 		"/$defs/subject", "/$defs/tier/else",
 	},
 	"run/next-session-answer.schema.json":  {"/oneOf/0", "/oneOf/1"},
-	"run/next-session-request.schema.json": {""},
+	"run/next-session-request.schema.json": {"", "/$defs/change_request"},
 	"run/findings.schema.json":             {"", "/$defs/actor", "/$defs/base_entry", "/$defs/event", "/$defs/finding", "/$defs/place", "/$defs/source"},
 	"run/findings-post.schema.json":        {"", "/$defs/event"},
 	"run/findings-post-answer.schema.json": {"", "/properties/created/items", "/properties/open_blocking/items"},

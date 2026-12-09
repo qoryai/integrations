@@ -458,11 +458,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
     `collection`, `ref`, `write_path` and `why`, all required, and optionally `base_ref`.
     `why` is `source` when the work item came from the change request, and `named` when a
     member named it for this run. qory writes only to the `write_path` of a listed item, and
-    opens or updates no `change_request` entry for it. The control plane also sets `shared_run` to `true` for a
-    run whose `change_requests` lists one. Absent means none, and an empty list is refused.
-    No two items have the same `collection` and `ref`. The schema cannot check that, so a
-    reader
-    calls `Documents.Check` after it decodes the documents. The control plane lists
+    opens or updates no `change_request` entry for it. The control plane also sets
+    `shared_run` to `true` for a run whose run documents have `change_requests`. Absent
+    means none, and an empty list is refused. No two items have the same `collection` and
+    `ref`. The schema cannot check that, so a reader calls `Documents.Check` after it
+    decodes the documents. The control plane lists
     `/change_requests` in `must_understand` whenever it sets the list, so a qory that does
     not define it refuses the documents. `must_understand` takes `/change_requests`, each
     item, and its members. In Go, `Documents.ChangeRequests`, a `[]RunChangeRequest`
@@ -486,6 +486,18 @@ change what an existing reader or program relies on, and notes it under Upgradin
   - The control plane writes a `change_request` entry only for a change request that a run
     opened. It writes none for a change request that a person opened, so it never changes
     its title, text or draft state.
+  - The next-session request may have `change_requests`: 1 to 16 entries, one for each folder
+    other than the working folder `.`. An entry has `name`, the folder's name (1 to 64
+    characters: lower-case letters, digits and `-`, not starting with `-`), and optionally
+    `draft_version`, `base` and `base_version`, with the limits and the left-out cases of the
+    members of the request that have the same names, for that folder. When `base_held` holds
+    the merge, qory leaves out `base` and `base_version` of the request and of every entry.
+    qory lists `/change_requests` in `must_understand` whenever it sends the list, because a
+    control plane that dropped it would not see what the merge did in the other folders, so
+    a control plane that does not define it refuses the request. `must_understand` takes
+    `/change_requests`, each entry and its four members. No two entries have the same `name`:
+    a reader refuses a request that breaks it. In Go, `NextSessionRequest.ChangeRequests`, a
+    `[]NextSessionChangeRequest`.
 - The adapter of a system where change requests are made reports them, and the control plane
   links them to work items, whether the work item's ticket is in the same system or another
   one. The control plane keeps each change request that an adapter reports in a collection
@@ -592,12 +604,13 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The next-session request has a session 0 and three optional members.
   - Session 0, before the first session:
     - qory sends the request with `session` 0 first, for every run of a work item that has a
-      change request and for every run whose `change_requests` lists one, to ask which
-      session runs first. `state` and `reason` are `null`
+      change request and for every run whose run documents have `change_requests`, to ask
+      which session runs first. `state` and `reason` are `null`
       exactly then. The answer schema does not change.
     - The control plane sets `shared_run` to `true` for every run of a work item that has
-      a change request and for every run whose `change_requests` lists one, and not for an
-      Explore run or a run with no change request and no `change_requests`.
+      a change request and for every run whose run documents have `change_requests`, and not
+      for an Explore run or a run with no change request and no `change_requests` in its run
+      documents.
     - When the answer sets a first session whose `workflow` is not the `workflow` of the
       run documents, the `workflow` of the run documents does not run, and the `session` of
       the answer is session 1. An answer that is the end means that no session ran.
@@ -635,10 +648,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   - The contract revision stays 1.
 - `base_held`, an optional boolean, in the run documents and in the next-session answer that
   has `next` `session`.
-  - With `true`, qory makes no merge of the base into the change request, for example while
-    the checks of the base fail. The run documents set it for the merge before session 1, and
-    an answer sets it for the merge after the session that the answer starts. `false` and
-    absent mean the same: qory merges the base.
+  - With `true`, qory makes no merge of the base into the change request, in any folder,
+    for example while the checks of the base fail. The run documents set it for the merge
+    before session 1, and an answer sets it for the merge after the session that the answer
+    starts. `false` and absent mean the same: qory merges the base.
   - An answer with `next` `end` and `base_held` is refused.
   - `must_understand` of the run documents and of the answer takes `/base_held`.
   - In Go, `Documents.BaseHeld` and `NextSessionAnswer.BaseHeld` are `bool` fields, written
@@ -1692,6 +1705,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 - The run state `paused` is accepted by `diagnostics.schema.json` and listed in
   `runs.schema.json`. `outcome.schema.json` says a paused run has ended.
+- `outcome.schema.json` says that the run's push proxy refuses a push that is not a plain
+  push to one of the refs of the push credential.
 
 ## [0.3.0] - 2026-10-12
 

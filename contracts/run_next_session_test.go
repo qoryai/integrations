@@ -2,6 +2,7 @@ package contracts_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -57,6 +58,11 @@ func TestAnAnswerIsOneOfTwoShapes(t *testing.T) {
 			t.Errorf("%s is accepted", name)
 		}
 	}
+}
+
+// entry returns the first entry of the change_requests of the next-session request m.
+func entry(m map[string]any) map[string]any {
+	return m["change_requests"].([]any)[0].(map[string]any)
 }
 
 // withoutKey returns a copy of m without key.
@@ -122,8 +128,29 @@ func TestAnInvalidNextSessionFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 		"next-session-request-reason-interrupted-state-succeeded.json":  func(m map[string]any) { m["state"] = "cancelled" },
 		"next-session-request-reason-gateway-lost-state-cancelled.json": func(m map[string]any) { m["state"] = "failed" },
 		"next-session-request-without-session.json":                     func(m map[string]any) { m["session"] = json.Number("1") },
-		"next-session-refusal-unknown-code.json":                        func(m map[string]any) { m["error"] = "run_ended" },
-		"next-session-refusal-from-gateway.json":                        func(m map[string]any) { m["from"] = "apiary" },
+		"next-session-request-change-requests-empty.json":               func(m map[string]any) { delete(m, "change_requests") },
+		"next-session-request-change-requests-17-entries.json": func(m map[string]any) {
+			m["change_requests"] = m["change_requests"].([]any)[:16]
+		},
+		"next-session-request-change-requests-entry-without-name.json": func(m map[string]any) { entry(m)["name"] = "r-1001-34-5d41402a" },
+		"next-session-request-change-requests-name-empty.json":         func(m map[string]any) { entry(m)["name"] = "r-1001-34-5d41402a" },
+		"next-session-request-change-requests-name-65-characters.json": func(m map[string]any) { entry(m)["name"] = strings.Repeat("a", 64) },
+		"next-session-request-change-requests-name-upper-case.json":    func(m map[string]any) { entry(m)["name"] = "r-1001-34-5d41402a" },
+		"next-session-request-change-requests-name-slash.json":         func(m map[string]any) { entry(m)["name"] = "r-1001-34-5d41402a" },
+		"next-session-request-change-requests-name-leading-hyphen.json": func(m map[string]any) {
+			entry(m)["name"] = "r-1001-34-5d41402a"
+		},
+		"next-session-request-change-requests-base-rebased.json":            func(m map[string]any) { entry(m)["base"] = "merged" },
+		"next-session-request-change-requests-draft-version-line-feed.json": func(m map[string]any) { entry(m)["draft_version"] = "ab" },
+		"next-session-request-change-requests-base-version-empty.json":      func(m map[string]any) { entry(m)["base_version"] = "89abcdef" },
+		"next-session-request-change-requests-entry-string.json": func(m map[string]any) {
+			m["change_requests"] = []any{map[string]any{"name": "r-1001-34-5d41402a"}}
+		},
+		"next-session-request-must-understand-change-requests-names.json": func(m map[string]any) {
+			m["must_understand"] = []any{"/change_requests/0/name"}
+		},
+		"next-session-refusal-unknown-code.json": func(m map[string]any) { m["error"] = "run_ended" },
+		"next-session-refusal-from-gateway.json": func(m map[string]any) { m["from"] = "apiary" },
 	}
 	n := 0
 	for _, f := range runFiles(t, "fixtures/invalid") {
@@ -184,6 +211,10 @@ func TestTheNextSessionTypesMarshalToTheirSchemas(t *testing.T) {
 			`{"session":2,"state":"cancelled","reason":"timeout","draft_version":"0123456789abcdef","base":"conflicted","base_version":"89abcdef"}`},
 		{"next-session-request", contracts.NextSessionRequest{Session: 2, State: &succeeded, Base: contracts.NextSessionBaseCurrent},
 			`{"session":2,"state":"succeeded","reason":null,"base":"current"}`},
+		{"next-session-request", contracts.NextSessionRequest{Session: 2, State: &succeeded, ChangeRequests: []contracts.NextSessionChangeRequest{
+			{Name: "r-1001-34-5d41402a", DraftVersion: "0123456789abcdef", Base: contracts.NextSessionBaseMerged, BaseVersion: "89abcdef"},
+			{Name: "r-1001-35-7c6a180b"}}, MustUnderstand: []string{"/change_requests"}},
+			`{"session":2,"state":"succeeded","reason":null,"change_requests":[{"name":"r-1001-34-5d41402a","draft_version":"0123456789abcdef","base":"merged","base_version":"89abcdef"},{"name":"r-1001-35-7c6a180b"}],"must_understand":["/change_requests"]}`},
 		{"next-session-answer", contracts.NextSessionAnswer{Next: contracts.NextSessionKindEnd}, `{"next":"end"}`},
 		{"next-session-answer", contracts.NextSessionAnswer{Next: contracts.NextSessionKindEnd, Workflow: "build", Session: 3},
 			`{"next":"end"}`},
@@ -336,6 +367,90 @@ func TestTheNextSessionRequestAtSessionZero(t *testing.T) {
 	} {
 		if err := validate(schema, []byte(c.doc)); (err == nil) != c.ok {
 			t.Errorf("%s: %v, want accepted %v", c.doc, err, c.ok)
+		}
+	}
+}
+
+// TestTheNextSessionRequestChangeRequests pins the rules of change_requests: 1 to 16
+// entries, each an object with a name of 1 to 64 lower-case letters, digits and hyphens
+// that does not start with a hyphen, and the optional members draft_version, base and
+// base_version with the rules of the members of the request that have the same names; and
+// that must_understand accepts /change_requests, an index and the four members of an entry,
+// and refuses another member, a sign or a leading zero in the index. The schema leaves a
+// name that two entries have to the reader.
+func TestTheNextSessionRequestChangeRequests(t *testing.T) {
+	schema := compileRun(t, runSchema("next-session-request"))
+	head := `{"session":2,"state":"succeeded","reason":null,`
+	entries := func(n int) string {
+		var e []string
+		for i := range n {
+			e = append(e, fmt.Sprintf(`{"name":"folder-%d"}`, i))
+		}
+		return strings.Join(e, ",")
+	}
+	for _, c := range []struct {
+		doc string
+		ok  bool
+	}{
+		{head + `"change_requests":[{"name":"a"}]}`, true},
+		{head + `"change_requests":[` + entries(16) + `]}`, true},
+		{head + `"change_requests":[` + entries(17) + `]}`, false},
+		{head + `"change_requests":[]}`, false},
+		{head + `"change_requests":null}`, false},
+		{head + `"change_requests":{}}`, false},
+		{head + `"change_requests":["a"]}`, false},
+		{head + `"change_requests":[{}]}`, false},
+		{head + `"change_requests":[{"name":null}]}`, false},
+		{head + `"change_requests":[{"name":7}]}`, false},
+		{head + `"change_requests":[{"name":"` + strings.Repeat("a", 64) + `"}]}`, true},
+		{head + `"change_requests":[{"name":"` + strings.Repeat("a", 65) + `"}]}`, false},
+		{head + `"change_requests":[{"name":"7-up"}]}`, true},
+		{head + `"change_requests":[{"name":"a-"}]}`, true},
+		{head + `"change_requests":[{"name":"-a"}]}`, false},
+		{head + `"change_requests":[{"name":"a b"}]}`, false},
+		{head + `"change_requests":[{"name":"a_b"}]}`, false},
+		{head + `"change_requests":[{"name":"a.b"}]}`, false},
+		{head + `"change_requests":[{"name":"a\nb"}]}`, false},
+		{head + `"change_requests":[{"name":"a\n"}]}`, false},
+		{head + `"change_requests":[{"name":"\u00e4"}]}`, false},
+		{head + `"change_requests":[{"name":"a","draft_version":"` + strings.Repeat("a", 256) + `"}]}`, true},
+		{head + `"change_requests":[{"name":"a","draft_version":"` + strings.Repeat("a", 257) + `"}]}`, false},
+		{head + `"change_requests":[{"name":"a","draft_version":""}]}`, false},
+		{head + `"change_requests":[{"name":"a","draft_version":null}]}`, false},
+		{head + `"change_requests":[{"name":"a","base_version":"` + strings.Repeat("a", 257) + `"}]}`, false},
+		{head + `"change_requests":[{"name":"a","base":"current"}]}`, true},
+		{head + `"change_requests":[{"name":"a","base":"merged","base_version":"89abcdef"}]}`, true},
+		{head + `"change_requests":[{"name":"a","base":"conflicted"}]}`, true},
+		{head + `"change_requests":[{"name":"a","base":null}]}`, false},
+		{head + `"change_requests":[{"name":"a","base":"Merged"}]}`, false},
+		{head + `"change_requests":[{"name":"a","extra":1}]}`, true},
+		{`{"session":0,"state":null,"reason":null,"change_requests":[{"name":"a","base":"merged"}]}`, true},
+		{head + `"change_requests":[{"name":"a"}],"must_understand":["/change_requests"]}`, true},
+		{head + `"must_understand":["/change_requests/0"]}`, true},
+		{head + `"must_understand":["/change_requests/16"]}`, true},
+		{head + `"must_understand":["/change_requests/0/name","/change_requests/0/draft_version","/change_requests/0/base","/change_requests/0/base_version"]}`, true},
+		{head + `"must_understand":["/change_requests/0/names"]}`, false},
+		{head + `"must_understand":["/change_requests/0/"]}`, false},
+		{head + `"must_understand":["/change_requests/-1"]}`, false},
+		{head + `"must_understand":["/change_requests/01"]}`, false},
+		{head + `"must_understand":["/change_requests/x"]}`, false},
+		{head + `"must_understand":["/change_requests/"]}`, false},
+		{head + `"must_understand":["/change_requests/0/base_held"]}`, false},
+	} {
+		if err := validate(schema, []byte(c.doc)); (err == nil) != c.ok {
+			t.Errorf("%s: %v, want accepted %v", c.doc, err, c.ok)
+		}
+	}
+	for _, p := range []string{"/change_requests", "/change_requests/0", "/change_requests/0/name", "/change_requests/0/draft_version", "/change_requests/0/base", "/change_requests/0/base_version"} {
+		doc := []byte(`{"session":0,"state":null,"reason":null,"must_understand":["` + p + `"]}`)
+		if err := contracts.CheckMustUnderstand(doc, contracts.NextSessionRequest{}); err != nil {
+			t.Errorf("the Go type does not define %s: %v", p, err)
+		}
+	}
+	for _, p := range []string{"/change_requests/0/names", "/change_requests/0/base_held"} {
+		doc := []byte(`{"session":0,"state":null,"reason":null,"must_understand":["` + p + `"]}`)
+		if err := contracts.CheckMustUnderstand(doc, contracts.NextSessionRequest{}); err == nil {
+			t.Errorf("the Go type defines %s", p)
 		}
 	}
 }
