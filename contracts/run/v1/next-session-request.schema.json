@@ -136,7 +136,7 @@
           "$ref": "#/$defs/base"
         },
         "base_version": {
-          "description": "The version of the base that qory merged, or tried to merge, in this folder, 1 to 256 characters with no line feed. qory leaves it out with base.",
+          "description": "The version of the base that qory merged, or tried to merge, in this folder, 1 to 256 characters with no line feed. When base is merged, the control plane replaces the stored base of the entry of bases with this name. qory leaves it out with base.",
           "$ref": "#/$defs/version"
         }
       }
@@ -181,7 +181,7 @@
       "$ref": "#/$defs/base"
     },
     "base_version": {
-      "description": "The version of the base that qory merged, or tried to merge, 1 to 256 characters with no line feed. When base is merged, the control plane replaces the stored base of the findings (base in bases of findings.schema.json) with base_version, so that checks of scope and freeze measure from the new merge base, and a request to write findings no longer gets the refusal base_changed. When base is merged and base_version is absent, the control plane replaces nothing. The control plane refuses a base_version that does not fit the stored base of the target's kind with 400 invalid_request: for a repository, the base follows the grammar of target_version in documents.schema.json. base_version is left out with base.",
+      "description": "The version of the base that qory merged, or tried to merge, 1 to 256 characters with no line feed. When base is merged, the control plane replaces the stored base of the findings (base in bases of findings.schema.json) with base_version (the one with no name), so that checks of scope and freeze measure from the new merge base, and a request to write findings no longer gets the refusal base_changed. When base is merged and base_version is absent, the control plane replaces nothing. The control plane refuses a base_version that does not fit the stored base of the target's kind with 400 invalid_request: for a repository, the base follows the grammar of target_version in documents.schema.json. base_version is left out with base.",
       "$ref": "#/$defs/version"
     },
     "change_requests": {

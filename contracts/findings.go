@@ -8,14 +8,14 @@ import (
 
 // Findings is the 200 answer to GET /v1/runs/<id>/findings, run/v1
 // findings.schema.json: the findings of the run's work item on the run's targets, open
-// ones first, each with its events, and the base of each target, as of the current take in
-// of the work item (see [FindingBase]). A finding is one
-// problem that a reviewer, a check, a criterion, a scenario or a hook raised about a
-// target. Qory Apiary keeps the findings and mints their ids. A reader ignores a member
-// that Findings does not have, unless MustUnderstand lists it.
+// ones first, each with its events, and the base of each target and name, as of the
+// current take in of the work item (see [FindingBase]). A finding is one problem that a
+// reviewer, a check, a criterion, a scenario or a hook raised about a target. Qory Apiary
+// keeps the findings and mints their ids. A reader ignores a member that Findings does
+// not have, unless MustUnderstand lists it.
 type Findings struct {
-	// Bases has one entry for each target whose base Qory Apiary has stored, at most 20. A
-	// target with no earlier version has no entry.
+	// Bases has one entry for each target and name whose base Qory Apiary has stored, at
+	// most 20. A target with no earlier version has no entry.
 	Bases []FindingBase `json:"bases,case:strict"`
 	// Findings are at most 500.
 	Findings []Finding `json:"findings,case:strict"`
@@ -41,11 +41,19 @@ func (f Findings) MarshalJSON() ([]byte, error) {
 // work item on the target started from, or the base_version of the newest next-session
 // request that reported base merged. A take in is one start of the work item in Qory
 // Apiary, and taking the work item in again starts a new take in. Qory Apiary stores the
-// base for each take in and each target from the first request that has it. It replaces
+// base for each take in and each target and name from the first request that has it. It replaces
 // the stored base when a next-session request reports base merged with a base_version, and
-// refuses any other base that differs from the stored one.
+// refuses any other base that differs from the stored one. A change request folder other
+// than the working folder has an entry with the same Target and its Name.
 type FindingBase struct {
 	Target Target `json:"target,case:strict"`
+	// Name is the name of the folder of a change request other than the working folder, as
+	// qory gives it in the qory.change_requests member of the run's inputs: 1 to 64
+	// characters, lower-case letters, digits and "-", not starting with "-". It is left out
+	// for the working folder. The BaseVersion of the [NextSessionChangeRequest] with this
+	// Name replaces the stored base of the entry with this Name, and the BaseVersion of the
+	// [NextSessionRequest] replaces the one with no Name.
+	Name string `json:"name,omitempty,case:strict"`
 	// Base follows the grammar of [Documents.TargetVersion].
 	Base string `json:"base,case:strict"`
 }
@@ -129,11 +137,12 @@ type FindingActor struct {
 // findings-post.schema.json: a batch of events that qory writes after a round. The answer
 // is [FindingsPostAnswer]. Qory Apiary refuses a request with a [FindingsRefusal].
 type FindingsPost struct {
-	// Bases are the bases of the targets that the batch concerns. Qory Apiary stores a
-	// base for each take in of the work item and each target from the first request that has
-	// it. It replaces the stored base when a next-session request reports base merged with a
-	// base_version, and refuses any other base that differs from the stored one with the code
-	// base_changed. At most 20, and at least 1 when Events is empty.
+	// Bases are the bases of the targets and names that the batch concerns. Qory Apiary
+	// stores a base for each take in of the work item and each target and name from the
+	// first request that has it. It replaces the stored base when a next-session request
+	// reports base merged with a base_version, and refuses any other base that differs from
+	// the stored one with the code base_changed. At most 20, and at least 1 when Events is
+	// empty.
 	Bases []FindingBase `json:"bases,omitempty,case:strict"`
 	// Events are 0 to 100. Events may be empty only when Bases has at least one entry:
 	// Qory Apiary then stores the bases and writes no event. A batch with no event and no
@@ -183,9 +192,9 @@ type FindingsPostEvent struct {
 
 // Check reports the first of these rules of findings-post.schema.json that the batch
 // breaks: Events is empty only when Bases has at least one entry; no two entries of Bases
-// have the same target; and no two events have the same Ref. The schema cannot check the
-// last two. Each message starts with the fix. A writer calls it before it sends the batch,
-// and Qory Apiary applies the same rules.
+// have the same Target and Name; and no two events have the same Ref. The schema cannot
+// check the last two. Each message starts with the fix. A writer calls it before it sends
+// the batch, and Qory Apiary applies the same rules.
 func (p FindingsPost) Check() error {
 	if len(p.Events) == 0 && len(p.Bases) == 0 {
 		return errors.New("Add an event or a base: events and bases are both empty.")
@@ -206,18 +215,23 @@ func (p FindingsPost) Check() error {
 	return nil
 }
 
-// checkBases reports the first target that two entries of bases have.
+// checkBases reports the first target and name that two entries of bases have.
 func checkBases(bases []FindingBase) error {
-	targets := make(map[string]bool, len(bases))
+	type baseKey struct{ target, name string }
+	seen := make(map[baseKey]bool, len(bases))
 	for _, b := range bases {
-		key, err := json.Marshal(b.Target)
+		target, err := json.Marshal(b.Target)
 		if err != nil {
 			return err
 		}
-		if targets[string(key)] {
-			return fmt.Errorf("List the base of each target once: %s appears twice.", key)
+		key := baseKey{string(target), b.Name}
+		if seen[key] {
+			if b.Name != "" {
+				return fmt.Errorf("List the base of each target and name once: %s with the name %q appears twice.", target, b.Name)
+			}
+			return fmt.Errorf("List the base of each target once: %s appears twice.", target)
 		}
-		targets[string(key)] = true
+		seen[key] = true
 	}
 	return nil
 }
@@ -276,7 +290,7 @@ type FindingsRefusal struct {
 
 // Check reports the first rule of findings.schema.json that the answer breaks and that the
 // schema does not express: no two findings have the same ID, and no two entries of Bases
-// have the same target.
+// have the same Target and Name.
 func (f Findings) Check() error {
 	ids := make(map[string]bool, len(f.Findings))
 	for _, e := range f.Findings {

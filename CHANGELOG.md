@@ -498,6 +498,17 @@ change what an existing reader or program relies on, and notes it under Upgradin
     `/change_requests`, each entry and its four members. No two entries have the same `name`:
     a reader refuses a request that breaks it. In Go, `NextSessionRequest.ChangeRequests`, a
     `[]NextSessionChangeRequest`.
+  - An entry of `bases` in the findings answer and in a findings post may have `name`: the
+    name of the change request folder, in the pattern of `name` in `change_requests` of the
+    next-session request. An entry with no `name` is the base of the working folder `.`.
+    Two folders of one repository have entries with the same `target` and different names,
+    and no two entries have the same `target` and `name`: `Findings.Check` and
+    `FindingsPost.Check` refuse a list that breaks it. The `base_version` of an entry of
+    `change_requests` in a next-session request replaces the stored base of the entry with
+    that `name`, and the `base_version` of the request replaces the one with no `name`. A
+    writer lists `/bases/N/name` in `must_understand` whenever it sets `name` for entry N,
+    so a reader that does not define it refuses the document instead of merging the bases
+    of two folders. `must_understand` accepts `/bases/N/name`. In Go, `FindingBase.Name`.
 - The adapter of a system where change requests are made reports them, and the control plane
   links them to work items, whether the work item's ticket is in the same system or another
   one. The control plane keeps each change request that an adapter reports in a collection

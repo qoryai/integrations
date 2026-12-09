@@ -1468,3 +1468,41 @@ func TestTheDocumentsThatListBuildInMustUnderstandAreValid(t *testing.T) {
 		t.Errorf("CheckMustUnderstand refuses documents/build-must-understand.json: %v", err)
 	}
 }
+
+// TestTheMustUnderstandOfTheFindingsDocumentsTakesTheNameOfABase pins that the
+// must_understand of findings and of findings-post accepts /bases/N/name, and refuses a
+// pointer to a member that the entry does not have, and that CheckMustUnderstand resolves
+// the same pointers through the Go type of the document.
+func TestTheMustUnderstandOfTheFindingsDocumentsTakesTheNameOfABase(t *testing.T) {
+	for _, c := range []struct {
+		schema string
+		valid  string
+		goes   any
+	}{
+		{"findings", "findings/bases-named.json", contracts.Findings{}},
+		{"findings-post", "findings-post/bases-named.json", contracts.FindingsPost{}},
+	} {
+		schema := compileRun(t, runSchema(c.schema))
+		for pointer, ok := range map[string]bool{
+			"/bases/0/name":   true,
+			"/bases/1/name":   true,
+			"/bases/0/base":   true,
+			"/bases/0/names":  false,
+			"/bases/01/name":  false,
+			"/bases/0/name/0": false,
+		} {
+			doc := fixture(t, c.valid)
+			doc["must_understand"] = []any{pointer}
+			if got := schema.Validate(doc); (got == nil) != ok {
+				t.Errorf("%s: must_understand with %s: %v, want accepted %v", c.schema, pointer, got, ok)
+			}
+			b, err := json.Marshal(doc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := contracts.CheckMustUnderstand(b, c.goes); (got == nil) != ok {
+				t.Errorf("%s: CheckMustUnderstand with %s: %v, want accepted %v", c.schema, pointer, got, ok)
+			}
+		}
+	}
+}
