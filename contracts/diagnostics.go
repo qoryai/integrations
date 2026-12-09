@@ -24,7 +24,7 @@ const (
 	// characters in all.
 	RunListQueryWorkflow = "workflow"
 	// RunListQueryState selects the runs in one state: pending, running, completed,
-	// failed, cancelled or lost. Any other value is refused.
+	// failed, cancelled, paused or lost. Any other value is refused.
 	RunListQueryState = "state"
 	// RunListQuerySince selects the runs created at or after a time, RFC 3339 in UTC
 	// ending in Z, with seconds 00 to 59, and at most 9 fraction digits.
@@ -79,7 +79,7 @@ func (l RunList) MarshalJSON() ([]byte, error) {
 // has not started. Times are RFC 3339 in UTC with whole seconds.
 //
 // State is the run's state, 1 to 32 lower-case letters and underscores. The states
-// written today are pending, running, completed, failed, cancelled and lost. A reader
+// written today are pending, running, completed, failed, cancelled, paused and lost. A reader
 // accepts a state that is not in this list, and shows it as it is.
 //
 // DurationSeconds is how long the run ran, in whole seconds, rounded down, from
