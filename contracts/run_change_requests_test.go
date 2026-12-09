@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,7 +16,7 @@ import (
 // TestChangeRequestsOfTheRunDocumentsHaveTheirLimits pins change_requests of the run
 // documents: 1 to 16 items are accepted, 0 and 17 are refused, and the list is absent
 // when the run has none. An item has collection, ref, write_path and why, all required, and
-// why is source or named.
+// why is source or named. base_ref is optional and has the rule of write_path.
 func TestChangeRequestsOfTheRunDocumentsHaveTheirLimits(t *testing.T) {
 	schema := compileRun(t, runSchema("documents"))
 	items := func(n int) []any {
@@ -63,6 +64,18 @@ func TestChangeRequestsOfTheRunDocumentsHaveTheirLimits(t *testing.T) {
 		{"a write_path of spaces", inFirst("write_path", "   "), true},
 		{"a write_path with a NUL", inFirst("write_path", "a\u0000b"), false},
 		{"a write_path that is a number", inFirst("write_path", 1), false},
+		{"a base_ref of a branch with a slash", inFirst("base_ref", "release/2"), true},
+		{"a base_ref of 255 characters", inFirst("base_ref", strings.Repeat("é", 255)), true},
+		{"a base_ref of 256 characters", inFirst("base_ref", strings.Repeat("é", 256)), false},
+		{"an empty base_ref", inFirst("base_ref", ""), false},
+		{"a base_ref with a line feed", inFirst("base_ref", "a\nb"), false},
+		{"a base_ref with a trailing line feed", inFirst("base_ref", "a\n"), false},
+		{"a base_ref with a line separator", inFirst("base_ref", "a\u2028b"), false},
+		{"a base_ref with a zero-width space", inFirst("base_ref", "a\u200bb"), false},
+		{"a base_ref with a zero-width joiner", inFirst("base_ref", "a\u200db"), true},
+		{"a base_ref with a NUL", inFirst("base_ref", "a\u0000b"), false},
+		{"a base_ref that is true", inFirst("base_ref", true), false},
+		{"a base_ref that is null", inFirst("base_ref", nil), false},
 		{"a member that the schema does not define", inFirst("head_sha", "0123456789abcdef"), true},
 	} {
 		doc := fixture(t, "documents/change-requests-source.json")
@@ -130,8 +143,11 @@ func TestTheMustUnderstandOfTheRunDocumentsTakesChangeRequests(t *testing.T) {
 		"/change_requests/0/ref":          true,
 		"/change_requests/0/write_path":   true,
 		"/change_requests/0/why":          true,
+		"/change_requests/0/base_ref":     true,
 		"/change_requests/01":             false,
 		"/change_requests/0/write_paths":  false,
+		"/change_requests/0/base_refs":    false,
+		"/change_requests/0/base_ref/0":   false,
 		"/change_requests/0/head_sha":     false,
 		"/change_requests/0/why/0":        false,
 		"/change_requests/0/ref/0":        false,
@@ -158,12 +174,15 @@ func TestTheMustUnderstandOfTheRunDocumentsTakesChangeRequests(t *testing.T) {
 // TestTheChangeRequestsFixturesReadIntoTheirGoType pins that each fixture of run documents
 // with change_requests reads into [contracts.Documents] with no member left over, writes
 // back to the same JSON, has /change_requests in its must_understand, and passes
-// Documents.Check, and that the two values of why are the constants.
+// Documents.Check, and that the two values of why are the constants. It also pins that the
+// fixtures have items with and without base_ref, and that must_understand lists
+// /change_requests/N/base_ref for each item N that has one.
 func TestTheChangeRequestsFixturesReadIntoTheirGoType(t *testing.T) {
 	if contracts.ChangeRequestSource != "source" || contracts.ChangeRequestNamed != "named" {
 		t.Errorf("the values of why are %q and %q, want source and named", contracts.ChangeRequestSource, contracts.ChangeRequestNamed)
 	}
 	why := map[string]int{}
+	withBase, withoutBase := 0, 0
 	n := 0
 	for _, f := range runFiles(t, "fixtures/documents") {
 		if !strings.HasPrefix(path.Base(f), "change-requests-") {
@@ -181,12 +200,24 @@ func TestTheChangeRequestsFixturesReadIntoTheirGoType(t *testing.T) {
 		if len(d.ChangeRequests) == 0 {
 			t.Errorf("%s reads with no change_requests", f)
 		}
-		for _, e := range d.ChangeRequests {
-			why[e.Why]++
-		}
 		var members map[string]json.RawMessage
 		if err := json.Unmarshal(b, &members); err != nil {
 			t.Fatal(err)
+		}
+		var mustUnderstand []string
+		if err := json.Unmarshal(members["must_understand"], &mustUnderstand); err != nil {
+			t.Fatalf("%s: must_understand: %v", f, err)
+		}
+		for i, e := range d.ChangeRequests {
+			why[e.Why]++
+			if e.BaseRef == "" {
+				withoutBase++
+				continue
+			}
+			withBase++
+			if pointer := fmt.Sprintf("/change_requests/%d/base_ref", i); !slices.Contains(mustUnderstand, pointer) {
+				t.Errorf("%s: item %d has base_ref and its must_understand does not list %s", f, i, pointer)
+			}
 		}
 		out, err := json.Marshal(d.ChangeRequests)
 		if err != nil {
@@ -208,6 +239,9 @@ func TestTheChangeRequestsFixturesReadIntoTheirGoType(t *testing.T) {
 	}
 	if n < 3 {
 		t.Errorf("fixtures/documents has %d documents with change_requests, want 3 or more", n)
+	}
+	if withBase == 0 || withoutBase == 0 {
+		t.Errorf("the fixtures have %d items with base_ref and %d without, want 1 or more of each", withBase, withoutBase)
 	}
 	if why[contracts.ChangeRequestSource] == 0 || why[contracts.ChangeRequestNamed] == 0 {
 		t.Errorf("the fixtures have %d items with why source and %d with why named, want 1 or more of each", why[contracts.ChangeRequestSource], why[contracts.ChangeRequestNamed])

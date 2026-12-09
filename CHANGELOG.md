@@ -455,19 +455,34 @@ change what an existing reader or program relies on, and notes it under Upgradin
   - An adapter sends `change.review_commented` for every change request that the control
     plane holds, not only for those that a run opened.
   - The run documents may have `change_requests`, 1 to 16 items. Each item has
-    `collection`, `ref`, `write_path` and `why`, all required. `why` is `source` when the
-    work item came from the change request, and `named` when a member named it for this run.
-    qory writes only to the `write_path` of a listed item, and opens or updates no
-    `change_request` entry for it. The control plane also sets `shared_run` to `true` for a
+    `collection`, `ref`, `write_path` and `why`, all required, and optionally `base_ref`.
+    `why` is `source` when the work item came from the change request, and `named` when a
+    member named it for this run. qory writes only to the `write_path` of a listed item, and
+    opens or updates no `change_request` entry for it. The control plane also sets `shared_run` to `true` for a
     run whose `change_requests` lists one. Absent means none, and an empty list is refused.
     No two items have the same `collection` and `ref`. The schema cannot check that, so a
     reader
     calls `Documents.Check` after it decodes the documents. The control plane lists
     `/change_requests` in `must_understand` whenever it sets the list, so a qory that does
     not define it refuses the documents. `must_understand` takes `/change_requests`, each
-    item, and its four members. In Go, `Documents.ChangeRequests`, a `[]RunChangeRequest`
+    item, and its members. In Go, `Documents.ChangeRequests`, a `[]RunChangeRequest`
     with `Collection`, `Ref`, `WritePath` and `Why`, and the constants `ChangeRequestSource`
     and `ChangeRequestNamed`.
+  - An item of `change_requests` may have `base_ref`: the ref that the change request merges
+    into, with the rule of `write_path`. For a pull request it is the branch that the pull
+    request targets. qory merges the base into the change request before session 1 and after
+    sessions. When `base_ref` is absent, the base is the default of the collection. The
+    control plane lists `/change_requests/N/base_ref` in `must_understand` whenever it sets
+    `base_ref` for item N, so a qory that does not define it refuses the documents instead
+    of merging the wrong base. In Go, `RunChangeRequest.BaseRef`.
+  - A change in `POST /v1/changes-seen` may have `base_ref`, beside `write_path`: the ref that
+    the change request merges into, with the rule of `write_path`. For a pull request it is
+    the branch that the pull request targets. It is absent when the adapter has none to
+    send. The control plane holds it with the change request, and the newest `time` for a
+    `ref` replaces it, so a body without `base_ref` removes the one that the control plane
+    held. `must_understand` takes `/changes/N/base_ref`. The control plane takes the
+    `base_ref` of a change request in the run documents from it. In Go,
+    `SeenChange.BaseRef`.
   - The control plane writes a `change_request` entry only for a change request that a run
     opened. It writes none for a change request that a person opened, so it never changes
     its title, text or draft state.
@@ -489,10 +504,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
     seven are required, and an adapter that has no link, address or text sends `[]`. A text
     is never empty, and an adapter never cuts one: it leaves out a text of more than 300
     characters.
-  - The adapter sends it when a change request opens, is edited or gets commits, and on the
-    periodic check. The newest `time` for a `ref` of a collection replaces what the control
-    plane holds: an older `time` changes nothing, and the adapter takes `time` from its clock
-    before it reads the change request, so a late request never moves one backwards. A
+  - The adapter sends it when a change request opens, is edited, gets commits or changes
+    its base, and on the periodic check. The newest `time` for a `ref` of a collection
+    replaces what the control plane holds: an older `time` changes nothing, and the adapter
+    takes `time` from its clock before it reads the change request, so a late request never
+    moves one backwards. A
     listing covers the open change requests of the collection. A complete listing tells the
     control plane which open change requests it missed, and never closes or removes one.
     Only `change.accepted` and `change.closed` end a change request.

@@ -35,7 +35,8 @@ func seenChanges(n int) []any {
 // TestAChangesSeenBodyHasItsLimits pins each bound of POST /v1/changes-seen: 1 to 100
 // changes on an event and 0 to 100 on a listing part, and in each change the ref, the
 // title, 0 to 32 links, 0 to 32 urls, and 0 to 64 texts of 1 to 300 characters, all of
-// which are required, and an optional write_path of 1 to 255 characters.
+// which are required, and an optional write_path and an optional base_ref, each of 1 to
+// 255 characters.
 func TestAChangesSeenBodyHasItsLimits(t *testing.T) {
 	schema := compile(t, "changes-seen.schema.json")
 	httpsURL := func(i int) any { return fmt.Sprintf("https://tracker.example.com/browse/SHOP-%d", i+1) }
@@ -115,6 +116,29 @@ func TestAChangesSeenBodyHasItsLimits(t *testing.T) {
 		{"a write_path with a DEL", seenEvent, inSeenChange("write_path", "shop\u007f-12"), false},
 		{"a write_path that is null", seenEvent, inSeenChange("write_path", nil), false},
 		{"a write_path that is a number", seenEvent, inSeenChange("write_path", 12), false},
+		{"a base_ref of a branch", seenEvent, inSeenChange("base_ref", "main"), true},
+		{"a base_ref of a branch with a slash and braces", seenEvent, inSeenChange("base_ref", "release/{2}"), true},
+		{"a base_ref of one character", seenEvent, inSeenChange("base_ref", "a"), true},
+		{"a base_ref of 255 characters", seenEvent, inSeenChange("base_ref", strings.Repeat("é", 255)), true},
+		{"a base_ref of 256 characters", seenEvent, inSeenChange("base_ref", strings.Repeat("é", 256)), false},
+		{"an empty base_ref", seenEvent, inSeenChange("base_ref", ""), false},
+		{"a base_ref with a line feed", seenEvent, inSeenChange("base_ref", "release\n2"), false},
+		{"a base_ref with a next line", seenEvent, inSeenChange("base_ref", "release\u00852"), false},
+		{"a base_ref with a line separator", seenEvent, inSeenChange("base_ref", "release\u20282"), false},
+		{"a base_ref with a paragraph separator", seenEvent, inSeenChange("base_ref", "release\u20292"), false},
+		{"a base_ref with a trailing line feed", seenEvent, inSeenChange("base_ref", "release-2\n"), false},
+		{"a base_ref with a zero-width space", seenEvent, inSeenChange("base_ref", "release\u200b2"), false},
+		{"a base_ref with a zero-width joiner", seenEvent, inSeenChange("base_ref", "release\u200d2"), true},
+		{"a base_ref of spaces", seenEvent, inSeenChange("base_ref", "   "), true},
+		{"a base_ref with a tab", seenEvent, inSeenChange("base_ref", "release\t2"), false},
+		{"a base_ref with a NUL", seenEvent, inSeenChange("base_ref", "release\u00002"), false},
+		{"a base_ref with a DEL", seenEvent, inSeenChange("base_ref", "release\u007f2"), false},
+		{"a base_ref that is null", seenEvent, inSeenChange("base_ref", nil), false},
+		{"a base_ref that is a number", seenEvent, inSeenChange("base_ref", 2), false},
+		{"a base_ref and a write_path", seenEvent, func(d map[string]any) {
+			inSeenChange("write_path", "shop-12-delivery-date")(d)
+			inSeenChange("base_ref", "main")(d)
+		}, true},
 		{"a listing on an event", seenEvent, set("listing", map[string]any{"id": "changes-1", "part": 1, "started_at": "2026-12-08T08:59:00Z", "complete": true}), true},
 		{"a listing without complete", seenListing, func(d map[string]any) { delete(d["listing"].(map[string]any), "complete") }, false},
 		{"a listing part 0", seenListing, func(d map[string]any) { d["listing"].(map[string]any)["part"] = 0 }, false},
@@ -142,6 +166,9 @@ func TestTheMustUnderstandOfAChangesSeenBodyTakesItsMembers(t *testing.T) {
 		{[]string{"/changes/0/write_path", "/changes/99/write_path"}, true},
 		{[]string{"/changes/0/write_path/0"}, false},
 		{[]string{"/changes/0/write_paths"}, false},
+		{[]string{"/changes/0/base_ref", "/changes/99/base_ref"}, true},
+		{[]string{"/changes/0/base_ref/0"}, false},
+		{[]string{"/changes/0/base_refs"}, false},
 		{[]string{"/changes/01"}, false},
 		{[]string{"/changes/0/body"}, false},
 		{[]string{"/changes/0/state"}, false},
@@ -175,6 +202,62 @@ func TestAChangesSeenFixtureReadsIntoItsType(t *testing.T) {
 		if err := validate(schema, out); err != nil {
 			t.Errorf("%s writes back to a body that the schema refuses: %v", f, err)
 		}
+	}
+}
+
+// TestASeenChangeReadsAndWritesItsBaseRef pins that the fixtures of changes-seen with a
+// base_ref read it into SeenChange.BaseRef and write it back, that a change without one
+// has an empty BaseRef and writes no base_ref member, and that the fixtures have both.
+func TestASeenChangeReadsAndWritesItsBaseRef(t *testing.T) {
+	with, without := 0, 0
+	for _, f := range files(t, "fixtures/adapter/changes-seen") {
+		var raw struct {
+			Changes []map[string]json.RawMessage `json:"changes"`
+		}
+		if err := json.Unmarshal(read(t, f), &raw); err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		var body contracts.ChangesSeen
+		if err := json.Unmarshal(read(t, f), &body); err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		out, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var written struct {
+			Changes []map[string]json.RawMessage `json:"changes"`
+		}
+		if err := json.Unmarshal(out, &written); err != nil {
+			t.Fatal(err)
+		}
+		for i, c := range raw.Changes {
+			want, has := c["base_ref"]
+			if !has {
+				without++
+				if body.Changes[i].BaseRef != "" {
+					t.Errorf("%s: change %d has BaseRef %q, want empty", f, i, body.Changes[i].BaseRef)
+				}
+				if _, ok := written.Changes[i]["base_ref"]; ok {
+					t.Errorf("%s: change %d writes base_ref, want none", f, i)
+				}
+				continue
+			}
+			with++
+			var v string
+			if err := json.Unmarshal(want, &v); err != nil {
+				t.Fatal(err)
+			}
+			if body.Changes[i].BaseRef != v {
+				t.Errorf("%s: change %d has BaseRef %q, want %q", f, i, body.Changes[i].BaseRef, v)
+			}
+			if string(written.Changes[i]["base_ref"]) != string(want) {
+				t.Errorf("%s: change %d writes base_ref %s, want %s", f, i, written.Changes[i]["base_ref"], want)
+			}
+		}
+	}
+	if with == 0 || without == 0 {
+		t.Errorf("the fixtures have %d changes with base_ref and %d without, want 1 or more of each", with, without)
 	}
 }
 

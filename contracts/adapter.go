@@ -283,12 +283,15 @@ func (c ChangesSeen) MarshalJSON() ([]byte, error) {
 // key, such as the branch name and the commit subjects, 0 to 64 strings of 1 to 300
 // characters, which the adapter never cuts. A nil Links, URLs or Texts marshals as an empty
 // list, since the schema requires each. WritePath is the path inside the collection where a
-// run writes to update the change request, 1 to 255 characters (code points), with no control character, no U+2028 or U+2029, and no format character other than U+200C and U+200D: for a pull
-// request its head branch, for a reply to a customer the draft reply's id, for an
-// advertising change the draft change set's id. It is empty, and left out of the JSON, when
-// the change request is outside the collection, such as a pull request from a fork, or when
-// the adapter cannot write there. A reader that finds none knows that a run cannot write
-// there.
+// run writes to update the change request, 1 to 255 characters (code points), with no
+// control character, no U+2028 or U+2029, and no format character other than U+200C and
+// U+200D: for a pull request its head branch, for a reply to a customer the draft reply's
+// id, for an advertising change the draft change set's id. It is empty, and left out of the
+// JSON, when the change request is outside the collection, such as a pull request from a
+// fork, or when the adapter cannot write there. A reader that finds none knows that a run
+// cannot write there. BaseRef is the ref that the change request merges into, with the rule
+// of WritePath: for a pull request, the branch that the pull request targets. It is empty,
+// and left out of the JSON, when the adapter has none to send.
 type SeenChange struct {
 	Ref        string   `json:"ref,case:strict"`
 	URL        string   `json:"url,case:strict"`
@@ -298,6 +301,7 @@ type SeenChange struct {
 	URLs       []string `json:"urls,case:strict"`
 	Texts      []string `json:"texts,case:strict"`
 	WritePath  string   `json:"write_path,omitempty,case:strict"`
+	BaseRef    string   `json:"base_ref,omitempty,case:strict"`
 }
 
 // MarshalJSON writes the change, a nil Links, URLs or Texts as an empty list.
