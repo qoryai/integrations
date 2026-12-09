@@ -1672,6 +1672,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
   forge's adapter opens the change request from the change_request entry. In Go,
   `SubmitModule`, `Adapter.SubmitModule` and `Documents.SubmitModule` are removed.
 
+### Fixed
+
+- The run state `paused` is accepted by `diagnostics.schema.json` and listed in
+  `runs.schema.json`. `outcome.schema.json` says a paused run has ended.
+
 ## [0.3.0] - 2026-10-12
 
 ### Upgrading
