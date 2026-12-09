@@ -78,15 +78,14 @@ type Documents struct {
 	// an empty list is written as [].
 	ReadTargets []Target `json:"read_targets,omitzero,case:strict"`
 	// ChangeRequests are the change requests that the run may write to, besides what it
-	// delivers: 1 to 16 items, each with a Collection, a Ref, a WritePath and a Why. qory
-	// writes only to the WritePath of a listed item, and opens or updates no change_request
-	// entry for it. A nil or empty list is left out, which means the run has none. No two
-	// items have the same Collection and Ref. The schema cannot check that:
-	// [Documents.Check] does. The control plane lists "/change_requests" in MustUnderstand
-	// whenever it sets ChangeRequests, so a qory that does not know the list refuses the
-	// documents. A run that lists
-	// change requests has Access "write", which the control plane sets; the schema does
-	// not check it.
+	// delivers: 1 to 16 items, each with a Collection, a Ref, a WritePath and a Why, and
+	// optionally a BaseRef. qory writes only to the WritePath of a listed item, and opens or
+	// updates no change_request entry for it. A nil or empty list is left out, which means
+	// the run has none. No two items have the same Collection and Ref. The schema cannot
+	// check that: [Documents.Check] does. The control plane lists "/change_requests" in
+	// MustUnderstand whenever it sets ChangeRequests, so a qory that does not know the list
+	// refuses the documents. A run that lists change requests has Access "write", which the
+	// control plane sets; the schema does not check it.
 	ChangeRequests []RunChangeRequest `json:"change_requests,omitempty,case:strict"`
 	// TargetVersion is set only with Target: the
 	// version of the target at which the control plane checked for a harness file, the
@@ -569,20 +568,27 @@ type HarnessSource struct {
 const MaxDeliver = 16
 
 // RunChangeRequest is one item of the change_requests of the run documents,
-// documents.schema.json: a change request that the run may write to, all four members
-// required. Collection is the ref of the collection that has the change request, as
-// Target.Collection is. Ref is its ref in that collection, 1 to 200 characters, the ref
-// that [SeenChange] and the change_ref of a work item event have. WritePath is the path
-// inside the collection where the run writes to update it, 1 to 255 characters (code
-// points), with no control character, no U+2028 or U+2029, and no format character other
-// than U+200C and U+200D, as [SeenChange.WritePath] has it. Why is [ChangeRequestSource]
-// when the work item came from this change request, and [ChangeRequestNamed] when a member
-// named it for this run.
+// documents.schema.json: a change request that the run may write to, with four required
+// members and BaseRef, which is optional. Collection is the ref of the collection that has
+// the change request, as Target.Collection is. Ref is its ref in that collection, 1 to 200
+// characters, the ref that [SeenChange] and the change_ref of a work item event have.
+// WritePath is the path inside the collection where the run writes to update it, 1 to 255
+// characters (code points), with no control character, no U+2028 or U+2029, and no format
+// character other than U+200C and U+200D, as [SeenChange.WritePath] has it. Why is
+// [ChangeRequestSource] when the work item came from this change request, and
+// [ChangeRequestNamed] when a member named it for this run. BaseRef is the ref that the
+// change request merges into, with the rule of WritePath: for a pull request, the branch
+// that the pull request targets. The control plane takes it from the BaseRef of the
+// [SeenChange], and leaves it out when the change has none. qory merges the base into the
+// change request before session 1 and after sessions. An empty BaseRef is left out of the
+// JSON, and the base is then the default of the collection. The control plane lists
+// "/change_requests/N/base_ref" in MustUnderstand whenever it sets BaseRef for item N.
 type RunChangeRequest struct {
 	Collection string `json:"collection,case:strict"`
 	Ref        string `json:"ref,case:strict"`
 	WritePath  string `json:"write_path,case:strict"`
 	Why        string `json:"why,case:strict"`
+	BaseRef    string `json:"base_ref,omitempty,case:strict"`
 }
 
 // The values of RunChangeRequest.Why.

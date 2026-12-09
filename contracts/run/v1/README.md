@@ -119,7 +119,7 @@ has no change request, no `change_requests` and no answers.
 The run documents may have `change_requests`: the change requests that the run may write to,
 besides what it delivers. It is a list of 1 to 16 items. A run that has none leaves the
 member out: absent means none, and an empty list is refused, so there is one way to say
-none. Each item has four members, all required:
+none. Each item has four required members and one optional member:
 
 | Member | |
 |---|---|
@@ -127,6 +127,7 @@ none. Each item has four members, all required:
 | `ref` | the change request's ref in that collection, 1 to 200 characters, the `ref` that a change in `POST /v1/changes-seen` and the `change_ref` of a work item event have |
 | `write_path` | the path inside the collection where the run writes to update the change request, with the rule of `$defs.write_path` in the integration contract's `definitions.schema.json`: 1 to 255 characters (code points), with no control character, no U+2028 or U+2029, and no format character other than U+200C and U+200D. The control plane takes it from the `write_path` of the change in changes seen. For a pull request it is the head branch. |
 | `why` | `source` when the work item came from this change request, `named` when a member named it for this run |
+| `base_ref` | optional: the ref that the change request merges into, with the rule of `write_path`. The control plane takes it from the `base_ref` of the change in changes seen, and leaves it out when the change has none. For a pull request it is the branch that the pull request targets. qory merges the base into the change request before session 1 and after sessions, as `base_held` describes. When `base_ref` is absent, the base is the default of the collection. |
 
 - qory writes only to the `write_path` of a listed item. It opens or updates no
   `change_request` entry for it.
@@ -139,11 +140,16 @@ none. Each item has four members, all required:
   `change_requests`. A qory that does not define the list refuses documents that list it, by
   the rule in [Members a reader does not define](#members-a-reader-does-not-define). The
   schema cannot check that the control plane lists it.
+- The control plane lists `/change_requests/N/base_ref` in `must_understand` whenever it sets
+  `base_ref` for item N, because a qory that does not define the member would merge the wrong
+  base. The schema cannot check that.
 - `must_understand` accepts `/change_requests`, `/change_requests/N`, and the members
-  `collection`, `ref`, `write_path` and `why` of an item, where N is the item's index.
+  `collection`, `ref`, `write_path`, `why` and `base_ref` of an item, where N is the item's
+  index.
 
 An example, for a run that works on a pull request that a person opened: the pull request is
-`#34` in the collection `R_1001`, and its head branch is `shop-12-delivery-date`.
+`#34` in the collection `R_1001`, its head branch is `shop-12-delivery-date`, and it targets
+the branch `release-2`.
 
 ```json
 "change_requests": [
@@ -151,10 +157,11 @@ An example, for a run that works on a pull request that a person opened: the pul
     "collection": "R_1001",
     "ref": "#34",
     "write_path": "shop-12-delivery-date",
-    "why": "source"
+    "why": "source",
+    "base_ref": "release-2"
   }
 ],
-"must_understand": ["/change_requests"]
+"must_understand": ["/change_requests", "/change_requests/0/base_ref"]
 ```
 
 ## The work item of a next session

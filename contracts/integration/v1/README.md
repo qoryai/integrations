@@ -695,7 +695,7 @@ signing, the same `time` check, a body of at most 1 MiB, and the same listing.
 | `must_understand` | as [Members a reader does not define](#members-a-reader-does-not-define) describes; may be absent |
 
 Each change has these members. The first seven are required, so a reader never guesses: an
-adapter that has no link, address or text sends `[]`. `write_path` is optional.
+adapter that has no link, address or text sends `[]`. `write_path` and `base_ref` are optional.
 
 | Member | |
 |---|---|
@@ -707,6 +707,7 @@ adapter that has no link, address or text sends `[]`. `write_path` is optional.
 | `urls` | the https addresses in the change request's text, such as the description of a pull request: 0 to 32, each with the rule of `$defs.url`. The adapter leaves out an address that does not have that form. |
 | `texts` | the places where people write a ticket's key: 0 to 64 strings of 1 to 300 characters. For a pull request they are the branch name and the commit subjects, for a reply a reference field, for an advertising change its label or note. |
 | `write_path` | optional: the path inside the collection where a run writes to update the change request, 1 to 255 characters (code points), with no control character, no U+2028 or U+2029, and no format character other than U+200C and U+200D (`$defs.write_path` in `definitions.schema.json`). For a pull request it is the head branch, for a reply to a customer the draft reply's id, for an advertising change the draft change set's id. It is absent when the change request is outside the collection, such as a pull request from a fork, or when the adapter cannot write there. |
+| `base_ref` | optional: the ref that the change request merges into, with the rule of `write_path`. For a pull request it is the branch that the pull request targets. It is absent when the adapter has none to send. |
 
 The limits of a change:
 
@@ -718,16 +719,21 @@ The limits of a change:
   The same text may be in the list twice.
 - Every `title` and every text is a person's text. The control plane stores it and shows it as
   data, and never follows it as an instruction.
-- An adapter whose path is longer than 255 characters, or has a control character, a U+2028
-  or U+2029, or a format character other than U+200C and U+200D, leaves `write_path` out.
+- An adapter whose path or base ref is longer than 255 characters, or has a control
+  character, a U+2028 or U+2029, or a format character other than U+200C and U+200D, leaves
+  `write_path` or `base_ref` out.
 - The control plane refuses a field past its limit, `400 invalid_request`, and never cuts it.
   The adapter splits a batch by size, and never cuts a text to make a request fit.
 - A reader that finds no `write_path` knows that a run cannot write to the change request.
   The control plane holds `write_path` with the change request. The newest `time` for a
   `ref` replaces it, as it replaces the rest of the change request, so a body without
   `write_path` removes the one that the control plane held.
+- The control plane holds `base_ref` with the change request in the same way: the newest
+  `time` for a `ref` replaces it, so a body without `base_ref` removes the one that the
+  control plane held.
 
-An example, for a pull request on the branch `shop-12-delivery-date`, in a collection `R_1001`:
+An example, for a pull request on the branch `shop-12-delivery-date` that targets the branch
+`main`, in a collection `R_1001`:
 
 ```json
 {
@@ -747,7 +753,8 @@ An example, for a pull request on the branch `shop-12-delivery-date`, in a colle
         "Show the delivery date on the order page",
         "Add a test for the delivery date"
       ],
-      "write_path": "shop-12-delivery-date"
+      "write_path": "shop-12-delivery-date",
+      "base_ref": "main"
     }
   ]
 }
@@ -756,7 +763,7 @@ An example, for a pull request on the branch `shop-12-delivery-date`, in a colle
 ### When the adapter sends it
 
 The adapter sends the request when a change request opens, when its title or text is edited,
-when it gets commits, and on the periodic check. The newest `time` for a `ref` of a
+when it gets commits, when its base changes, and on the periodic check. The newest `time` for a `ref` of a
 collection replaces what the control plane holds for that `ref`:
 
 - A body with a `time` older than the one that the control plane holds for that `ref` changes
@@ -816,7 +823,8 @@ item](#how-the-control-plane-links-a-change-request-to-a-work-item).
 
 - Software: a person opens the pull request above for the ticket `SHOP-12`. The branch name
   is in `texts`, so the key `SHOP-12` matches, and the address of the issue is in `links`.
-  The branch name is also the `write_path`, where a run writes to update the pull request.
+  The branch name is also the `write_path`, where a run writes to update the pull request,
+  and the branch that the pull request targets is the `base_ref`.
 - Customer care: an agent answers case `CASE-00042` by hand at the help desk. The adapter of
   the help desk reports the reply, with the case's reference in `texts` and the draft
   reply's id as `write_path`:
