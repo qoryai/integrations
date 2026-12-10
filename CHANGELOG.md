@@ -1445,6 +1445,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `run.machine` contains the `type` and the display `name` of the machine type that the
   run used. `run.machine` is absent when the control plane has no record of the machine
   type, and `type` or `name` is absent when the control plane has no value for it.
+  `run.model_keys` lists the model keys the run was given, each with `credential`,
+  `default`, `provider` and `name`. A person reads `provider` and `name` only for a
+  provider of the run's organisation; a reader with a diagnostics key reads them for
+  every provider. No key value, email of a sign-in or account id is in `run.model_keys`.
   The run list, `contracts/diagnostics/v1/runs.schema.json`, is one page of the runs of
   the instance in the 200 answer to `GET /v1/runs`. The request is signed with a
   diagnostics key. The rows are ordered by `created_at`, the last first, then by id,
