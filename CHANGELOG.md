@@ -1541,8 +1541,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
 ### Changed
 
 - A run with any `access` may have `change_requests`, and the run checks them out. Only a
-  run with `access` `write` may write to them. The texts no longer say that such a run has
-  `access` `write`; the schema never checked it.
+  run with `access` `write` may write to them.
 - The texts of the schemas, the READMEs, the Go comments and the example data say "change
   request" where they said "draft". A destination may have no draft state. No member, value,
   rule or Go name changes. "draft" stays where it is the name of a member, such as
