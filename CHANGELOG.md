@@ -438,6 +438,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- A collection in the listing of collections (`source-collections.schema.json`) may have
+  `default_ref`, the ref that its change requests merge into when they name no base. The
+  latest listing that contains the collection sets it; a listing without it means none is
+  known. Qory Apiary never lets a run write to a change request whose `write_path` equals
+  it. In Go, `Collection.DefaultRef`.
 - A run may write to a change request that a person opened, in a collection that a workspace
   links. The contract has the place where the run writes, the list of such change requests
   in the run documents, and two sentences on what the control plane and the adapter send.

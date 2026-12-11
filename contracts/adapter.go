@@ -184,7 +184,10 @@ func (s SourceCollections) MarshalJSON() ([]byte, error) {
 // changes; empty, the collection has none. For a git repository it is the git object id
 // of the tree .devcontainer at the head of the default branch, or of the blob
 // .devcontainer.json when there is no such tree; for any other collection it is
-// whatever id the adapter uses. Items points to false while the collection
+// whatever id the adapter uses. DefaultRef is the ref that the collection's change
+// requests merge into when they name no base: for a repository, its default branch;
+// empty, none is known. Qory Apiary never lets a run write to a change request
+// whose write path equals it. Items points to false while the collection
 // has no items; nil, the collection has items whenever its source does.
 type Collection struct {
 	Ref            string  `json:"ref,case:strict"`
@@ -193,6 +196,7 @@ type Collection struct {
 	GrantRef       string  `json:"grant_ref,case:strict"`
 	Target         *Target `json:"target,omitempty,case:strict"`
 	EnvironmentRef string  `json:"environment_ref,omitempty,case:strict"`
+	DefaultRef     string  `json:"default_ref,omitempty,case:strict"`
 	Items          *bool   `json:"items,omitempty,case:strict"`
 }
 
