@@ -40,9 +40,9 @@ const MaxInputs = 768 << 10
 // Workflow, and runs the workflow named in Workflow. Build is optional and set only with
 // Target: a run with Build builds the environment image of its target, as [Build]
 // describes. The documents are the documents of session 1: its Workflow, RunSettings,
-// TimeLimitMinutes, TypeSettings and Inputs. The control plane sets SharedRun for every run
-// of a work item that has a change request and for every run whose ChangeRequests lists
-// one, and not for an Explore run or a run with no change request and no ChangeRequests.
+// TimeLimitMinutes, TypeSettings and Inputs. The control plane sets SharedRun for a run of a
+// stage that the process marks for it, for a run of a work item that has a change request
+// and for a run whose ChangeRequests lists one, and not for any other run or an Explore run.
 // With SharedRun, qory first sends the session-0 request. When the answer to it sets a
 // first session whose workflow is not the Workflow of the documents, the Workflow of the
 // documents does not run, and the answer's session is session 1. With SharedRun, qory
@@ -122,10 +122,10 @@ type Documents struct {
 	TimeLimitMinutes int `json:"time_limit_minutes,omitempty,case:strict"`
 	// SharedRun is true when qory sends the next-session request before session 1 and
 	// after each workflow session that did not pause, and runs the session that the answer
-	// sets. The control plane sets it true for every run of a work item that has a change
-	// request and for every run whose ChangeRequests lists one, and not for an Explore run or
-	// a run with no change request and no ChangeRequests: the request of such a run gets 404
-	// not_found. False and absent in the JSON are the same: qory sends no request, and the run
+	// sets. The control plane sets it true for a run of a stage that the process marks for
+	// it, for a run of a work item that has a change request and for a run whose
+	// ChangeRequests lists one, and not for any other run or an Explore run: the request of
+	// such a run gets 404 not_found. False and absent in the JSON are the same: qory sends no request, and the run
 	// has session 1 only. It is set only for the step workflow.
 	SharedRun bool `json:"shared_run,omitempty,case:strict"`
 	// BaseHeld is true when qory holds the merge of the base into the change request before
@@ -809,14 +809,12 @@ type ModelChoice struct {
 // next-session-request.schema.json: the request that qory sends to the control plane to
 // ask which session runs next. It has no verdict: the control plane reads the newest
 // verdict that the run stored after the previous step. qory sends it first with Session
-// 0, before session 1, for every run of a work item that has a change request and for every
-// run whose run documents have ChangeRequests: it asks which session runs first, and no session has
-// ended yet. State and Reason are nil, written as null, exactly when Session is 0. After
-// that, qory sends it after each workflow session
-// that did not pause, with the number of that session. It sends it only for a run whose
-// documents have SharedRun. When the session's type_settings turn on a check that runs
-// after the session, and it fails, qory stores that check's result before it sends the
-// request. So the control plane reads the newest verdict after that result. For a session
+// 0, before session 1: it asks which session runs first, and no session has ended yet.
+// State and Reason are nil, written as null, exactly when Session is 0. After that, qory
+// sends it after each workflow session that did not pause, with the number of that
+// session. It sends it only for a run whose documents have SharedRun. When the session's
+// type_settings turn on a check that runs after the session, and it fails, qory stores
+// that check's result before it sends the request. So the control plane reads the newest verdict after that result. For a session
 // that ended, State and Reason follow the rules of the session's dev.qory.session.exited
 // that do not depend on its exit_code: a cancelled session has a reason; the reasons
 // timeout and interrupted are for a cancelled session only; and the reason gateway_lost

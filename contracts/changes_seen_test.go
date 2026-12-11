@@ -24,6 +24,14 @@ func inSeenChange(member string, v any) func(d map[string]any) {
 	return func(d map[string]any) { d["changes"].([]any)[0].(map[string]any)[member] = v }
 }
 
+// withSeenBody returns a change that sets body and body_format of the first change.
+func withSeenBody(body, format any) func(d map[string]any) {
+	return func(d map[string]any) {
+		inSeenChange("body", body)(d)
+		inSeenChange("body_format", format)(d)
+	}
+}
+
 // seenChanges returns n changes, each with a different ref and address.
 func seenChanges(n int) []any {
 	return repeat(n, func(i int) any {
@@ -36,7 +44,8 @@ func seenChanges(n int) []any {
 // changes on an event and 0 to 100 on a listing part, and in each change the ref, the
 // title, 0 to 32 links, 0 to 32 urls, and 0 to 64 texts of 1 to 300 characters, all of
 // which are required, and an optional write_path and an optional base_ref, each of 1 to
-// 255 characters.
+// 255 characters, an optional author_name of 1 to 100, an optional created_at, and an
+// optional body of up to 65536 with its body_format.
 func TestAChangesSeenBodyHasItsLimits(t *testing.T) {
 	schema := compile(t, "changes-seen.schema.json")
 	httpsURL := func(i int) any { return fmt.Sprintf("https://tracker.example.com/browse/SHOP-%d", i+1) }
@@ -139,6 +148,26 @@ func TestAChangesSeenBodyHasItsLimits(t *testing.T) {
 			inSeenChange("write_path", "shop-12-delivery-date")(d)
 			inSeenChange("base_ref", "main")(d)
 		}, true},
+		{"an author_name of 100 characters", seenEvent, inSeenChange("author_name", strings.Repeat("é", 100)), true},
+		{"an author_name of 101 characters", seenEvent, inSeenChange("author_name", strings.Repeat("é", 101)), false},
+		{"an author_name with markup, which is plain text", seenEvent, inSeenChange("author_name", "@dana [x](https://a.example)"), true},
+		{"an empty author_name", seenEvent, inSeenChange("author_name", ""), false},
+		{"an author_name of no-break spaces and a zero-width joiner", seenEvent, inSeenChange("author_name", "\u00a0\u200d"), false},
+		{"an author_name with a line separator", seenEvent, inSeenChange("author_name", "Dana\u2028Example"), false},
+		{"an author_name with a bidirectional override", seenEvent, inSeenChange("author_name", "Dana \u202eExample"), false},
+		{"an author_name that is null", seenEvent, inSeenChange("author_name", nil), false},
+		{"a created_at", seenEvent, inSeenChange("created_at", "2026-12-08T08:30:00Z"), true},
+		{"a created_at with a fraction", seenEvent, inSeenChange("created_at", "2026-12-08T08:30:00.5Z"), false},
+		{"an empty created_at", seenEvent, inSeenChange("created_at", ""), false},
+		{"a created_at that is a number", seenEvent, inSeenChange("created_at", 1), false},
+		{"a body of 65536 characters", seenEvent, withSeenBody(strings.Repeat("é", 65536), "markdown"), true},
+		{"a body of 65537 characters", seenEvent, withSeenBody(strings.Repeat("é", 65537), "markdown"), false},
+		{"an empty body", seenEvent, withSeenBody("", "text"), true},
+		{"a body with a body_format that no reader knows", seenEvent, withSeenBody("Delivery date", "wiki"), true},
+		{"an empty body without a body_format", seenEvent, inSeenChange("body", ""), false},
+		{"a body_format without a body", seenEvent, inSeenChange("body_format", "text"), false},
+		{"a body that is null", seenEvent, withSeenBody(nil, "text"), false},
+		{"a body_format that is null", seenEvent, withSeenBody("Delivery date", nil), false},
 		{"a listing on an event", seenEvent, set("listing", map[string]any{"id": "changes-1", "part": 1, "started_at": "2026-12-08T08:59:00Z", "complete": true}), true},
 		{"a listing without complete", seenListing, func(d map[string]any) { delete(d["listing"].(map[string]any), "complete") }, false},
 		{"a listing part 0", seenListing, func(d map[string]any) { d["listing"].(map[string]any)["part"] = 0 }, false},
@@ -170,7 +199,9 @@ func TestTheMustUnderstandOfAChangesSeenBodyTakesItsMembers(t *testing.T) {
 		{[]string{"/changes/0/base_ref/0"}, false},
 		{[]string{"/changes/0/base_refs"}, false},
 		{[]string{"/changes/01"}, false},
-		{[]string{"/changes/0/body"}, false},
+		{[]string{"/changes/0/author_name", "/changes/0/created_at", "/changes/0/body", "/changes/99/body_format"}, true},
+		{[]string{"/changes/0/author"}, false},
+		{[]string{"/changes/0/body/0"}, false},
 		{[]string{"/changes/0/state"}, false},
 		{[]string{"/items"}, false},
 		{[]string{"/changes/"}, false},
@@ -258,6 +289,72 @@ func TestASeenChangeReadsAndWritesItsBaseRef(t *testing.T) {
 	}
 	if with == 0 || without == 0 {
 		t.Errorf("the fixtures have %d changes with base_ref and %d without, want 1 or more of each", with, without)
+	}
+}
+
+// TestASeenChangeReadsAndWritesItsAuthorTimeAndBody pins that the fixtures of changes-seen
+// with an author_name, a created_at, a body and a body_format read them into SeenChange and
+// write them back, that a change without one has an empty field and writes no such member,
+// and that the fixtures have both.
+func TestASeenChangeReadsAndWritesItsAuthorTimeAndBody(t *testing.T) {
+	fields := map[string]func(contracts.SeenChange) string{
+		"author_name": func(c contracts.SeenChange) string { return c.AuthorName },
+		"created_at":  func(c contracts.SeenChange) string { return c.CreatedAt },
+		"body":        func(c contracts.SeenChange) string { return c.Body },
+		"body_format": func(c contracts.SeenChange) string { return c.BodyFormat },
+	}
+	with, without := map[string]int{}, map[string]int{}
+	for _, f := range files(t, "fixtures/adapter/changes-seen") {
+		var raw, written struct {
+			Changes []map[string]any `json:"changes"`
+		}
+		if err := json.Unmarshal(read(t, f), &raw); err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		var body contracts.ChangesSeen
+		if err := json.Unmarshal(read(t, f), &body); err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		out, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(out, &written); err != nil {
+			t.Fatal(err)
+		}
+		for i, c := range raw.Changes {
+			for member, field := range fields {
+				want, has := c[member].(string)
+				if has {
+					with[member]++
+				} else {
+					without[member]++
+				}
+				if got := field(body.Changes[i]); got != want {
+					t.Errorf("%s: change %d reads %s %q, want %q", f, i, member, got, want)
+				}
+				if got, ok := written.Changes[i][member].(string); got != want || ok != has {
+					t.Errorf("%s: change %d writes %s %q (present %v), want %q (present %v)", f, i, member, got, ok, want, has)
+				}
+			}
+		}
+	}
+	for member := range fields {
+		if with[member] == 0 || without[member] == 0 {
+			t.Errorf("the fixtures have %d changes with %s and %d without, want 1 or more of each", with[member], member, without[member])
+		}
+	}
+}
+
+// TestASeenChangeWithNoBodyWritesNoBodyFormat pins that a SeenChange with an empty Body
+// writes neither body nor body_format.
+func TestASeenChangeWithNoBodyWritesNoBodyFormat(t *testing.T) {
+	out, err := json.Marshal(contracts.SeenChange{Ref: "#34", BodyFormat: "markdown"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(out, []byte(`"body`)) {
+		t.Errorf("writes %s, want no body and no body_format", out)
 	}
 }
 
