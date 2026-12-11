@@ -43,12 +43,13 @@ numbers in the answers are the control plane's sequence numbers and have none.
 ## Session 0
 
 Qory Apiary sets `shared_run` to `true` in the run documents for a run of a stage that the
-process marks for it, for a run of a work item that has a change request, and for a run
-whose run documents have `change_requests`. For such a run, qory sends the next-session
-request with `session` 0 before session 1. The request asks which session runs first.
-`state` and `reason` are `null` when `session` is 0, and only then. The answer is the
-next-session answer, and its schema does not change. Qory Apiary sets no `shared_run`, or
-sets it to `false`, for every other run and for an Explore run.
+process marks for it, for a run of a work item that has a change request or is at the work
+stage of its process or a later one, and for a run whose run documents have
+`change_requests`. For such a run, qory sends the next-session request with `session` 0
+before session 1. The request asks which session runs first. `state` and `reason` are
+`null` when `session` is 0, and only then. The answer is the next-session answer, and its
+schema does not change. Qory Apiary sets no `shared_run`, or sets it to `false`, for every
+other run and for an Explore run.
 
 - When the answer to the session-0 request sets a first session whose `workflow` is not the
   `workflow` of the run documents, the `workflow` of the run documents does not run, and the
@@ -182,10 +183,11 @@ gets no answers.
 
 ## Change requests of a run
 
-The run documents may have `change_requests`: the change requests that the run may write to,
-besides what it delivers. It is a list of 1 to 16 items. A run that has none leaves the
-member out: absent means none, and an empty list is refused, so there is one way to say
-none. Each item has four required members and one optional member:
+The run documents may have `change_requests`: the change requests that the run checks out,
+and with `access` `write` may write to, besides what it delivers. It is a list of 1 to 16
+items. A run that has none leaves the member out: absent means none, and an empty list is
+refused, so there is one way to say none. Each item has four required members and one
+optional member:
 
 | Member | |
 |---|---|
@@ -200,8 +202,6 @@ none. Each item has four required members and one optional member:
 - No two items have the same `collection` and `ref`. The schema cannot check that: a reader
   calls `Documents.Check` after it decodes the documents, and refuses documents that break it.
   The control plane writes no two such items.
-- A run that lists change requests has `access` `write`, which the control plane sets. The
-  schema does not check it.
 - The control plane lists `/change_requests` in `must_understand` whenever it sets
   `change_requests`. A qory that does not define the list refuses documents that list it, by
   the rule in [Members a reader does not define](#members-a-reader-does-not-define). The
