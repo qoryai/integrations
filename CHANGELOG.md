@@ -483,6 +483,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
     held. `must_understand` takes `/changes/N/base_ref`. The control plane takes the
     `base_ref` of a change request in the run documents from it. In Go,
     `SeenChange.BaseRef`.
+  - A change in `POST /v1/changes-seen` may have `author_name`, `created_at`, `body` and
+    `body_format`: who opened the change request, when, and its text. The newest `time`
+    replaces each, as it replaces `base_ref`. `body` and `body_format` come together. The
+    control plane shows `body` as data, and never searches it for a key or an address.
+    `must_understand` takes the four pointers. In Go, `SeenChange.AuthorName`, `CreatedAt`,
+    `Body` and `BodyFormat`.
   - The control plane writes a `change_request` entry only for a change request that a run
     opened. It writes none for a change request that a person opened, so it never changes
     its title, text or draft state.
@@ -569,11 +575,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
     text are searched apart, and the ticket being matched is one of the candidates.
     Addresses are equal when equal character for character. The first two steps match open
     and finished work items, and the key step open ones only. A link to an open work item
-    whose evidence
-    is gone is removed, except one that a member of the workspace added, and one that a
-    member removed stays removed. A link to a work item stays when the work item finishes:
-    the control plane never removes it when it recomputes the links. A link is display only:
-    it starts no run.
+    whose evidence is gone is removed, except one that a member of the workspace added, and
+    one that a member removed stays removed. A link stays when the work item finishes, or
+    when the change request is accepted or closed: the control plane never removes it when
+    it recomputes the links. A link is display only: it starts no run.
   - The file `fixtures/key-match/key-match-cases.json`, with its schema
     `key-match-cases.schema.json`, lists 46 cases of the key step that a reader can test
     against: where the key is, which neighbours count, case folding, other tickets with the
@@ -614,14 +619,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
   - In Go, `Change` and its `change_request` entry have `HandedOver`.
 - The next-session request has a session 0 and three optional members.
   - Session 0, before the first session:
-    - qory sends the request with `session` 0 first, for every run of a work item that has a
-      change request and for every run whose run documents have `change_requests`, to ask
-      which session runs first. `state` and `reason` are `null`
+    - qory sends the request with `session` 0 first, for every run whose run documents have
+      `shared_run` `true`, to ask which session runs first. `state` and `reason` are `null`
       exactly then. The answer schema does not change.
-    - The control plane sets `shared_run` to `true` for every run of a work item that has
-      a change request and for every run whose run documents have `change_requests`, and not
-      for an Explore run or a run with no change request and no `change_requests` in its run
-      documents.
+    - The control plane sets `shared_run` to `true` for a run of a stage that the process
+      marks for it, for a run of a work item that has a change request and for a run whose
+      run documents have `change_requests`, and not for any other run or an Explore run.
     - When the answer sets a first session whose `workflow` is not the `workflow` of the
       run documents, the `workflow` of the run documents does not run, and the `session` of
       the answer is session 1. An answer that is the end means that no session ran.

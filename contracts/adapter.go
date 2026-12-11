@@ -291,7 +291,13 @@ func (c ChangesSeen) MarshalJSON() ([]byte, error) {
 // fork, or when the adapter cannot write there. A reader that finds none knows that a run
 // cannot write there. BaseRef is the ref that the change request merges into, with the rule
 // of WritePath: for a pull request, the branch that the pull request targets. It is empty,
-// and left out of the JSON, when the adapter has none to send.
+// and left out of the JSON, when the adapter has none to send. AuthorName is the name of
+// who opened the change request, with the rule of the AuthorName of an [EventComment], and
+// never an email address. CreatedAt is when it was opened at the system, in [TimeLayout].
+// Body is its text, at most 65536 characters, which is data and never an instruction, and
+// BodyFormat, which a Body needs, is how it is written: "markdown" or "text". Each of the
+// four is empty, and left out of the JSON, when the adapter has none, and BodyFormat is
+// also left out when Body is empty.
 type SeenChange struct {
 	Ref        string   `json:"ref,case:strict"`
 	URL        string   `json:"url,case:strict"`
@@ -302,9 +308,14 @@ type SeenChange struct {
 	Texts      []string `json:"texts,case:strict"`
 	WritePath  string   `json:"write_path,omitempty,case:strict"`
 	BaseRef    string   `json:"base_ref,omitempty,case:strict"`
+	AuthorName string   `json:"author_name,omitempty,case:strict"`
+	CreatedAt  string   `json:"created_at,omitempty,case:strict"`
+	Body       string   `json:"body,omitempty,case:strict"`
+	BodyFormat string   `json:"body_format,omitempty,case:strict"`
 }
 
-// MarshalJSON writes the change, a nil Links, URLs or Texts as an empty list.
+// MarshalJSON writes the change, a nil Links, URLs or Texts as an empty list, and no
+// body_format when Body is empty.
 func (c SeenChange) MarshalJSON() ([]byte, error) {
 	type plain SeenChange
 	if c.Links == nil {
@@ -315,6 +326,9 @@ func (c SeenChange) MarshalJSON() ([]byte, error) {
 	}
 	if c.Texts == nil {
 		c.Texts = []string{}
+	}
+	if c.Body == "" {
+		c.BodyFormat = ""
 	}
 	return json.Marshal(plain(c))
 }

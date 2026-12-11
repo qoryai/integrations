@@ -695,7 +695,7 @@ signing, the same `time` check, a body of at most 1 MiB, and the same listing.
 | `must_understand` | as [Members a reader does not define](#members-a-reader-does-not-define) describes; may be absent |
 
 Each change has these members. The first seven are required, so a reader never guesses: an
-adapter that has no link, address or text sends `[]`. `write_path` and `base_ref` are optional.
+adapter that has no link, address or text sends `[]`. The others are optional.
 
 | Member | |
 |---|---|
@@ -708,6 +708,10 @@ adapter that has no link, address or text sends `[]`. `write_path` and `base_ref
 | `texts` | the places where people write a ticket's key: 0 to 64 strings of 1 to 300 characters. For a pull request they are the branch name and the commit subjects, for a reply a reference field, for an advertising change its label or note. |
 | `write_path` | optional: the path inside the collection where a run writes to update the change request, 1 to 255 characters (code points), with no control character, no U+2028 or U+2029, and no format character other than U+200C and U+200D (`$defs.write_path` in `definitions.schema.json`). For a pull request it is the head branch, for a reply to a customer the draft reply's id, for an advertising change the draft change set's id. It is absent when the change request is outside the collection, such as a pull request from a fork, or when the adapter cannot write there. |
 | `base_ref` | optional: the ref that the change request merges into, with the rule of `write_path`. For a pull request it is the branch that the pull request targets. It is absent when the adapter has none to send. |
+| `author_name` | optional: the name of who opened the change request, as the system shows it: plain text, with the rule of `comment.author_name` in `work-item-events.schema.json`. It is absent when the adapter has none. |
+| `created_at` | optional: when the change request was opened at the system, RFC 3339 in UTC with whole seconds. It is absent when the adapter has none. |
+| `body` | optional: the change request's text, such as the description of a pull request, at most 65536 characters, with the rule of `$defs.body`. It is absent when the adapter has none, and an empty one means the same as none. |
+| `body_format` | optional: how `body` is written, `markdown` or `text`, as `$defs.body_format` describes it. The schema refuses `body` without `body_format`, and `body_format` without `body`. |
 
 The limits of a change:
 
@@ -717,8 +721,15 @@ The limits of a change:
   and then match another key. It leaves out a text of more than 300 characters.
 - A text is never empty: an adapter leaves out a place that has no text. A text has no U+0000.
   The same text may be in the list twice.
-- Every `title` and every text is a person's text. The control plane stores it and shows it as
-  data, and never follows it as an instruction.
+- Every `title`, text, `author_name` and `body` is a person's text. The control plane stores
+  it and shows it as data, and never follows it as an instruction.
+- The control plane never searches a `body` for a key or an address. The [link
+  rules](#how-the-control-plane-links-a-change-request-to-a-work-item) look for them only in
+  `title`, `texts`, `links` and `urls`.
+- An adapter shortens an `author_name` of more than 100 characters, and a `body` of more than
+  65536, at a code-point boundary.
+- An `author_name` is never an email address, which the schema cannot check. An adapter that
+  has no other name leaves `author_name` out.
 - An adapter whose path or base ref is longer than 255 characters, or has a control
   character, a U+2028 or U+2029, or a format character other than U+200C and U+200D, leaves
   `write_path` or `base_ref` out.
@@ -728,9 +739,9 @@ The limits of a change:
   The control plane holds `write_path` with the change request. The newest `time` for a
   `ref` replaces it, as it replaces the rest of the change request, so a body without
   `write_path` removes the one that the control plane held.
-- The control plane holds `base_ref` with the change request in the same way: the newest
-  `time` for a `ref` replaces it, so a body without `base_ref` removes the one that the
-  control plane held.
+- The control plane holds `base_ref`, `author_name`, `created_at`, `body` and `body_format`
+  with the change request in the same way: the newest `time` for a `ref` replaces each, so a
+  request without one of them removes the one that the control plane held.
 
 An example, for a pull request on the branch `shop-12-delivery-date` that targets the branch
 `main`, in a collection `R_1001`:
@@ -754,7 +765,11 @@ An example, for a pull request on the branch `shop-12-delivery-date` that target
         "Add a test for the delivery date"
       ],
       "write_path": "shop-12-delivery-date",
-      "base_ref": "main"
+      "base_ref": "main",
+      "author_name": "Dana Example",
+      "created_at": "2026-12-08T08:30:00Z",
+      "body": "Closes #12.\n\nThe ticket: https://tracker.example.com/browse/SHOP-12",
+      "body_format": "markdown"
     }
   ]
 }
@@ -867,8 +882,8 @@ link from evidence, strongest first, so that every reader matches alike. It chec
 evidence on each `POST /v1/changes-seen`, on each `ticket.change_linked` event, and each time
 a ticket is taken in, so for a link to an open work item the order in which the reports
 arrive does not change the result. A link to a finished work item that the control plane
-kept, and a link that a member added or removed, are the parts that depend on the history
-of the reports.
+kept, a link of a change request that was accepted or closed, and a link that a member
+added or removed, are the parts that depend on the history of the reports.
 It checks the open work items and the finished work items of every workspace that links the
 change request's collection or uses it as a target.
 
@@ -910,9 +925,10 @@ The `url` and the `key` of a ticket are those that its adapter sent for the item
 Steps 1 and 2 match open work items and finished work items. Step 3 matches open work items
 only.
 
-A link already made to a work item stays when the work item finishes. The control plane
-never removes it when it recomputes the links. The rule that step 3 matches open work items
-only limits new key matches.
+A link already made to a work item stays when the work item finishes. So does a link of a
+change request that was accepted or closed. The control plane never removes either when it
+recomputes the links. The rule that step 3 matches open work items only limits new key
+matches.
 
 Two addresses are equal when they are equal character for character. The control plane
 changes neither one first, so a difference of case, of a trailing slash, of a query or of a
@@ -925,8 +941,9 @@ than one work item. A link is removed and added as the reports change:
 - A link to an open work item stays while a report gives evidence for it. When the newest
   reports no longer give any evidence, the control plane removes the link. The newest
   `POST /v1/changes-seen` for a `ref` replaces the earlier ones, and a `ticket.change_linked`
-  event with state `cleared` ends the evidence of its event. A link to a finished work item
-  is kept whatever the newest reports say.
+  event with state `cleared` ends the evidence of its event. A link to a finished work item,
+  or of a change request that was accepted or closed, is kept whatever the newest reports
+  say.
 - A `ticket.change_linked` event with state `open` is kept as evidence until the event with
   state `cleared` ends it, also when the control plane holds no change request with its
   `url` yet: the link joins when the change request arrives.
@@ -1059,10 +1076,10 @@ work item, the reply of a customer to a case. An event of such a kind has any on
 four subjects. An event of a kind that this contract uses has the subject in the table
 of that section, and the schema refuses another.
 The control plane keeps one record for each subject, kind and key. For a `change_request_id`
-with `target`, it keeps the record by the work item of the change request,
-`target.collection`, kind and key. For a `change_ref`, it keeps the record by the change
-request that the control plane holds for that `collection` and `ref`, kind and key. A
-`cleared` event has the key of the `open` event that it ends, and it ends that event
+with `target`, it keeps the record by the change request, kind and key. For a `change_ref`,
+it keeps the record by the change request that the control plane holds for that
+`collection` and `ref`, kind and key. A `cleared` event has the key of the `open` event
+that it ends, and it ends that event
 whichever version's id each has: the adapter sends the id of the newest version that it
 applied, in both. The adapter writes the same key for the same state.
 
