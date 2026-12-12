@@ -438,6 +438,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- A workflow of a harness section in the run documents may have `name`, the name a person
+  reads for it: 1 to 60 characters, unique in the section. In Go, `HarnessWorkflow.Name`.
+  `Documents.Check` refuses two workflows whose names differ only in case or in spaces.
 - A collection in the listing of collections (`source-collections.schema.json`) may have
   `default_ref`, the ref that its change requests merge into when they name no base. The
   latest listing that contains the collection sets it; a listing without it means none is
