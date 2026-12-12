@@ -671,8 +671,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
       exactly then. The answer schema does not change.
     - The control plane sets `shared_run` to `true` for a run of a stage that the process
       marks for it, for a run of a work item that has a change request or is at the work
-      stage of its process or a later one, and for a run whose run documents have
-      `change_requests`, and not for any other run or an Explore run.
+      stage of its process or a later one, and for every run whose run documents have
+      `change_requests`, an Explore run included, and not for any other run.
     - When the answer sets a first session whose `workflow` is not the `workflow` of the
       run documents, the `workflow` of the run documents does not run, and the `session` of
       the answer is session 1. An answer that is the end means that no session ran.
