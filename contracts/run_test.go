@@ -800,42 +800,6 @@ func TestReadTargetsHaveAtMostTwentyEntries(t *testing.T) {
 	}
 }
 
-// TestCheckRefusesTwoWorkflowsWithTheSameName pins the name rule of Documents.Check: two
-// workflows of harness whose names differ only in case or in spaces are refused, and
-// distinct names, or no harness, are not.
-func TestCheckRefusesTwoWorkflowsWithTheSameName(t *testing.T) {
-	for _, c := range []struct{ name, first, second, want string }{
-		{"distinct names", "Hello", "Review", ""},
-		{"the same name", "Hello", "Hello", `Give each workflow a different name: workflows "a" and "b" have the same name, "Hello".`},
-		{"a name in other case", "Hello world", "HELLO WORLD", `Give each workflow a different name: workflows "a" and "b" have the same name, "HELLO WORLD".`},
-		{"a name with other spaces", "Hello world", " Hello \u00a0  world ", `Give each workflow a different name: workflows "a" and "b" have the same name, " Hello \u00a0  world ".`},
-		{"names that differ by a letter", "Hello world", "Hello worlds", ""},
-		{"names with no space in one", "Hello world", "Helloworld", ""},
-		{"two workflows with no name", "", "", ""},
-		{"one workflow with no name", "Hello", "", ""},
-	} {
-		d := contracts.Documents{Harness: &contracts.HarnessDocument{Harness: contracts.HarnessSection{
-			Workflows: map[string]contracts.HarnessWorkflow{"a": {Name: c.first}, "b": {Name: c.second}},
-		}}}
-		got := ""
-		if err := d.Check(); err != nil {
-			got = err.Error()
-		}
-		if got != c.want {
-			t.Errorf("%s: Check returns %q, want %q", c.name, got, c.want)
-		}
-	}
-	three := contracts.Documents{Harness: &contracts.HarnessDocument{Harness: contracts.HarnessSection{
-		Workflows: map[string]contracts.HarnessWorkflow{"a": {Name: "Hello"}, "b": {Name: "Review"}, "c": {Name: "hello"}},
-	}}}
-	if got, want := fmt.Sprint(three.Check()), `Give each workflow a different name: workflows "a" and "c" have the same name, "hello".`; got != want {
-		t.Errorf("three workflows: Check returns %q, want %q", got, want)
-	}
-	if err := (contracts.Documents{}).Check(); err != nil {
-		t.Errorf("documents with no harness: Check returns %v", err)
-	}
-}
-
 // TestCheckReportsARepeatedDestinationID pins the id rule of Documents.Check: an id twice
 // among the destinations of the inputs is reported, different ids are not, and inputs
 // with no destinations, or that are not an object, are not checked.

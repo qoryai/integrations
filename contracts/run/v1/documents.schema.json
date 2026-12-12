@@ -718,7 +718,7 @@
       }
     },
     "harness_workflow": {
-      "description": "The settings of one workflow of a stack that a harness section defines: name, access, plan, tier, judges, review_group, runs_locked_checks and before_session, each optional, with the keys and values of workflows in qory-stack.yaml. A workflow with plan has access write. No two workflows of a section have the same name, in any case and with spaces joined. This schema cannot check that: a reader refuses run documents that break it.",
+      "description": "The settings of one workflow of a stack that a harness section defines: name, access, plan, tier, judges, review_group, runs_locked_checks and before_session, each optional, with the keys and values of workflows in qory-stack.yaml. A workflow with plan has access write.",
       "type": "object",
       "if": {
         "required": [

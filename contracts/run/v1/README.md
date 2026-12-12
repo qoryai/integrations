@@ -187,13 +187,15 @@ The run documents may have `change_requests`: the change requests that the run c
 and with `access` `write` may write to, besides what it delivers. It is a list of 1 to 16
 items. A run that has none leaves the member out: absent means none, and an empty list is
 refused, so there is one way to say none. Each item has `collection`, `write_path` and
-`why`, all required, `ref`, required unless `why` is `grouped`, and `base_ref`, optional:
+`why`, all required, `ref`, required unless `why` is `grouped`, and `base_ref`, optional.
+`$defs/change_request` in `documents.schema.json` has the rules of an item of `why`
+`grouped`.
 
 | Member | |
 |---|---|
 | `collection` | the ref of the collection that has the change request, with the rule of `target.collection` |
-| `ref` | the change request's ref in that collection, 1 to 200 characters, the `ref` that a change in `POST /v1/changes-seen` and the `change_ref` of a work item event have. Left out only for an item of `why` `grouped` whose work item has no change request yet. |
-| `write_path` | the path inside the collection where the run writes to update the change request, with the rule of `$defs.write_path` in the integration contract's `definitions.schema.json`: 1 to 255 characters (code points), with no control character, no U+2028 or U+2029, and no format character other than U+200C and U+200D. The control plane takes it from the `write_path` of the change in changes seen. For a pull request it is the head branch. For an item with no `ref`, Qory Apiary sets it to the `write_place.ref` of the grouped work item's runs. |
+| `ref` | the change request's ref in that collection, 1 to 200 characters, the `ref` that a change in `POST /v1/changes-seen` and the `change_ref` of a work item event have. |
+| `write_path` | the path inside the collection where the run writes to update the change request, with the rule of `$defs.write_path` in the integration contract's `definitions.schema.json`: 1 to 255 characters (code points), with no control character, no U+2028 or U+2029, and no format character other than U+200C and U+200D. The control plane takes it from the `write_path` of the change in changes seen. For a pull request it is the head branch. |
 | `why` | `source` when the work item came from this change request, `named` when a member named it for this run, `grouped` when the run's subject groups the work item whose place this is |
 | `base_ref` | optional: the ref that the change request merges into, with the rule of `write_path`. The control plane takes it from the `base_ref` of the change in changes seen, and leaves it out when the change has none. For a pull request it is the branch that the pull request targets. qory merges the base into the change request before session 1 and after sessions, as `base_held` describes. When `base_ref` is absent, the base is the default of the collection. |
 
@@ -242,14 +244,8 @@ documents say which, what started the process, and which place the run writes.
 | `process` | `id`, the process's id, `pr_` and 10 characters, and `stage`, the stage's id, `st_` and 10 characters. Each is made of 0-9 and a-z but i, l, o and u, such as `pr_6t2m9k4v0q` and `st_8w3k0q9t2v`. Qory Apiary sets it on every run that it starts for a stage of a process. |
 | `trigger` | `take_in`, `event`, `feedback`, `process` or `member`, when a member of the workspace started the process. The set is open: a value that this contract does not list is valid. |
 | `started_by` | `event`, the kind of the event, with `trigger` `event`. `run`, the `run_id` of the run whose result started the process, and `process`, that run's process id, both with `trigger` `process`. Qory Apiary sets no `started_by` with `take_in`, `feedback` and `member`. |
-| `write_place` | `collection`, the collection of the place written, which may differ from that of `target`; `kind`, such as `work_branch` in a software factory, `reply_thread` in customer care or `campaign` in marketing; and `ref`, the place inside the collection, with the rule of `write_path`. The workspace type sets the values of `kind` and the rule that makes `ref`. |
+| `write_place` | the place that the run writes, with `collection`, `kind` and `ref`. `$defs/write_place` in `documents.schema.json` has its rules. |
 
-- Qory Apiary sets `write_place` on every run of a work item that has a target, at any
-  `access`, and lists `/write_place` in `must_understand` whenever it sets it.
-- With `access` `write`, qory writes the run's changes to `write_place.ref`, and Qory Apiary
-  lets one run at a time write each place: `write_place` and the `write_path` of each item of
-  `change_requests`. A run with `read` or `write-no-push` locks no place.
-- qory writes to `write_place.collection` and never takes it to be `target.collection`.
 - qory writes `process` and `started_by` to the run's log, and `process.stage` is the
   `stage` of each finding that the run raises. Qory Apiary does not list them in
   `must_understand`.

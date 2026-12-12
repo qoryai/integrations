@@ -462,28 +462,23 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The run documents may have `process`, `started_by` and `write_place`. `process` has `id`,
   the process id, `pr_` and 10 characters, and `stage`, the stage id, `st_` and 10
   characters. `started_by` has `event` with `trigger` `event`, and `run` and `process` with
-  `trigger` `process`. `write_place` has `collection`, the collection of the place written,
-  which may differ from that of `target`, `kind`, an open snake_case set that the workspace
-  type sets, and `ref`, with the rule of `write_path`. `started_by` is present only with
-  `trigger`. qory writes to `write_place.collection` and never takes it to be
-  `target.collection`. In Go, `Documents.Process`, `Documents.StartedBy` and
-  `Documents.WritePlace`, of the types
-  `RunProcess`, `StartedBy` and `WritePlace`, and the constants `TriggerTakeIn`,
-  `TriggerEvent`, `TriggerFeedback`, `TriggerProcess` and `TriggerMember`.
+  `trigger` `process`. `write_place` is the place that the run writes, with
+  `collection`, `kind` and `ref`: see `documents.schema.json`. `started_by` is present
+  only with `trigger`. In Go, `Documents.Process`, `Documents.StartedBy` and
+  `Documents.WritePlace`, of the types `RunProcess`, `StartedBy` and `WritePlace`, and
+  the constants `TriggerTakeIn`, `TriggerEvent`, `TriggerFeedback`, `TriggerProcess` and
+  `TriggerMember`.
 - `trigger` lists the values `event`, `feedback`, `process` and `member` beside `take_in`.
   `member` means that a member of the workspace started the process, with no `started_by`.
   The set stays open.
-- An item of `change_requests` may have `why` `grouped`: the run's subject groups the work
-  item whose place this is. With no change request yet, the item has no `ref`, and its
-  `write_path` is the `write_place.ref` of that work item's runs. `Documents.Check` refuses an
-  item with no `ref` whose `collection` and `write_path` another item has. In Go,
+- An item of `change_requests` may have `why` `grouped`, for the work item that the run's
+  subject groups: see `$defs/change_request` in `documents.schema.json`. In Go,
   `ChangeRequestGrouped`.
 - The next-session answer for a session may have `process`, `subject`, `trigger` and
   `started_by`, equal to those of the run documents. Absent means the value of the run
   documents. In Go, the fields of the same names of `NextSessionAnswer`.
 - A workflow of a harness section in the run documents may have `name`, the name a person
-  reads for it: 1 to 60 characters, unique in the section. In Go, `HarnessWorkflow.Name`.
-  `Documents.Check` refuses two workflows whose names differ only in case or in spaces.
+  reads for it: 1 to 60 characters. In Go, `HarnessWorkflow.Name`.
 - A collection in the listing of collections (`source-collections.schema.json`) may have
   `default_ref`, the ref that its change requests merge into when they name no base. The
   latest listing that contains the collection sets it; a listing without it means none is
