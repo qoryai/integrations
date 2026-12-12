@@ -8,6 +8,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strings"
 )
 
 // MaxInputs is the most bytes the run's inputs has, serialized,
@@ -294,7 +295,7 @@ type HarnessSection struct {
 	// key, each a JSON value of any shape. Empty extensions are not written.
 	Extensions map[string]json.RawMessage `json:"extensions,omitempty,case:strict"`
 	// Workflows are the settings of each workflow of the stack the section defines, by
-	// the workflow's name, as workflows in qory-stack.yaml has them: a lower-case
+	// the workflow's id, as workflows in qory-stack.yaml has them: a lower-case
 	// letter, then up to 54 lower-case letters, digits and hyphens. Only without
 	// Extends: a section with Extends takes the workflows of its base.
 	Workflows map[string]HarnessWorkflow `json:"workflows,omitempty,case:strict"`
@@ -467,6 +468,11 @@ func (v *BindValue) UnmarshalJSON(b []byte) error {
 // HarnessWorkflow is the settings of one workflow of a stack that a [HarnessSection]
 // defines.
 type HarnessWorkflow struct {
+	// Name is the name a person reads for the workflow, as name in qory-stack.yaml: one
+	// line of 1 to 60 characters that are not all spaces. Empty, the workflow has none.
+	// No two workflows of a section have the same name once each is in lower case with
+	// its runs of spaces joined into one space, which [Documents.Check] checks.
+	Name string `json:"name,omitempty,case:strict"`
 	// Access is the access level the workflow declares for what a run of it works on,
 	// "read", "write-no-push" or "write", as described under access in the run documents
 	// (see [Documents.Access]), and empty for read.
@@ -624,8 +630,9 @@ type Deliver struct {
 // break and that the schema does not express: no two entries of Deliver have
 // the same Type, no two entries of ReadTargets have the same Collection,
 // none has the Collection of Target, no two items of ChangeRequests have the same
-// Collection and Ref, and no two entries of the destinations of
-// the explore inputs have the same id. Each message starts with the fix. A
+// Collection and Ref, no two workflows of the harness section have the same name once
+// each is in lower case with its runs of spaces joined, and no two entries of the
+// destinations of the explore inputs have the same id. Each message starts with the fix. A
 // reader of run documents calls it after it decodes them and after it
 // validates them against the schema.
 func (d Documents) Check() error {
@@ -659,6 +666,20 @@ func (d Documents) Check() error {
 			return fmt.Errorf("List each change request once: collection %q and ref %q appear twice.", e.Collection, e.Ref)
 		}
 		seen[k] = true
+	}
+	if d.Harness != nil {
+		names := make(map[string]string)
+		for _, id := range slices.Sorted(maps.Keys(d.Harness.Harness.Workflows)) {
+			name := d.Harness.Harness.Workflows[id].Name
+			if name == "" {
+				continue
+			}
+			folded := strings.ToLower(strings.Join(strings.Fields(name), " "))
+			if other, ok := names[folded]; ok {
+				return fmt.Errorf("Give each workflow a different name: workflows %q and %q have the same name, %q.", other, id, name)
+			}
+			names[folded] = id
+		}
 	}
 	var inputs struct {
 		Destinations []struct {
@@ -890,7 +911,7 @@ type NextSessionChangeRequest struct {
 	// of the run's inputs: 1 to 64 characters, lower-case letters, digits and "-", not
 	// starting with "-". The folder is .qory/change-requests/<name>. The control plane
 	// reads no meaning into it beyond telling the folders apart.
-	Name string `json:"name,case:strict"`
+	Name string `json:"name,omitempty,case:strict"`
 	// DraftVersion is the version of the change request in this folder that the session
 	// that ended worked on, 1 to 256 characters with no line feed. It is left out when empty.
 	DraftVersion string `json:"draft_version,omitempty,case:strict"`

@@ -34,11 +34,13 @@
       ],
       "workflows": {
         "review-changes": {
+          "name": "Review changes",
           "access": "read",
           "tier": "thinking",
           "judges": true
         },
         "verify-a-ticket": {
+          "name": "Verify a ticket",
           "access": "write-no-push",
           "tier": "thinking",
           "judges": "false"

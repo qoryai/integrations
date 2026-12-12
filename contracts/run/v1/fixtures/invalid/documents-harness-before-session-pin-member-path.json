@@ -34,6 +34,7 @@
       ],
       "workflows": {
         "verify-a-ticket": {
+          "name": "Verify a ticket",
           "access": "write-no-push",
           "tier": "thinking",
           "before_session": {
@@ -47,6 +48,7 @@
           }
         },
         "write-checks": {
+          "name": "Write checks",
           "access": "write",
           "tier": "thinking"
         }
