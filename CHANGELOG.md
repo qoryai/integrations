@@ -673,10 +673,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
     - qory sends the request with `session` 0 first, for every run whose run documents have
       `shared_run` `true`, to ask which session runs first. `state` and `reason` are `null`
       exactly then. The answer schema does not change.
-    - The control plane sets `shared_run` to `true` for a run of a stage that the process
-      marks for it, for a run of a work item that has a change request or is at the work
-      stage of its process or a later one, and for every run whose run documents have
-      `change_requests`, an Explore run included, and not for any other run.
+    - Qory Apiary sets `shared_run` to `true` for every run with `access` `write` at a stage
+      (a run whose run documents have `process`), for a run of a stage that the process
+      marks for it, for a run of a work item that has a change request, and for every run
+      whose run documents have `change_requests`, an Explore run included, and not for any
+      other run.
     - When the answer sets a first session whose `workflow` is not the `workflow` of the
       run documents, the `workflow` of the run documents does not run, and the `session` of
       the answer is session 1. An answer that is the end means that no session ran.
@@ -1591,9 +1592,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
-- `shared_run` is true for every run with `access` `write`. The rule for a work item at the
-  work stage of its process or a later one is gone. A run of a stage that its process marks,
-  of a work item that has a change request, or with `change_requests` keeps it.
+- `shared_run` is true for every run with `access` `write` at a stage. The rule for a work
+  item at the work stage of its process or a later one is gone. A run of a stage that its
+  process marks, of a work item that has a change request, or with `change_requests` keeps
+  it.
 - The `stage` of findings, of their events, of `open_blocking` and of the
   `open_blocking_findings` refusal is a stage id, `st_` and 10 characters, in place of a stage
   name, because a stage name can repeat across processes. The first line of the
