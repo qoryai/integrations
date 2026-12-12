@@ -44,12 +44,12 @@ numbers in the answers are the control plane's sequence numbers and have none.
 
 Qory Apiary sets `shared_run` to `true` in the run documents for every run with `access`
 `write`, for a run of a stage that its process marks for it, for a run of a work item that
-has a change request, and for a run whose run documents have `change_requests`. For such a
-run, qory sends the next-session request with `session` 0
+has a change request, and for every run whose run documents have `change_requests`, an
+Explore run included. For such a run, qory sends the next-session request with `session` 0
 before session 1. The request asks which session runs first. `state` and `reason` are
 `null` when `session` is 0, and only then. The answer is the next-session answer, and its
 schema does not change. Qory Apiary sets no `shared_run`, or sets it to `false`, for every
-other run and for an Explore run.
+other run.
 
 - When the answer to the session-0 request sets a first session whose `workflow` is not the
   `workflow` of the run documents, the `workflow` of the run documents does not run, and the
