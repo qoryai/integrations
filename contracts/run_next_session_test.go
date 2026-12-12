@@ -93,7 +93,7 @@ func TestAnInvalidNextSessionFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 			}
 		},
 		"next-session-answer-session-without-time-limit-minutes.json":        func(m map[string]any) { m["time_limit_minutes"] = json.Number("60") },
-		"next-session-answer-session-without-workflow.json":                  func(m map[string]any) { m["workflow"] = "review-changes" },
+		"next-session-answer-session-without-workflow.json":                  func(m map[string]any) { m["workflow"] = "review-implementation" },
 		"next-session-answer-session-without-inputs.json":                    func(m map[string]any) { m["inputs"] = session["inputs"] },
 		"next-session-answer-session-0.json":                                 func(m map[string]any) { m["session"] = json.Number("2") },
 		"next-session-answer-base-held-string.json":                          func(m map[string]any) { m["base_held"] = true },

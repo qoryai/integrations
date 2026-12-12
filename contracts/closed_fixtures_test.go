@@ -39,7 +39,7 @@ var closedRunFixtures = map[string]closedFixture{
 	"documents-harness-module-only-undefined-member.json":       {"documents", "/harness/harness/modules/0/only additionalProperties"},
 	"documents-harness-section-target.json":                     {"documents", "/harness/harness additionalProperties"},
 	"documents-harness-workflow-time-limit.json":                {"documents", "/harness/harness/workflows/hello additionalProperties"},
-	"documents-harness-before-session-undefined-member.json":    {"documents", "/harness/harness/workflows/verify-a-ticket/before_session additionalProperties"},
+	"documents-harness-before-session-undefined-member.json":    {"documents", "/harness/harness/workflows/verify-implementation/before_session additionalProperties"},
 	"documents-build-undefined-member.json":                     {"documents", "/build additionalProperties"},
 	"documents-image-destination-top-level.json":                {"documents", "/ additionalProperties"},
 	"documents-run-settings-tier-fast.json":                     {"documents", "/run_settings/tiers additionalProperties"},

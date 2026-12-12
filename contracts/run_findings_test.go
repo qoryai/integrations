@@ -232,8 +232,8 @@ func TestAnInvalidFindingsFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 
 		"findings-post-raise-without-by.json":           func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["by"] = "code-reviewer" },
 		"findings-post-repeat-without-by.json":          func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["by"] = "code-reviewer" },
-		"findings-post-reply-fixed-without-by.json":     func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["by"] = "implement-changes" },
-		"findings-post-reply-disputed-without-by.json":  func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["by"] = "implement-changes" },
+		"findings-post-reply-fixed-without-by.json":     func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["by"] = "implement-plan" },
+		"findings-post-reply-disputed-without-by.json":  func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["by"] = "implement-plan" },
 		"findings-post-close-fixed-without-by.json":     func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["by"] = "suite" },
 		"findings-post-close-dismissed-without-by.json": func(t *testing.T, m map[string]any) { object(t, m, "events", 0)["by"] = "code-reviewer" },
 		"findings-post-base-space.json":                 func(t *testing.T, m map[string]any) { object(t, m, "bases", 0)["base"] = version },

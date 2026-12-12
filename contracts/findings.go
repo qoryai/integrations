@@ -125,11 +125,11 @@ type FindingEvent struct {
 	Reason string `json:"reason,omitempty,case:strict"`
 }
 
-// FindingActor is who wrote an event. For Kind "qory", Name is the role of the session
-// whose report the event came from, such as code-reviewer or implement-changes, or the
-// name of the check, such as suite, locked-checks, demo-evidence or hook-1. It is the By
-// of the [FindingsPostEvent]. For Kind "person", Name is empty:
-// the run API does not show the user id.
+// FindingActor is who wrote an event. For Kind "qory", Name is the agent or the workflow
+// of the session whose report the event came from, such as code-reviewer or
+// implement-plan, or the name of the check, such as suite, locked-checks,
+// demo-evidence or hook-1. It is the By of the [FindingsPostEvent]. For Kind
+// "person", Name is empty: the run API does not show the user id.
 type FindingActor struct {
 	Kind string `json:"kind,case:strict"`
 	Name string `json:"name,omitempty,case:strict"`
@@ -171,10 +171,10 @@ func (p FindingsPost) MarshalJSON() ([]byte, error) {
 // set for each kind except "raise" and "repeat".
 type FindingsPostEvent struct {
 	Kind string `json:"kind,case:strict"`
-	// By is the role of the session whose report the event comes from, such as
-	// code-reviewer or implement-changes, or the name of the check, such as suite or
-	// hook-1. For a finding that a criterion raises or closes, By is locked-checks, and
-	// for a scenario it is demo-evidence. Qory Apiary copies By to the Name of the
+	// By is the agent or the workflow of the session whose report the event comes
+	// from, such as code-reviewer or implement-plan, or the name of the check, such as
+	// suite or hook-1. For a finding that a criterion raises or closes, By is
+	// locked-checks, and for a scenario it is demo-evidence. Qory Apiary copies By to the Name of the
 	// [FindingActor] of the event that it writes. It is 1 to 200 characters on one line.
 	By      string  `json:"by,case:strict"`
 	Ref     string  `json:"ref,omitempty,case:strict"`

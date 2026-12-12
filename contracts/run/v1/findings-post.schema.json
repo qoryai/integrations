@@ -161,7 +161,7 @@
           ]
         },
         "by": {
-          "description": "Who writes the event: the role of the session whose report the event comes from, such as code-reviewer or implement-changes, or the name of the check, such as suite or hook-1. For a finding that a criterion raises or closes, by is locked-checks, and for a scenario it is demo-evidence. Qory Apiary copies by to the name of the actor of the event that it writes. 1 to 200 characters on one line, by the rule of a prose line (description.schema.json, $defs.line).",
+          "description": "Who writes the event: the agent or the workflow of the session whose report the event comes from, such as code-reviewer or implement-plan, or the name of the check, such as suite or hook-1. For a finding that a criterion raises or closes, by is locked-checks, and for a scenario it is demo-evidence. Qory Apiary copies by to the name of the actor of the event that it writes. 1 to 200 characters on one line, by the rule of a prose line (description.schema.json, $defs.line).",
           "type": "string",
           "maxLength": 200,
           "$ref": "https://qory.dev/contracts/integration/v1/description.schema.json#/$defs/line"
