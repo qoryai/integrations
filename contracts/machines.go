@@ -159,6 +159,9 @@ type MachinesLog struct {
 // [MaxMachinesAnswer] bytes.
 type MachinesLogAnswer struct {
 	Log string `json:"log,case:strict"`
+	// Truncated is true when Log is not the whole console text: the source or the adapter
+	// kept only its last part. Absent means false.
+	Truncated bool `json:"truncated,omitempty,case:strict"`
 	// MustUnderstand lists the members of the answer that the provisioner must understand, as
 	// JSON Pointers counted from the answer: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`

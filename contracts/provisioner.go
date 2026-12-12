@@ -206,7 +206,7 @@ type Release struct {
 // for the dispatch, the error text of its attempt to create one. Log has no U+0000. JSON
 // escaping can make the body larger than Log, so the starter keeps the last part of the
 // log such that Log is at most 768 KiB as UTF-8 and the request body, as serialized and
-// sent, is at most 1 MiB, and sets Truncated when it cut anything. Before the upload,
+// sent, is at most 1 MiB, and sets Truncated when it cut anything, or the machine adapter's log answer had truncated true. Before the upload,
 // the starter replaces each line that contains qak_, qrk_ or qecr_. The control plane
 // accepts one machine log per dispatch, before or after the dispatch ends, and answers
 // a signed 204 with no body. A dispatch that is unknown, or of another node pool, is

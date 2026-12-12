@@ -455,6 +455,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The machines log answer may have `truncated`: true when `log` is not the whole console
+  text, because the source or the adapter kept only its last part. In Go,
+  `MachinesLogAnswer.Truncated`. The starter sets `truncated` of the machine log when the
+  log answer had it.
 - The run documents may have `process`, `started_by` and `write_place`. `process` has `id`,
   the process id, `pr_` and 10 characters, and `stage`, the stage id, `st_` and 10
   characters. `started_by` has `event` with `trigger` `event`, and `run` and `process` with
