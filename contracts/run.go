@@ -42,9 +42,10 @@ const MaxInputs = 768 << 10
 // Target: a run with Build builds the environment image of its target, as [Build]
 // describes. The documents are the documents of session 1: its Workflow, RunSettings,
 // TimeLimitMinutes, TypeSettings and Inputs. Qory Apiary sets SharedRun for every run with
-// Access "write", for a run of a stage that its process marks for it, for a run of a work
-// item that has a change request, and for every run whose ChangeRequests lists one, an
-// Explore run included, and not for any other run. StartedBy is set only with Trigger.
+// Access "write" at a stage (a run whose documents have Process), for a run of a stage
+// that its process marks for it, for a run of a work item that has a change request, and
+// for every run whose ChangeRequests lists one, an Explore run included, and not for any
+// other run. StartedBy is set only with Trigger.
 // With SharedRun, qory first sends the session-0 request. When the answer to it sets a
 // first session whose workflow is not the Workflow of the documents, the Workflow of the
 // documents does not run, and the answer's session is session 1. With SharedRun, qory
@@ -137,13 +138,14 @@ type Documents struct {
 	TimeLimitMinutes int `json:"time_limit_minutes,omitempty,case:strict"`
 	// SharedRun is true when qory sends the next-session request before session 1 and
 	// after each workflow session that did not pause, and runs the session that the answer
-	// sets. Qory Apiary sets it true for every run with Access "write", for a run of a stage
-	// that its process marks for it, for a run of a work item that has a change request, and
-	// for every run whose ChangeRequests lists one, an Explore run included, and not for any
-	// other run: the request of such a run gets 404 not_found. A run with Access "write" locks the
-	// places that it writes, so a later start of the same process for the same subject joins
-	// it as its next session. False and absent in the JSON are the same: qory sends no
-	// request, and the run has session 1 only. It is set only for the step workflow.
+	// sets. Qory Apiary sets it true for every run with Access "write" at a stage (a run whose
+	// documents have Process), for a run of a stage that its process marks for it, for a run
+	// of a work item that has a change request, and for every run whose ChangeRequests lists
+	// one, an Explore run included, and not for any other run: the request of such a run gets
+	// 404 not_found. A run with Access "write" locks the places that it writes, so a later
+	// start of the same process for the same subject joins it as its next session. False
+	// and absent in the JSON are the same: qory sends no request, and the run has session 1
+	// only. It is set only for the step workflow.
 	SharedRun bool `json:"shared_run,omitempty,case:strict"`
 	// BaseHeld is true when qory holds the merge of the base into the change request before
 	// session 1, for example while the checks of the base fail. The merge runs before qory
