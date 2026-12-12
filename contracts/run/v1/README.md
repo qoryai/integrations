@@ -362,8 +362,9 @@ their ids. qory reads them with `GET /v1/runs/<id>/findings` and writes them wit
   `closed_dismissed` and `repeated_after_person_close`, and `reopened` when a reviewer
   repeats a finding that a run closed or a check fails again after `closed_fixed`. A person writes `dismissed_by_person`, `accepted`,
   `sent_back` and `reopened`. The run API does not write a person's events. Each event of
-  a POST has `by`: the role of the session whose report the event comes from, such as
-  `code-reviewer`, or the name of the check, such as `suite`. For a criterion, `by` is
+  a POST has `by`: the agent or the workflow of the session whose report the event comes from,
+  such as `code-reviewer` or `implement-plan`, or the name of the check, such as
+  `suite`. For a criterion, `by` is
   `locked-checks`, and for a scenario it is `demo-evidence`. Qory Apiary copies `by` to
   the `name` of the actor of the event that it writes. The actor of a person has no
   `name`.

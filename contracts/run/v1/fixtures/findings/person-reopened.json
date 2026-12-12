@@ -52,7 +52,7 @@
           "stage": "st_8w3k0q9t2v",
           "actor": {
             "kind": "qory",
-            "name": "implement-changes"
+            "name": "implement-plan"
           },
           "reason": "Added the empty cart message."
         },
@@ -118,7 +118,7 @@
           "stage": "st_8w3k0q9t2v",
           "actor": {
             "kind": "qory",
-            "name": "implement-changes"
+            "name": "implement-plan"
           },
           "reason": "The admin view labels the field coupon."
         },
