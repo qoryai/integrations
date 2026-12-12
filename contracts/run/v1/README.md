@@ -42,10 +42,10 @@ numbers in the answers are the control plane's sequence numbers and have none.
 
 ## Session 0
 
-Qory Apiary sets `shared_run` to `true` in the run documents for a run of a stage that the
-process marks for it, for a run of a work item that has a change request or is at the work
-stage of its process or a later one, and for a run whose run documents have
-`change_requests`. For such a run, qory sends the next-session request with `session` 0
+Qory Apiary sets `shared_run` to `true` in the run documents for every run with `access`
+`write`, for a run of a stage that its process marks for it, for a run of a work item that
+has a change request, and for a run whose run documents have `change_requests`. For such a
+run, qory sends the next-session request with `session` 0
 before session 1. The request asks which session runs first. `state` and `reason` are
 `null` when `session` is 0, and only then. The answer is the next-session answer, and its
 schema does not change. Qory Apiary sets no `shared_run`, or sets it to `false`, for every
@@ -186,22 +186,23 @@ gets no answers.
 The run documents may have `change_requests`: the change requests that the run checks out,
 and with `access` `write` may write to, besides what it delivers. It is a list of 1 to 16
 items. A run that has none leaves the member out: absent means none, and an empty list is
-refused, so there is one way to say none. Each item has four required members and one
-optional member:
+refused, so there is one way to say none. Each item has `collection`, `write_path` and
+`why`, all required, `ref`, required unless `why` is `grouped`, and `base_ref`, optional:
 
 | Member | |
 |---|---|
 | `collection` | the ref of the collection that has the change request, with the rule of `target.collection` |
-| `ref` | the change request's ref in that collection, 1 to 200 characters, the `ref` that a change in `POST /v1/changes-seen` and the `change_ref` of a work item event have |
-| `write_path` | the path inside the collection where the run writes to update the change request, with the rule of `$defs.write_path` in the integration contract's `definitions.schema.json`: 1 to 255 characters (code points), with no control character, no U+2028 or U+2029, and no format character other than U+200C and U+200D. The control plane takes it from the `write_path` of the change in changes seen. For a pull request it is the head branch. |
-| `why` | `source` when the work item came from this change request, `named` when a member named it for this run |
+| `ref` | the change request's ref in that collection, 1 to 200 characters, the `ref` that a change in `POST /v1/changes-seen` and the `change_ref` of a work item event have. Left out only for an item of `why` `grouped` whose work item has no change request yet. |
+| `write_path` | the path inside the collection where the run writes to update the change request, with the rule of `$defs.write_path` in the integration contract's `definitions.schema.json`: 1 to 255 characters (code points), with no control character, no U+2028 or U+2029, and no format character other than U+200C and U+200D. The control plane takes it from the `write_path` of the change in changes seen. For a pull request it is the head branch. For an item with no `ref`, Qory Apiary sets it to the `write_place.ref` of the grouped work item's runs. |
+| `why` | `source` when the work item came from this change request, `named` when a member named it for this run, `grouped` when the run's subject groups the work item whose place this is |
 | `base_ref` | optional: the ref that the change request merges into, with the rule of `write_path`. The control plane takes it from the `base_ref` of the change in changes seen, and leaves it out when the change has none. For a pull request it is the branch that the pull request targets. qory merges the base into the change request before session 1 and after sessions, as `base_held` describes. When `base_ref` is absent, the base is the default of the collection. |
 
-- qory writes only to the `write_path` of a listed item. It opens or updates no
-  `change_request` entry for it.
-- No two items have the same `collection` and `ref`. The schema cannot check that: a reader
+- Besides `write_place`, qory writes only to the `write_path` of a listed item. It opens or
+  updates no `change_request` entry for it.
+- No two items with a `ref` have the same `collection` and `ref`. An item with no `ref` has a
+  `collection` and `write_path` that no other item has. The schema cannot check that: a reader
   calls `Documents.Check` after it decodes the documents, and refuses documents that break it.
-  The control plane writes no two such items.
+  Qory Apiary writes no two such items.
 - The control plane lists `/change_requests` in `must_understand` whenever it sets
   `change_requests`. A qory that does not define the list refuses documents that list it, by
   the rule in [Members a reader does not define](#members-a-reader-does-not-define). The
@@ -230,6 +231,41 @@ the branch `release-2`.
 "must_understand": ["/change_requests", "/change_requests/0/base_ref"]
 ```
 
+## Processes and the place written
+
+A work item can be in several processes at once. A process is one chain of stages in the
+process file of the workspace. Each run is for one process and one stage, and the run
+documents say which, what started the process, and which place the run writes.
+
+| Member | |
+|---|---|
+| `process` | `id`, the process's id, `pr_` and 10 characters, and `stage`, the stage's id, `st_` and 10 characters. Each is made of 0-9 and a-z but i, l, o and u, such as `pr_6t2m9k4v0q` and `st_8w3k0q9t2v`. Qory Apiary sets it on every run that it starts for a stage of a process. |
+| `trigger` | `take_in`, `event`, `feedback`, `process` or `member`, when a member of the workspace started the process. The set is open: a value that this contract does not list is valid. |
+| `started_by` | `event`, the kind of the event, with `trigger` `event`. `run`, the `run_id` of the run whose result started the process, and `process`, that run's process id, both with `trigger` `process`. Qory Apiary sets no `started_by` with `take_in`, `feedback` and `member`. |
+| `write_place` | `collection`, the collection of the place written, which may differ from that of `target`; `kind`, such as `work_branch` in a software factory, `reply_thread` in customer care or `campaign` in marketing; and `ref`, the place inside the collection, with the rule of `write_path`. The workspace type sets the values of `kind` and the rule that makes `ref`. |
+
+- Qory Apiary sets `write_place` on every run of a work item that has a target, at any
+  `access`, and lists `/write_place` in `must_understand` whenever it sets it.
+- With `access` `write`, qory writes the run's changes to `write_place.ref`, and Qory Apiary
+  lets one run at a time write each place: `write_place` and the `write_path` of each item of
+  `change_requests`. A run with `read` or `write-no-push` locks no place.
+- qory writes to `write_place.collection` and never takes it to be `target.collection`.
+- qory writes `process` and `started_by` to the run's log, and `process.stage` is the
+  `stage` of each finding that the run raises. Qory Apiary does not list them in
+  `must_understand`.
+- A next-session answer may have `process`, `subject`, `trigger` and `started_by`. A session
+  that the answer starts is for the same process and subject as the run, so Qory Apiary sends
+  each equal to the run documents. Absent means the value of the run documents.
+
+```json
+"subject": {"kind": "work_item", "id": "wi_8Kx2mQ4vT9"},
+"trigger": "process",
+"process": {"id": "pr_6t2m9k4v0q", "stage": "st_8w3k0q9t2v"},
+"started_by": {"run": "0192f0c1-7d4e-7a2b-8c3d-4e5f6a7b8c9d", "process": "pr_3h7d2n5r9s"},
+"write_place": {"collection": "R_1001", "kind": "work_branch", "ref": "qory/wi_8Kx2mQ4vT9"},
+"must_understand": ["/write_place"]
+```
+
 ## The work item of a next session
 
 For a run whose subject is a work item, `inputs.work_item.id` of each next-session answer
@@ -243,9 +279,11 @@ A reader ignores a member that the schema of a document does not define, at any 
 The rule covers the run documents, the next-session answer, the next-session request and
 the three findings documents `findings`, `findings-post` and `findings-post-answer`. The
 findings refusal has no `must_understand`.
-It applies at the top level, and in `subject`, `build`, `run_settings`, each entry of `deliver`,
-each item of `change_requests` of the run documents, each entry of `change_requests` of the
-next-session request, `harness`, `model_choice` and each other object inside them.
+It applies at the top level, and in `subject`, `build`, `run_settings`, `process`,
+`started_by`, `write_place`, each entry of `deliver` and each item of `change_requests` of the
+run documents, in `process`, `subject` and `started_by` of the next-session answer, in each
+entry of `change_requests` of the next-session request, and in `harness`, `model_choice` and
+each other object inside them.
 
 - `must_understand` lists the members that the reader must understand. Each is a JSON
   Pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901)) counted from the document,
@@ -312,11 +350,11 @@ their ids. qory reads them with `GET /v1/runs/<id>/findings` and writes them wit
 `POST /v1/runs/<id>/findings`.
 
 - A finding has a `state`: `open`, `fixed`, `dismissed` or `accepted`. Its `stage` is the
-  stage that owns it. Only an open finding with `severity` `blocking` refuses the verdict
-  `passed` of its stage. A finding of another stage, and a `non-blocking` finding, never
-  does. A `needs-approval` finding never refuses the verdict `passed`: a person accepts it
-  when they approve the stage, and the stage waits for that approval while the finding is
-  open.
+  id of the stage that owns it, the `stage` of `process` in the run documents. Only an open
+  finding with `severity` `blocking` refuses the verdict `passed` of its stage. A finding of
+  another stage, and a `non-blocking` finding, never does. A `needs-approval` finding never
+  refuses the verdict `passed`: a person accepts it when they approve the stage, and the
+  stage waits for that approval while the finding is open.
 - An event is one line of the history of a finding. Events are only added. The `round` of
   an event is the `stage_round` of the work item when the event was written, and the
   `stage` is the stage that counts the round.
@@ -392,17 +430,19 @@ members are as in Forager's link refusal. Qory Apiary answers a verdict `passed`
 with `open_blocking_findings` while the stage owns an open blocking finding, at
 `POST /v1/runs/<id>/verdict`. `stage` is the stage, and `findings` has the ids of up to 50
 of the findings, and `message` is required. A verdict `changes-requested` or `escalate`
-is not refused for this cause. The `message` has two lines. For two ids, they are:
+is not refused for this cause. The `message` has two lines. The first line has the stage id,
+then the name of the stage in brackets: the findings do not hold the name, and Qory Apiary
+adds it from the process file. For two ids, they are:
 
 ```
-Send changes-requested in place of passed: build has 2 open blocking findings.
+Send changes-requested in place of passed: st_8w3k0q9t2v (build) has 2 open blocking findings.
   The open blocking findings are f1, f2.
 ```
 
 For one id, they are:
 
 ```
-Send changes-requested in place of passed: build has 1 open blocking finding.
+Send changes-requested in place of passed: st_8w3k0q9t2v (build) has 1 open blocking finding.
   The open blocking finding is f1.
 ```
 

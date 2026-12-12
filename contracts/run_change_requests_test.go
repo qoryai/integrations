@@ -15,8 +15,9 @@ import (
 
 // TestChangeRequestsOfTheRunDocumentsHaveTheirLimits pins change_requests of the run
 // documents: 1 to 16 items are accepted, 0 and 17 are refused, and the list is absent
-// when the run has none. An item has collection, ref, write_path and why, all required, and
-// why is source or named. base_ref is optional and has the rule of write_path.
+// when the run has none. An item has collection, write_path and why, all required, and ref,
+// required unless why is grouped. why is source, named or grouped. base_ref is optional and
+// has the rule of write_path.
 func TestChangeRequestsOfTheRunDocumentsHaveTheirLimits(t *testing.T) {
 	schema := compileRun(t, runSchema("documents"))
 	items := func(n int) []any {
@@ -42,6 +43,17 @@ func TestChangeRequestsOfTheRunDocumentsHaveTheirLimits(t *testing.T) {
 		{"a list that is null", func(d map[string]any) { d["change_requests"] = nil }, false},
 		{"why source", inFirst("why", "source"), true},
 		{"why named", inFirst("why", "named"), true},
+		{"why grouped", inFirst("why", "grouped"), true},
+		{"why grouped with no ref", func(d map[string]any) {
+			item := d["change_requests"].([]any)[0].(map[string]any)
+			item["why"] = "grouped"
+			delete(item, "ref")
+		}, true},
+		{"why named with no ref", func(d map[string]any) {
+			item := d["change_requests"].([]any)[0].(map[string]any)
+			item["why"] = "named"
+			delete(item, "ref")
+		}, false},
 		{"why that is another word", inFirst("why", "mentioned"), false},
 		{"why in upper case", inFirst("why", "Named"), false},
 		{"why that is empty", inFirst("why", ""), false},

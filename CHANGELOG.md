@@ -9,6 +9,23 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Upgrading
 
+- Read `write_place` in the run documents, and write the run's changes to `write_place.ref`.
+  Qory Apiary sets `write_place` on every run of a work item that has a target and lists
+  `/write_place` in `must_understand`, so a qory that does not define it refuses the
+  documents. Release qory first. Read `ref` of a `change_requests` item as optional for
+  `why` `grouped`, and call `Documents.Check` for the new rules on a place. In Go,
+  `RunChangeRequest.Ref` is left out of the JSON when it is empty.
+- Send `started_by` with the `trigger` values `event` and `process`: `event` needs
+  `started_by.event`, and `process` needs `started_by.run` and `started_by.process`. Run
+  documents with either value and no such `started_by` break `documents.schema.json`.
+- Copy `documents.schema.json`, and Forager's `enrolment.schema.json` that it refers to, with
+  `findings.schema.json`. The `stage` of the findings refers to `$defs/stage_id` of
+  `documents.schema.json`, and `started_by.run` refers to Forager's `enrolment.schema.json`, so
+  a reader that copies only some schemas needs both.
+- Write and read the `stage` of findings, of their events, of `open_blocking` and of the
+  `open_blocking_findings` refusal as a stage id, `st_` and 10 characters, such as
+  `st_8w3k0q9t2v`. A stage name such as `build` now breaks `findings.schema.json`. qory sends
+  `process.stage` of the run documents as the `stage` of each finding that it raises.
 - Write `handed_over` on every `change_request` entry of the change feed. The member is
   required, so a control plane that writes an entry without it breaks `changes.schema.json`.
   An adapter that does not read it keeps working and leaves the change request as it is. A
@@ -438,6 +455,28 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The run documents may have `process`, `started_by` and `write_place`. `process` has `id`,
+  the process id, `pr_` and 10 characters, and `stage`, the stage id, `st_` and 10
+  characters. `started_by` has `event` with `trigger` `event`, and `run` and `process` with
+  `trigger` `process`. `write_place` has `collection`, the collection of the place written,
+  which may differ from that of `target`, `kind`, an open snake_case set that the workspace
+  type sets, and `ref`, with the rule of `write_path`. `started_by` is present only with
+  `trigger`. qory writes to `write_place.collection` and never takes it to be
+  `target.collection`. In Go, `Documents.Process`, `Documents.StartedBy` and
+  `Documents.WritePlace`, of the types
+  `RunProcess`, `StartedBy` and `WritePlace`, and the constants `TriggerTakeIn`,
+  `TriggerEvent`, `TriggerFeedback`, `TriggerProcess` and `TriggerMember`.
+- `trigger` lists the values `event`, `feedback`, `process` and `member` beside `take_in`.
+  `member` means that a member of the workspace started the process, with no `started_by`.
+  The set stays open.
+- An item of `change_requests` may have `why` `grouped`: the run's subject groups the work
+  item whose place this is. With no change request yet, the item has no `ref`, and its
+  `write_path` is the `write_place.ref` of that work item's runs. `Documents.Check` refuses an
+  item with no `ref` whose `collection` and `write_path` another item has. In Go,
+  `ChangeRequestGrouped`.
+- The next-session answer for a session may have `process`, `subject`, `trigger` and
+  `started_by`, equal to those of the run documents. Absent means the value of the run
+  documents. In Go, the fields of the same names of `NextSessionAnswer`.
 - A workflow of a harness section in the run documents may have `name`, the name a person
   reads for it: 1 to 60 characters, unique in the section. In Go, `HarnessWorkflow.Name`.
   `Documents.Check` refuses two workflows whose names differ only in case or in spaces.
@@ -1548,6 +1587,19 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- `shared_run` is true for every run with `access` `write`. The rule for a work item at the
+  work stage of its process or a later one is gone. A run of a stage that its process marks,
+  of a work item that has a change request, or with `change_requests` keeps it.
+- The `stage` of findings, of their events, of `open_blocking` and of the
+  `open_blocking_findings` refusal is a stage id, `st_` and 10 characters, in place of a stage
+  name, because a stage name can repeat across processes. The first line of the
+  `open_blocking_findings` message has the stage id, then the stage name in brackets, which
+  Qory Apiary adds: `st_8w3k0q9t2v (build) has 2 open blocking findings.`
+- The texts of `trigger` and `deliver` of the run documents and of `draft_version` of the
+  next-session request say the run's process, in place of one process for each work item.
+  `target_version` says that the machine checks out the branch in `write_place.ref`.
+  `access` `write` gives a write credential for each collection that the run writes. The
+  expected head of `push_head_changed` is the place's last recorded push.
 - A run with any `access` may have `change_requests`, and the run checks them out. Only a
   run with `access` `write` may write to them.
 - The texts of the schemas, the READMEs, the Go comments and the example data say "change

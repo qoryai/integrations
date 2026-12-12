@@ -78,7 +78,13 @@ func withoutKey(m map[string]any, key string) map[string]any {
 func TestAnInvalidNextSessionFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 	session := fixture(t, "next-session-answer/session.json")
 	repairs := map[string]func(m map[string]any){
-		"next-session-answer-end-with-workflow.json": func(m map[string]any) { delete(m, "workflow") },
+		"next-session-answer-end-with-workflow.json":  func(m map[string]any) { delete(m, "workflow") },
+		"next-session-answer-end-with-process.json":   func(m map[string]any) { delete(m, "process") },
+		"next-session-answer-process-stage-name.json": func(m map[string]any) { m["process"].(map[string]any)["stage"] = "st_8w3k0q9t2v" },
+		"next-session-answer-started-by-run-without-process.json": func(m map[string]any) {
+			m["started_by"].(map[string]any)["process"] = "pr_3h7d2n5r9s"
+		},
+		"next-session-answer-subject-without-id.json": func(m map[string]any) { m["subject"].(map[string]any)["id"] = "wi_8Kx2mQ4vT9" },
 		"next-session-answer-both-shapes.json": func(m map[string]any) {
 			for k := range m {
 				if k != "next" {
@@ -237,6 +243,17 @@ func TestTheNextSessionTypesMarshalToTheirSchemas(t *testing.T) {
 			Workflow: "build", TimeLimitMinutes: 15, Inputs: inputs, BaseHeld: true},
 			`{"next":"session","session":2,"workflow":"build","time_limit_minutes":15,"inputs":{"version":1},"base_held":true}`},
 		{"next-session-answer", contracts.NextSessionAnswer{Next: contracts.NextSessionKindEnd, BaseHeld: true}, `{"next":"end"}`},
+		{"next-session-answer", contracts.NextSessionAnswer{Next: contracts.NextSessionKindSession, Session: 2,
+			Workflow: "build", TimeLimitMinutes: 15, Inputs: inputs,
+			Process:   &contracts.RunProcess{ID: "pr_6t2m9k4v0q", Stage: "st_8w3k0q9t2v"},
+			Subject:   &contracts.Subject{Kind: "work_item", ID: "wi_1"},
+			Trigger:   contracts.TriggerEvent,
+			StartedBy: &contracts.StartedBy{Event: "case.replied"}},
+			`{"next":"session","session":2,"workflow":"build","time_limit_minutes":15,"inputs":{"version":1},` +
+				`"process":{"id":"pr_6t2m9k4v0q","stage":"st_8w3k0q9t2v"},"subject":{"kind":"work_item","id":"wi_1"},` +
+				`"trigger":"event","started_by":{"event":"case.replied"}}`},
+		{"next-session-answer", contracts.NextSessionAnswer{Next: contracts.NextSessionKindEnd,
+			Process: &contracts.RunProcess{ID: "pr_6t2m9k4v0q", Stage: "st_8w3k0q9t2v"}, Trigger: contracts.TriggerEvent}, `{"next":"end"}`},
 		{"documents/model_choice", contracts.ModelChoice{}, `{}`},
 		{"documents/model_choice", contracts.ModelChoice{Runtime: "codex"}, `{"runtime":"codex"}`},
 		{"documents/model_choice", contracts.ModelChoice{Runtime: "codex", Model: "example-large",

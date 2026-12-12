@@ -97,8 +97,8 @@ func TestEachFindingsRefusalCodeHasAFixture(t *testing.T) {
 	description := doc.(map[string]any)["description"].(string)
 	for _, sentence := range []string{
 		"400 invalid_request", "404 not_found", "409 base_changed", "409 open_blocking_findings",
-		`"Send changes-requested in place of passed: <stage> has <count> open blocking findings."`,
-		`"Send changes-requested in place of passed: <stage> has 1 open blocking finding."`,
+		`"Send changes-requested in place of passed: <stage> (<name>) has <count> open blocking findings."`,
+		`"Send changes-requested in place of passed: <stage> (<name>) has 1 open blocking finding."`,
 		`"  The open blocking findings are <ids>."`,
 		`"  The open blocking finding is <id>."`,
 	} {
@@ -110,7 +110,9 @@ func TestEachFindingsRefusalCodeHasAFixture(t *testing.T) {
 
 // TestTheOpenBlockingFindingsMessageHasTwoLines pins the message of each fixture of the code
 // open_blocking_findings: two lines, the second indented by two spaces, built from the
-// stage, the number of ids and the ids of the fixture. For one id, the first line has
+// stage id, the stage name in brackets, the number of ids and the ids of the fixture. The
+// findings do not hold the stage name, so the test takes it from the stage id of the
+// fixtures, st_8w3k0q9t2v for build. For one id, the first line has
 // "finding" and the second line is "The open blocking finding is <id>."; for more, the lines
 // have "findings" and "The open blocking findings are <ids>.". The fixtures have both counts.
 func TestTheOpenBlockingFindingsMessageHasTwoLines(t *testing.T) {
@@ -126,8 +128,9 @@ func TestTheOpenBlockingFindingsMessageHasTwoLines(t *testing.T) {
 		if len(ids) == 1 {
 			noun, verb = "finding", "finding is"
 		}
-		want := fmt.Sprintf("Send changes-requested in place of passed: %s has %d open blocking %s.\n"+
-			"  The open blocking %s %s.", m["stage"], len(ids), noun, verb, strings.Join(ids, ", "))
+		names := map[any]string{"st_8w3k0q9t2v": "build"}
+		want := fmt.Sprintf("Send changes-requested in place of passed: %s (%s) has %d open blocking %s.\n"+
+			"  The open blocking %s %s.", m["stage"], names[m["stage"]], len(ids), noun, verb, strings.Join(ids, ", "))
 		if m["message"] != want {
 			t.Errorf("%s: the message is %q, want %q", name, m["message"], want)
 		}
@@ -178,14 +181,15 @@ func TestAnInvalidFindingsFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 			object(t, m, "findings", 1, "events", 1)["reason"] = "Changed the order of the two steps."
 		},
 		"findings-events-empty.json": func(t *testing.T, m map[string]any) {
-			object(t, m, "findings", 0)["events"] = []any{map[string]any{"kind": "raised", "round": json.Number("1"), "stage": "build", "actor": map[string]any{"kind": "qory"}}}
+			object(t, m, "findings", 0)["events"] = []any{map[string]any{"kind": "raised", "round": json.Number("1"), "stage": "st_8w3k0q9t2v", "actor": map[string]any{"kind": "qory"}}}
 		},
 		"findings-id-upper-case.json": func(t *testing.T, m map[string]any) { object(t, m, "findings", 0)["id"] = "f1" },
 		"findings-place-line-without-file.json": func(t *testing.T, m map[string]any) {
 			object(t, m, "findings", 0, "place")["file"] = "src/cart.go"
 		},
 		"findings-severity-high.json":           func(t *testing.T, m map[string]any) { object(t, m, "findings", 0)["severity"] = "blocking" },
-		"findings-stage-upper-case.json":        func(t *testing.T, m map[string]any) { object(t, m, "findings", 0)["stage"] = "build" },
+		"findings-stage-name.json":              func(t *testing.T, m map[string]any) { object(t, m, "findings", 0)["stage"] = "st_8w3k0q9t2v" },
+		"findings-stage-upper-case.json":        func(t *testing.T, m map[string]any) { object(t, m, "findings", 0)["stage"] = "st_8w3k0q9t2v" },
 		"findings-state-closed.json":            func(t *testing.T, m map[string]any) { object(t, m, "findings", 0)["state"] = "fixed" },
 		"findings-base-entry-without-base.json": func(t *testing.T, m map[string]any) { object(t, m, "bases", 0)["base"] = version },
 		"findings-event-without-actor.json": func(t *testing.T, m map[string]any) {
@@ -195,7 +199,7 @@ func TestAnInvalidFindingsFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 			object(t, m, "findings", 0, "events", 0)["round"] = json.Number("1")
 		},
 		"findings-event-without-stage.json": func(t *testing.T, m map[string]any) {
-			object(t, m, "findings", 0, "events", 0)["stage"] = "build"
+			object(t, m, "findings", 0, "events", 0)["stage"] = "st_8w3k0q9t2v"
 		},
 		"findings-finding-without-disputed.json": func(t *testing.T, m map[string]any) { object(t, m, "findings", 0)["disputed"] = false },
 		"findings-finding-without-place.json": func(t *testing.T, m map[string]any) {
@@ -262,9 +266,9 @@ func TestAnInvalidFindingsFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 		"findings-refusal-unknown-code.json":     func(t *testing.T, m map[string]any) { m["error"] = "not_found" },
 		"findings-refusal-without-findings.json": func(t *testing.T, m map[string]any) { m["findings"] = []any{"f1"} },
 		"findings-refusal-without-message.json": func(t *testing.T, m map[string]any) {
-			m["message"] = "Send changes-requested in place of passed: build has 2 open blocking findings.\n  The open blocking findings are f1, f2."
+			m["message"] = "Send changes-requested in place of passed: st_8w3k0q9t2v (build) has 2 open blocking findings.\n  The open blocking findings are f1, f2."
 		},
-		"findings-refusal-without-stage.json": func(t *testing.T, m map[string]any) { m["stage"] = "build" },
+		"findings-refusal-without-stage.json": func(t *testing.T, m map[string]any) { m["stage"] = "st_8w3k0q9t2v" },
 	}
 	n := 0
 	for _, f := range runFiles(t, "fixtures/invalid") {
@@ -385,7 +389,7 @@ func TestCheckRefusesWhatTheFindingsSchemasCannotSay(t *testing.T) {
 		"findings-post-bases-name-twice.json":   `List the base of each target and name once: {"collection":"R_1001","address":{"system":"code.example.com","path":"acme/shop"}} with the name "r-1001-34-5d41402a" appears twice.`,
 		"findings-post-ref-twice.json":          `Give each raise a different ref: "r1" appears twice.`,
 		"findings-post-answer-ref-twice.json":   `List each ref of created once: "r1" appears twice.`,
-		"findings-post-answer-stage-twice.json": `List each stage of open_blocking once: "build" appears twice.`,
+		"findings-post-answer-stage-twice.json": `List each stage of open_blocking once: "st_8w3k0q9t2v" appears twice.`,
 	}
 	n := 0
 	for _, f := range runFiles(t, "fixtures/check") {
@@ -559,7 +563,6 @@ func TestTheFindingsLimitsAreExact(t *testing.T) {
 		{"reason", func(m map[string]any, n int) {
 			object(t, m, "findings", 1, "events", 1)["reason"] = strings.Repeat("a", n)
 		}, 2000},
-		{"stage", func(m map[string]any, n int) { object(t, m, "findings", 0)["stage"] = strings.Repeat("a", n) }, 64},
 		{"source name", func(m map[string]any, n int) { object(t, m, "findings", 0, "source")["name"] = strings.Repeat("a", n) }, 200},
 	} {
 		for _, n := range []int{0, 1, c.max, c.max + 1} {
@@ -602,16 +605,16 @@ func TestTheFindingsTypesMarshalToTheirSchemas(t *testing.T) {
 		v      any
 	}{
 		{"findings", contracts.Findings{Bases: []contracts.FindingBase{{Target: target, Base: "7"}}, Findings: []contracts.Finding{{
-			ID: "f1", Target: target, Stage: "build", Source: source, Severity: "blocking", Place: place, Point: "p", Problem: "a", Fix: "b",
-			Proof: "c", State: "open", Events: []contracts.FindingEvent{{Kind: "raised", Round: 1, Stage: "build", Actor: contracts.FindingActor{Kind: "qory", Name: "code-reviewer"}}}}},
+			ID: "f1", Target: target, Stage: "st_8w3k0q9t2v", Source: source, Severity: "blocking", Place: place, Point: "p", Problem: "a", Fix: "b",
+			Proof: "c", State: "open", Events: []contracts.FindingEvent{{Kind: "raised", Round: 1, Stage: "st_8w3k0q9t2v", Actor: contracts.FindingActor{Kind: "qory", Name: "code-reviewer"}}}}},
 			MustUnderstand: []string{"/findings"}}},
 		{"findings", contracts.Findings{Bases: []contracts.FindingBase{}, Findings: []contracts.Finding{}}},
 		{"findings-post", contracts.FindingsPost{Events: []contracts.FindingsPostEvent{
-			{Kind: "raise", By: "code-reviewer", Ref: "r1", Target: &target, Stage: "build", Source: &source, Severity: "blocking", Place: &place, Point: "p", Problem: "a", Fix: "b", Proof: "c"},
+			{Kind: "raise", By: "code-reviewer", Ref: "r1", Target: &target, Stage: "st_8w3k0q9t2v", Source: &source, Severity: "blocking", Place: &place, Point: "p", Problem: "a", Fix: "b", Proof: "c"},
 			{Kind: "close_fixed", By: "suite", ID: "f1", Reason: "The suite passes."}}}},
-		{"findings-post-answer", contracts.FindingsPostAnswer{Created: []contracts.FindingCreated{{Ref: "r1", ID: "f2"}}, OpenBlocking: []contracts.FindingsOpenBlocking{{Stage: "build", Count: 0}}}},
+		{"findings-post-answer", contracts.FindingsPostAnswer{Created: []contracts.FindingCreated{{Ref: "r1", ID: "f2"}}, OpenBlocking: []contracts.FindingsOpenBlocking{{Stage: "st_8w3k0q9t2v", Count: 0}}}},
 		{"findings-post-answer", contracts.FindingsPostAnswer{Created: []contracts.FindingCreated{}, OpenBlocking: []contracts.FindingsOpenBlocking{}}},
-		{"findings-refusal", contracts.FindingsRefusal{Error: "open_blocking_findings", Message: "Send changes-requested in place of passed: build has 1 open blocking finding.\n  The open blocking finding is f1.", From: "apiary", Stage: "build", Findings: []string{"f1"}}},
+		{"findings-refusal", contracts.FindingsRefusal{Error: "open_blocking_findings", Message: "Send changes-requested in place of passed: st_8w3k0q9t2v (build) has 1 open blocking finding.\n  The open blocking finding is f1.", From: "apiary", Stage: "st_8w3k0q9t2v", Findings: []string{"f1"}}},
 		{"findings-refusal", contracts.FindingsRefusal{Error: "invalid_request", Names: []string{"events"}, From: "apiary"}},
 	} {
 		b, err := json.Marshal(c.v)
@@ -705,7 +708,7 @@ func TestTheFindingsListsAreBounded(t *testing.T) {
 	for _, n := range []int{100, 101} {
 		doc := map[string]any{
 			"created":       list(n, func(i int) any { return map[string]any{"ref": "r1", "id": "f1"} }),
-			"open_blocking": list(n, func(i int) any { return map[string]any{"stage": "build", "count": json.Number("0")} }),
+			"open_blocking": list(n, func(i int) any { return map[string]any{"stage": "st_8w3k0q9t2v", "count": json.Number("0")} }),
 		}
 		if err := answer.Validate(doc); (err == nil) != (n == 100) {
 			t.Errorf("%d created and open_blocking entries: accepted is %v", n, err == nil)
@@ -731,7 +734,7 @@ func TestTheFindingsListsAreBounded(t *testing.T) {
 		}
 	}
 	for _, member := range []string{"stage", "findings"} {
-		doc := map[string]any{"error": "base_changed", "from": "apiary", "stage": "build", "findings": []any{"f1"}}
+		doc := map[string]any{"error": "base_changed", "from": "apiary", "stage": "st_8w3k0q9t2v", "findings": []any{"f1"}}
 		for _, other := range []string{"stage", "findings"} {
 			if other != member {
 				delete(doc, other)

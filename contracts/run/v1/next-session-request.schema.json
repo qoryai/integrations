@@ -173,7 +173,7 @@
       ]
     },
     "draft_version": {
-      "description": "The version of the change request that the session that ended worked on, 1 to 256 characters with no line feed. For a repository, it is the head commit at the end of the session, before qory merges the base. The control plane stores it with the session's record and with the stage result. The verdict's file does not change. A request with session 0 has no draft_version, because no session ended.",
+      "description": "The version of the change request that the session that ended worked on, 1 to 256 characters with no line feed. For a repository, it is the head commit at the end of the session, before qory merges the base. Qory Apiary stores it with the session's record and with the result of the stage of the run's process. The verdict's file does not change. A request with session 0 has no draft_version, because no session ended.",
       "$ref": "#/$defs/version"
     },
     "base": {
