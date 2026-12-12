@@ -8,7 +8,6 @@ import (
 	"maps"
 	"reflect"
 	"slices"
-	"strings"
 )
 
 // MaxInputs is the most bytes the run's inputs has, serialized,
@@ -80,16 +79,7 @@ type Documents struct {
 	// version: TargetVersion is the version of Target only. A nil list is left out, and
 	// an empty list is written as [].
 	ReadTargets []Target `json:"read_targets,omitzero,case:strict"`
-	// ChangeRequests are the change requests that the run checks out, and with Access
-	// "write" may write to, besides what it delivers: 1 to 16 items, each with a
-	// Collection, a WritePath and a Why, a Ref unless Why is [ChangeRequestGrouped], and
-	// optionally a BaseRef. Besides WritePlace, qory writes only to the WritePath of a
-	// listed item, and opens or updates no change_request entry for it. A nil or empty list
-	// is left out, which means the run has none. No two items with a Ref have the same
-	// Collection and Ref, and no two items have the same Collection and WritePath when one
-	// of them has no Ref. The schema cannot check that: [Documents.Check] does.
-	// The control plane lists "/change_requests" in MustUnderstand whenever it sets
-	// ChangeRequests, so a qory that does not know the list refuses the documents.
+	// ChangeRequests are the change requests that the run checks out: see documents.schema.json.
 	ChangeRequests []RunChangeRequest `json:"change_requests,omitempty,case:strict"`
 	// TargetVersion is set only with Target: the
 	// version of the target at which the control plane checked for a harness file, the
@@ -126,9 +116,7 @@ type Documents struct {
 	// StartedBy is what started the run's process, set only with Trigger: see
 	// [StartedBy].
 	StartedBy *StartedBy `json:"started_by,omitempty,case:strict"`
-	// WritePlace is the place that the run writes: see [WritePlace]. Qory Apiary lists
-	// "/write_place" in MustUnderstand whenever it sets WritePlace, so a qory that does
-	// not know it refuses the documents.
+	// WritePlace is the place that the run writes: see documents.schema.json.
 	WritePlace  *WritePlace  `json:"write_place,omitempty,case:strict"`
 	RunSettings *RunSettings `json:"run_settings,omitempty,case:strict"`
 	// TimeLimitMinutes is the time limit of session 1, in minutes, from 1 to 1440,
@@ -488,8 +476,6 @@ func (v *BindValue) UnmarshalJSON(b []byte) error {
 type HarnessWorkflow struct {
 	// Name is the name a person reads for the workflow, as name in qory-stack.yaml: one
 	// line of 1 to 60 characters that are not all spaces. Empty, the workflow has none.
-	// No two workflows of a section have the same name once each is in lower case with
-	// its runs of spaces joined into one space, which [Documents.Check] checks.
 	Name string `json:"name,omitempty,case:strict"`
 	// Access is the access level the workflow declares for what a run of it works on,
 	// "read", "write-no-push" or "write", as described under access in the run documents
@@ -593,29 +579,8 @@ type HarnessSource struct {
 // documents.schema.json.
 const MaxDeliver = 16
 
-// RunChangeRequest is one item of the change_requests of the run documents,
-// documents.schema.json: a change request that the run checks out, and with Access "write"
-// may write to. Collection, WritePath and Why are required, Ref is required unless Why is
-// [ChangeRequestGrouped], and BaseRef is optional. Collection is
-// the ref of the collection that has the change request, as Target.Collection is. Ref is
-// its ref in that collection, 1 to 200 characters, the ref that [SeenChange] and the
-// change_ref of a work item event have. WritePath is the path inside the collection where
-// the run writes to update it, 1 to 255 characters (code points), with no control
-// character, no U+2028 or U+2029, and no format character other than U+200C and U+200D, as
-// [SeenChange.WritePath] has it. Why is [ChangeRequestSource] when the work item came from
-// this change request, [ChangeRequestNamed] when a member named it for this run, and
-// [ChangeRequestGrouped] when the run's subject groups the work item whose place this is.
-// An item of Why [ChangeRequestGrouped] is the change request of the grouped work item,
-// with its Ref and WritePath. When that work item has no change request yet, Ref is empty
-// and left out of the JSON, and WritePath is the [WritePlace.Ref] of that work item's runs:
-// Qory Apiary sets this WritePath, and the integration sets every other one.
-// BaseRef is the ref that the change request merges into, with the rule of WritePath: for a
-// pull request, the branch that the pull request targets. The control plane takes it from
-// the BaseRef of the [SeenChange], and leaves it out when the change has none. qory merges
-// the base into the change request before session 1 and after sessions. An empty BaseRef is
-// left out of the JSON, and the base is then the default of the collection. The control
-// plane lists "/change_requests/N/base_ref" in MustUnderstand whenever it sets BaseRef for
-// item N.
+// RunChangeRequest is one item of the change_requests of the run documents: a change
+// request that the run checks out. documents.schema.json has the rules of its members.
 type RunChangeRequest struct {
 	Collection string `json:"collection,case:strict"`
 	Ref        string `json:"ref,omitempty,case:strict"`
@@ -682,17 +647,8 @@ type StartedBy struct {
 	Process string `json:"process,omitempty,case:strict"`
 }
 
-// WritePlace is the write_place of the run documents, documents.schema.json: the place
-// that the run writes. Collection is the collection of the place written, which may differ
-// from the Collection of [Documents.Target]: qory writes to Collection and never takes it
-// to be that of Target. Kind is what sort of place it is, in snake_case, and Ref is the
-// place inside the collection, with the rule of [RunChangeRequest.WritePath]. The workspace type sets the values of Kind, such as
-// work_branch in a software factory, reply_thread in customer care or campaign in
-// marketing, and the rule that makes Ref. Qory Apiary sets WritePlace on every run of a
-// work item that has a target, at any access. With Access "write", qory writes the run's
-// changes to Ref, and Qory Apiary lets one run at a time write each place: WritePlace and
-// the WritePath of each item of [Documents.ChangeRequests]. A run with Access "read" or
-// "write-no-push" writes nothing to the place and locks no place.
+// WritePlace is the write_place of the run documents: the place that the run writes.
+// documents.schema.json has the rules of its members.
 type WritePlace struct {
 	Collection string `json:"collection,case:strict"`
 	Kind       string `json:"kind,case:strict"`
@@ -722,9 +678,8 @@ type Deliver struct {
 // the same Type, no two entries of ReadTargets have the same Collection,
 // none has the Collection of Target, no two items of ChangeRequests with a Ref have the
 // same Collection and Ref, no two items of ChangeRequests have the same Collection and
-// WritePath when one of them has no Ref, no two workflows of the harness section have the
-// same name once each is in lower case with its runs of spaces joined, and no two entries
-// of the destinations of the explore inputs have the same id. Each message starts with the
+// WritePath when one of them has no Ref, and no two entries of the destinations of the
+// explore inputs have the same id. Each message starts with the
 // fix. A reader of run documents calls it after it decodes them and after it validates
 // them against the schema.
 func (d Documents) Check() error {
@@ -775,20 +730,6 @@ func (d Documents) Check() error {
 			return fmt.Errorf("List each place of change_requests once: collection %q and write_path %q appear twice.", e.Collection, e.WritePath)
 		}
 		paths[k] = true
-	}
-	if d.Harness != nil {
-		names := make(map[string]string)
-		for _, id := range slices.Sorted(maps.Keys(d.Harness.Harness.Workflows)) {
-			name := d.Harness.Harness.Workflows[id].Name
-			if name == "" {
-				continue
-			}
-			folded := strings.ToLower(strings.Join(strings.Fields(name), " "))
-			if other, ok := names[folded]; ok {
-				return fmt.Errorf("Give each workflow a different name: workflows %q and %q have the same name, %q.", other, id, name)
-			}
-			names[folded] = id
-		}
 	}
 	var inputs struct {
 		Destinations []struct {
