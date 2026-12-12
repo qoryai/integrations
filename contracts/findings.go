@@ -63,8 +63,9 @@ type Finding struct {
 	// ID is f and a number from 1, minted by Qory Apiary for the work item, such as f12.
 	ID     string `json:"id,case:strict"`
 	Target Target `json:"target,case:strict"`
-	// Stage is the stage that owns the finding: its re-check closes the finding, and an
-	// open blocking finding of the stage refuses the verdict "passed" of the stage.
+	// Stage is the id of the stage that owns the finding, such as st_8w3k0q9t2v, as
+	// [RunProcess.Stage] has it: its re-check closes the finding, and an open blocking
+	// finding of the stage refuses the verdict "passed" of the stage.
 	Stage    string        `json:"stage,case:strict"`
 	Source   FindingSource `json:"source,case:strict"`
 	Severity string        `json:"severity,case:strict"`
@@ -111,7 +112,8 @@ type FindingEvent struct {
 	Kind string `json:"kind,case:strict"`
 	// Round is the stage_round of the work item when the event was written, from 1. It
 	// restarts after a return, so each event has its Stage.
-	Round int          `json:"round,case:strict"`
+	Round int `json:"round,case:strict"`
+	// Stage is the stage id of the stage that counts the round, as [Finding.Stage].
 	Stage string       `json:"stage,case:strict"`
 	Actor FindingActor `json:"actor,case:strict"`
 	// Version is the version of the target that the event concerns, as
@@ -174,12 +176,14 @@ type FindingsPostEvent struct {
 	// hook-1. For a finding that a criterion raises or closes, By is locked-checks, and
 	// for a scenario it is demo-evidence. Qory Apiary copies By to the Name of the
 	// [FindingActor] of the event that it writes. It is 1 to 200 characters on one line.
-	By       string         `json:"by,case:strict"`
-	Ref      string         `json:"ref,omitempty,case:strict"`
-	ID       string         `json:"id,omitempty,case:strict"`
-	Reason   string         `json:"reason,omitempty,case:strict"`
-	Version  string         `json:"version,omitempty,case:strict"`
-	Target   *Target        `json:"target,omitempty,case:strict"`
+	By      string  `json:"by,case:strict"`
+	Ref     string  `json:"ref,omitempty,case:strict"`
+	ID      string  `json:"id,omitempty,case:strict"`
+	Reason  string  `json:"reason,omitempty,case:strict"`
+	Version string  `json:"version,omitempty,case:strict"`
+	Target  *Target `json:"target,omitempty,case:strict"`
+	// Stage is the stage id of the stage that owns the finding of a raise, as
+	// [Finding.Stage].
 	Stage    string         `json:"stage,omitempty,case:strict"`
 	Source   *FindingSource `json:"source,omitempty,case:strict"`
 	Severity string         `json:"severity,omitempty,case:strict"`
@@ -268,6 +272,7 @@ type FindingCreated struct {
 
 // FindingsOpenBlocking is the number of open blocking findings that a stage owns.
 type FindingsOpenBlocking struct {
+	// Stage is the stage id, as [Finding.Stage].
 	Stage string `json:"stage,case:strict"`
 	Count int    `json:"count,case:strict"`
 }
@@ -277,8 +282,9 @@ type FindingsOpenBlocking struct {
 // refusal, with From "apiary". Error is "invalid_request" (400, with Names),
 // "not_found" (404), "base_changed" (409) or "open_blocking_findings" (409). The code
 // open_blocking_findings answers a verdict "passed" of a stage while the stage owns an open
-// blocking finding: Stage is the stage, Findings are the ids of up to 50 such findings, and
-// Message is set.
+// blocking finding: Stage is the stage id, Findings are the ids of up to 50 such findings,
+// and Message is set. The first line of Message has the stage id, then the name of the
+// stage in brackets, which Qory Apiary adds from the process file.
 type FindingsRefusal struct {
 	Error    string   `json:"error,case:strict"`
 	Names    []string `json:"names,omitempty,case:strict"`

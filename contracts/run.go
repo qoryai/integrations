@@ -41,10 +41,10 @@ const MaxInputs = 768 << 10
 // Workflow, and runs the workflow named in Workflow. Build is optional and set only with
 // Target: a run with Build builds the environment image of its target, as [Build]
 // describes. The documents are the documents of session 1: its Workflow, RunSettings,
-// TimeLimitMinutes, TypeSettings and Inputs. The control plane sets SharedRun for a run of a
-// stage that the process marks for it, for a run of a work item that has a change request
-// or is at the work stage of its process or a later one, and for a run whose
-// ChangeRequests lists one, and not for any other run or an Explore run.
+// TimeLimitMinutes, TypeSettings and Inputs. Qory Apiary sets SharedRun for every run with
+// Access "write", for a run of a stage that its process marks for it, for a run of a work
+// item that has a change request, and for a run whose ChangeRequests lists one, and not
+// for any other run or an Explore run. StartedBy is set only with Trigger.
 // With SharedRun, qory first sends the session-0 request. When the answer to it sets a
 // first session whose workflow is not the Workflow of the documents, the Workflow of the
 // documents does not run, and the answer's session is session 1. With SharedRun, qory
@@ -64,10 +64,10 @@ type Documents struct {
 	// and works on a copy of the target that the agent cannot change. With
 	// "write-no-push", the run gets a read credential and a copy that the agent may
 	// change, and the run sends nothing back to the target. With "write", the run gets
-	// a write credential, the run sends the agent's changes to the target, and only a
-	// run with "write" may have Deliver. On a target that is a repository, the copy is a
-	// checkout and a change is a commit. The machine's credential integration narrows
-	// the run's access to it.
+	// a write credential for each collection that it writes, the run sends the agent's
+	// changes to the target, and only a run with "write" may have Deliver. On a target
+	// that is a repository, the copy is a checkout and a change is a commit. The
+	// machine's credential integration narrows the run's access to it.
 	Access string  `json:"access,omitempty,case:strict"`
 	Target *Target `json:"target,omitempty,case:strict"`
 	// ReadTargets are the places that the run only reads, 0 to [MaxReadTargets] of them.
@@ -81,10 +81,12 @@ type Documents struct {
 	ReadTargets []Target `json:"read_targets,omitzero,case:strict"`
 	// ChangeRequests are the change requests that the run checks out, and with Access
 	// "write" may write to, besides what it delivers: 1 to 16 items, each with a
-	// Collection, a Ref, a WritePath and a Why, and optionally a BaseRef. qory writes only
-	// to the WritePath of a listed item, and opens or updates no change_request entry for
-	// it. A nil or empty list is left out, which means the run has none. No two items have
-	// the same Collection and Ref. The schema cannot check that: [Documents.Check] does.
+	// Collection, a WritePath and a Why, a Ref unless Why is [ChangeRequestGrouped], and
+	// optionally a BaseRef. Besides WritePlace, qory writes only to the WritePath of a
+	// listed item, and opens or updates no change_request entry for it. A nil or empty list
+	// is left out, which means the run has none. No two items with a Ref have the same
+	// Collection and Ref, and no two items have the same Collection and WritePath when one
+	// of them has no Ref. The schema cannot check that: [Documents.Check] does.
 	// The control plane lists "/change_requests" in MustUnderstand whenever it sets
 	// ChangeRequests, so a qory that does not know the list refuses the documents.
 	ChangeRequests []RunChangeRequest `json:"change_requests,omitempty,case:strict"`
@@ -95,13 +97,12 @@ type Documents struct {
 	//
 	// The rules in this paragraph apply to a target that is a repository: a target on
 	// the system of the repositories that the run configuration lists. The machine reads
-	// the harness file at this version, whether or not the run works on a branch of its
-	// work item. At this version, the machine composes the harness section of that file
+	// the harness file at this version, whether or not the run works on the branch in
+	// [WritePlace.Ref]. At this version, the machine composes the harness section of that file
 	// when the section has extends or lists at least one module. The machine applies the
 	// qory version that the file requires, the worktree section and the tiers at this
 	// version too. After the compose, the machine works at this version, or checks out
-	// the branch of the run's work item and works on that branch. The run documents
-	// contain no branch: the machine reads the branch from the control plane. An agent
+	// the branch in [WritePlace.Ref] and works on that branch. An agent
 	// may change, on that branch, the harness file of the target or a file that the
 	// compose reads. A run composes that change only when the TargetVersion of that run
 	// contains the change. Because TargetVersion is exact, the machine reads the same
@@ -113,8 +114,21 @@ type Documents struct {
 	// ._/-.
 	TargetVersion string   `json:"target_version,omitempty,case:strict"`
 	Subject       *Subject `json:"subject,omitempty,case:strict"`
-	// Trigger is what started the run, in snake_case, such as take_in. It is optional.
-	Trigger     string       `json:"trigger,omitempty,case:strict"`
+	// Trigger is what started the run, in snake_case: [TriggerTakeIn], [TriggerEvent],
+	// [TriggerFeedback], [TriggerProcess], [TriggerMember], or a value that this contract
+	// does not list, because the set is open. It is optional.
+	Trigger string `json:"trigger,omitempty,case:strict"`
+	// Process is the process and the stage that the run is for. Qory Apiary sets it on
+	// every run that it starts for a stage of a process. qory writes it to the run's log,
+	// and its Stage is the stage of each finding that the run raises.
+	Process *RunProcess `json:"process,omitempty,case:strict"`
+	// StartedBy is what started the run's process, set only with Trigger: see
+	// [StartedBy].
+	StartedBy *StartedBy `json:"started_by,omitempty,case:strict"`
+	// WritePlace is the place that the run writes: see [WritePlace]. Qory Apiary lists
+	// "/write_place" in MustUnderstand whenever it sets WritePlace, so a qory that does
+	// not know it refuses the documents.
+	WritePlace  *WritePlace  `json:"write_place,omitempty,case:strict"`
 	RunSettings *RunSettings `json:"run_settings,omitempty,case:strict"`
 	// TimeLimitMinutes is the time limit of session 1, in minutes, from 1 to 1440,
 	// and 0 when the control plane sets none. The machine sets it as that session's
@@ -123,12 +137,13 @@ type Documents struct {
 	TimeLimitMinutes int `json:"time_limit_minutes,omitempty,case:strict"`
 	// SharedRun is true when qory sends the next-session request before session 1 and
 	// after each workflow session that did not pause, and runs the session that the answer
-	// sets. The control plane sets it true for a run of a stage that the process marks for
-	// it, for a run of a work item that has a change request or is at the work stage of its
-	// process or a later one, and for a run whose ChangeRequests lists one, and not for any
-	// other run or an Explore run: the request of such a run gets 404 not_found. False and
-	// absent in the JSON are the same: qory sends no request, and the run has session 1
-	// only. It is set only for the step workflow.
+	// sets. Qory Apiary sets it true for every run with Access "write", for a run of a stage
+	// that its process marks for it, for a run of a work item that has a change request, and
+	// for a run whose ChangeRequests lists one, and not for any other run or an Explore run:
+	// the request of such a run gets 404 not_found. A run with Access "write" locks the
+	// places that it writes, so a later start of the same process for the same subject joins
+	// it as its next session. False and absent in the JSON are the same: qory sends no
+	// request, and the run has session 1 only. It is set only for the step workflow.
 	SharedRun bool `json:"shared_run,omitempty,case:strict"`
 	// BaseHeld is true when qory holds the merge of the base into the change request before
 	// session 1, for example while the checks of the base fail. The merge runs before qory
@@ -182,8 +197,9 @@ type Documents struct {
 	// starting without a build. The schema cannot check that.
 	Build *Build `json:"build,omitempty,case:strict"`
 	// Deliver is set only with Workflow and with Access "write": the artifacts that the
-	// run delivers, 1 to [MaxDeliver] entries with different types, which the control
-	// plane writes whenever the process version of the workspace has a type to deliver.
+	// run delivers, 1 to [MaxDeliver] entries with different types, which Qory Apiary
+	// writes whenever the run's process, in the process version of the workspace, has a
+	// type to deliver.
 	// When it is nil, the run delivers nothing. On a run with a run code, qory takes the
 	// settings of each entry only from Deliver, never from process.yaml. For what qory
 	// does when process.yaml has different settings, see deliver in
@@ -577,14 +593,20 @@ const MaxDeliver = 16
 
 // RunChangeRequest is one item of the change_requests of the run documents,
 // documents.schema.json: a change request that the run checks out, and with Access "write"
-// may write to, with four required members and BaseRef, which is optional. Collection is
+// may write to. Collection, WritePath and Why are required, Ref is required unless Why is
+// [ChangeRequestGrouped], and BaseRef is optional. Collection is
 // the ref of the collection that has the change request, as Target.Collection is. Ref is
 // its ref in that collection, 1 to 200 characters, the ref that [SeenChange] and the
 // change_ref of a work item event have. WritePath is the path inside the collection where
 // the run writes to update it, 1 to 255 characters (code points), with no control
 // character, no U+2028 or U+2029, and no format character other than U+200C and U+200D, as
 // [SeenChange.WritePath] has it. Why is [ChangeRequestSource] when the work item came from
-// this change request, and [ChangeRequestNamed] when a member named it for this run.
+// this change request, [ChangeRequestNamed] when a member named it for this run, and
+// [ChangeRequestGrouped] when the run's subject groups the work item whose place this is.
+// An item of Why [ChangeRequestGrouped] is the change request of the grouped work item,
+// with its Ref and WritePath. When that work item has no change request yet, Ref is empty
+// and left out of the JSON, and WritePath is the [WritePlace.Ref] of that work item's runs:
+// Qory Apiary sets this WritePath, and the integration sets every other one.
 // BaseRef is the ref that the change request merges into, with the rule of WritePath: for a
 // pull request, the branch that the pull request targets. The control plane takes it from
 // the BaseRef of the [SeenChange], and leaves it out when the change has none. qory merges
@@ -594,7 +616,7 @@ const MaxDeliver = 16
 // item N.
 type RunChangeRequest struct {
 	Collection string `json:"collection,case:strict"`
-	Ref        string `json:"ref,case:strict"`
+	Ref        string `json:"ref,omitempty,case:strict"`
 	WritePath  string `json:"write_path,case:strict"`
 	Why        string `json:"why,case:strict"`
 	BaseRef    string `json:"base_ref,omitempty,case:strict"`
@@ -606,7 +628,74 @@ const (
 	ChangeRequestSource = "source"
 	// ChangeRequestNamed means that a member named this change request for this run.
 	ChangeRequestNamed = "named"
+	// ChangeRequestGrouped means that the run's subject groups the work item whose place
+	// this is, and the run writes that place.
+	ChangeRequestGrouped = "grouped"
 )
+
+// The values of [Documents.Trigger] that this contract lists. The set is open: another
+// snake_case value is valid.
+const (
+	// TriggerTakeIn: Qory Apiary took in the subject, a work item, and started the stage
+	// picked at take in.
+	TriggerTakeIn = "take_in"
+	// TriggerEvent: an event started the run's process, and [StartedBy.Event] is its kind.
+	TriggerEvent = "event"
+	// TriggerFeedback: new feedback from a member started the run's process.
+	TriggerFeedback = "feedback"
+	// TriggerProcess: the result of a run of another process started the run's process,
+	// and [StartedBy.Run] and [StartedBy.Process] are that run and its process.
+	TriggerProcess = "process"
+	// TriggerMember: a member of the workspace started the run's process.
+	TriggerMember = "member"
+)
+
+// RunProcess is the process of the run documents, documents.schema.json: the process and
+// the stage that the run is for. A process is one chain of stages in the process file of
+// the workspace, and a work item can be in several processes at once.
+type RunProcess struct {
+	// ID is the process's id: pr_ and 10 characters of 0-9 and a-z but i, l, o and u, as
+	// Qory Apiary makes it, such as pr_6t2m9k4v0q. A process keeps its id across the
+	// versions of the process file.
+	ID string `json:"id,case:strict"`
+	// Stage is the stage's id: st_ and 10 characters of the same set, such as
+	// st_8w3k0q9t2v. A stage keeps its id across the versions of the process file.
+	Stage string `json:"stage,case:strict"`
+}
+
+// StartedBy is the started_by of the run documents, documents.schema.json: what started
+// the run's process. Each member is optional, and [Documents.Trigger] decides which are
+// set. With [TriggerEvent], Event is set. With [TriggerProcess], Run and Process are set.
+// With [TriggerTakeIn], [TriggerFeedback] or [TriggerMember], Qory Apiary sets no
+// StartedBy. Qory Apiary counts the runs that start each other and stops the chain at its
+// limit, so the run documents have no chain depth.
+type StartedBy struct {
+	// Event is the kind of the event that started the process, such as case.replied.
+	Event string `json:"event,omitempty,case:strict"`
+	// Run is the run whose result started the process: the run_id of that run's run
+	// answer, a UUID in the canonical lower-case form. It is set exactly when Process is.
+	Run string `json:"run,omitempty,case:strict"`
+	// Process is the id of the process of that run, as [RunProcess.ID] has it. It is set
+	// exactly when Run is.
+	Process string `json:"process,omitempty,case:strict"`
+}
+
+// WritePlace is the write_place of the run documents, documents.schema.json: the place
+// that the run writes. Collection is the collection of the place written, which may differ
+// from the Collection of [Documents.Target]: qory writes to Collection and never takes it
+// to be that of Target. Kind is what sort of place it is, in snake_case, and Ref is the
+// place inside the collection, with the rule of [RunChangeRequest.WritePath]. The workspace type sets the values of Kind, such as
+// work_branch in a software factory, reply_thread in customer care or campaign in
+// marketing, and the rule that makes Ref. Qory Apiary sets WritePlace on every run of a
+// work item that has a target, at any access. With Access "write", qory writes the run's
+// changes to Ref, and Qory Apiary lets one run at a time write each place: WritePlace and
+// the WritePath of each item of [Documents.ChangeRequests]. A run with Access "read" or
+// "write-no-push" writes nothing to the place and locks no place.
+type WritePlace struct {
+	Collection string `json:"collection,case:strict"`
+	Kind       string `json:"kind,case:strict"`
+	Ref        string `json:"ref,case:strict"`
+}
 
 // MaxReadTargets is the most entries that the read_targets of the run documents has,
 // documents.schema.json.
@@ -629,12 +718,13 @@ type Deliver struct {
 // Check reports the first rule of documents.schema.json that the documents
 // break and that the schema does not express: no two entries of Deliver have
 // the same Type, no two entries of ReadTargets have the same Collection,
-// none has the Collection of Target, no two items of ChangeRequests have the same
-// Collection and Ref, no two workflows of the harness section have the same name once
-// each is in lower case with its runs of spaces joined, and no two entries of the
-// destinations of the explore inputs have the same id. Each message starts with the fix. A
-// reader of run documents calls it after it decodes them and after it
-// validates them against the schema.
+// none has the Collection of Target, no two items of ChangeRequests with a Ref have the
+// same Collection and Ref, no two items of ChangeRequests have the same Collection and
+// WritePath when one of them has no Ref, no two workflows of the harness section have the
+// same name once each is in lower case with its runs of spaces joined, and no two entries
+// of the destinations of the explore inputs have the same id. Each message starts with the
+// fix. A reader of run documents calls it after it decodes them and after it validates
+// them against the schema.
 func (d Documents) Check() error {
 	types := make(map[string]bool, len(d.Deliver))
 	for _, e := range d.Deliver {
@@ -658,14 +748,31 @@ func (d Documents) Check() error {
 		}
 		collections[e.Collection] = true
 	}
-	type changeRequest struct{ collection, ref string }
-	seen := make(map[changeRequest]bool, len(d.ChangeRequests))
+	type key struct{ collection, value string }
+	refs := make(map[key]bool, len(d.ChangeRequests))
+	paths := make(map[key]bool, len(d.ChangeRequests))
 	for _, e := range d.ChangeRequests {
-		k := changeRequest{e.Collection, e.Ref}
-		if seen[k] {
+		if e.Ref == "" {
+			continue
+		}
+		k := key{e.Collection, e.Ref}
+		if refs[k] {
 			return fmt.Errorf("List each change request once: collection %q and ref %q appear twice.", e.Collection, e.Ref)
 		}
-		seen[k] = true
+		refs[k] = true
+		paths[key{e.Collection, e.WritePath}] = true
+	}
+	// An item with no Ref is a place that has no change request yet: it is kept apart from
+	// every other item by its Collection and WritePath.
+	for _, e := range d.ChangeRequests {
+		if e.Ref != "" {
+			continue
+		}
+		k := key{e.Collection, e.WritePath}
+		if paths[k] {
+			return fmt.Errorf("List each place of change_requests once: collection %q and write_path %q appear twice.", e.Collection, e.WritePath)
+		}
+		paths[k] = true
 	}
 	if d.Harness != nil {
 		names := make(map[string]string)
@@ -862,9 +969,9 @@ type NextSessionRequest struct {
 	Reason *string `json:"reason,case:strict"`
 	// DraftVersion is the version of the change request that the session that ended worked on,
 	// 1 to 256 characters with no line feed. For a repository, it is the head commit at
-	// the end of the session, before qory merges the base. The control plane stores it
-	// with the session's record and with the stage result. A request with Session 0 has
-	// none, because no session ended. It is left out when empty.
+	// the end of the session, before qory merges the base. Qory Apiary stores it with the
+	// session's record and with the result of the stage of the run's process. A request
+	// with Session 0 has none, because no session ended. It is left out when empty.
 	DraftVersion string `json:"draft_version,omitempty,case:strict"`
 	// Base is the result of the merge that qory made after the session, or before the
 	// first session when Session is 0: [NextSessionBaseCurrent], [NextSessionBaseMerged]
@@ -939,8 +1046,11 @@ const (
 // next-session-answer.schema.json. It is the next session of the run, with Next
 // [NextSessionKindSession], or the end of the run, with Next [NextSessionKindEnd] and no
 // member of the session shape. The session shape has Session, Workflow, TimeLimitMinutes
-// and Inputs, and optionally TypeSettings, ModelChoice, ModelProviderCredentialName and
-// BaseHeld.
+// and Inputs, and optionally TypeSettings, ModelChoice, ModelProviderCredentialName,
+// BaseHeld, Process, Subject, Trigger and StartedBy. A session that the answer starts is
+// for the same process and subject as the run, so Qory Apiary sends Process, Subject,
+// Trigger and StartedBy equal to those of the run's [Documents]. Each one that is empty is
+// that member of the run's documents.
 // MarshalJSON writes the members of the shape that Next selects, and no member of the
 // other shape. Reading takes the members of either shape and leaves the others at their
 // zero values.
@@ -987,6 +1097,18 @@ type NextSessionAnswer struct {
 	// end of the session. It is a member of the session shape: an answer with Next
 	// [NextSessionKindEnd] does not write it.
 	BaseHeld bool `json:"base_held,omitempty,case:strict"`
+	// Process is the process and the stage of the session, equal to [Documents.Process],
+	// and nil for that of the documents.
+	Process *RunProcess `json:"process,omitempty,case:strict"`
+	// Subject is what the session is for, equal to [Documents.Subject], and nil for that
+	// of the documents.
+	Subject *Subject `json:"subject,omitempty,case:strict"`
+	// Trigger is what started the session's process, equal to [Documents.Trigger], and
+	// empty for that of the documents.
+	Trigger string `json:"trigger,omitempty,case:strict"`
+	// StartedBy is what started the session's process, equal to [Documents.StartedBy],
+	// and nil for that of the documents.
+	StartedBy *StartedBy `json:"started_by,omitempty,case:strict"`
 	// MustUnderstand lists members of the answer that the reader must understand, as
 	// [Documents.MustUnderstand] does for the documents. An answer of either shape may
 	// have it.
@@ -1001,10 +1123,10 @@ const (
 
 // MarshalJSON writes a. For Next "end" it writes {"next":"end"}, and MustUnderstand when
 // it is not empty, and nothing else. For Next "session" it writes the members of the
-// session shape, and MustUnderstand when it is not empty, writes type_settings when
-// it is set, and writes base_held only when it is true. It returns an error for any
-// other Next, the empty Next included, and for a session answer whose Inputs is empty,
-// which would be written as null.
+// session shape, and MustUnderstand when it is not empty, writes type_settings,
+// process, subject, trigger and started_by when each is set, and writes base_held only
+// when it is true. It returns an error for any other Next, the empty Next included, and
+// for a session answer whose Inputs is empty, which would be written as null.
 func (a NextSessionAnswer) MarshalJSON() ([]byte, error) {
 	switch a.Next {
 	case NextSessionKindEnd:
@@ -1029,9 +1151,14 @@ func (a NextSessionAnswer) MarshalJSON() ([]byte, error) {
 		TypeSettings                json.RawMessage `json:"type_settings,omitempty,case:strict"`
 		Inputs                      json.RawMessage `json:"inputs,case:strict"`
 		BaseHeld                    bool            `json:"base_held,omitempty,case:strict"`
+		Process                     *RunProcess     `json:"process,omitempty,case:strict"`
+		Subject                     *Subject        `json:"subject,omitempty,case:strict"`
+		Trigger                     string          `json:"trigger,omitempty,case:strict"`
+		StartedBy                   *StartedBy      `json:"started_by,omitempty,case:strict"`
 		MustUnderstand              []string        `json:"must_understand,omitempty,case:strict"`
 	}{a.Next, a.Session, a.Workflow, a.ModelChoice, a.ModelProviderCredentialName,
-		a.TimeLimitMinutes, a.TypeSettings, a.Inputs, a.BaseHeld, a.MustUnderstand})
+		a.TimeLimitMinutes, a.TypeSettings, a.Inputs, a.BaseHeld, a.Process, a.Subject,
+		a.Trigger, a.StartedBy, a.MustUnderstand})
 }
 
 // RunOutcome is a run's end, run/v1 outcome.schema.json, titled Run end: how the run
@@ -1074,7 +1201,8 @@ const (
 	// run ([Build.EnvironmentImage]) is not in the registry.
 	EndCodeEnvironmentImageMissing EndCode = "environment_image_missing"
 	// EndCodePushHeadChanged: the branch head at the forge is not the commit that the run
-	// expected (its start commit, or its last push), or the branch is missing.
+	// expected (its start commit, or the place's last recorded push), or the branch is
+	// missing.
 	EndCodePushHeadChanged EndCode = "push_head_changed"
 	// EndCodePushScopeRefused: a commit of the session changes a file that the session
 	// may not change: a file outside its plan's scope at the session's start, or any
