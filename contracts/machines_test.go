@@ -149,6 +149,7 @@ func TestInvalidMachinesFixturesAreRefused(t *testing.T) {
 		"log-id-space.json":                             {"log", "/id pattern"},
 		"log-without-id.json":                           {"log", "/ required id"},
 		"log-answer-nul.json":                           {"log-answer", "/log pattern"},
+		"log-answer-truncated-string.json":              {"log-answer", "/truncated type"},
 		"delete-version-2.json":                         {"delete", "/version const"},
 		"delete-id-dash.json":                           {"delete", "/id "},
 		"delete-id-129.json":                            {"delete", "/id pattern"},
