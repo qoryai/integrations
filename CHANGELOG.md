@@ -1587,6 +1587,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- In the run diagnostics, a step's `name` is qory's name with its first letter in upper
+  case, and an image step's is Pull the images, in place of the image's reference.
 - `shared_run` is true for every run with `access` `write` at a stage. The rule for a work
   item at the work stage of its process or a later one is gone. A run of a stage that its
   process marks, of a work item that has a change request, or with `change_requests` keeps
