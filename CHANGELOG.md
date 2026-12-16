@@ -358,10 +358,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   reader built from an older copy of the schemas refuses 1 to 14.
 - Change each reader of the documents of the integration, run, provisioner, machines and
   explore contracts. A reader ignores a member that its schema does not define, in any
-  object. Before, these schemas and the objects inside them refused such a member. The
-  objects that the Forager contract defines are the exception. They are the `auth` and the
-  `format` of an API, and the `credential` of a run credential answer with its `apply`
-  items.
+  object. Before, these schemas and the objects inside them refused such a member.
   - The optional `must_understand` of a document lists the members that the reader must
     understand. Each is a JSON Pointer (RFC 6901) counted from the document, such as
     `/run_settings/runtime`. Before, it was a list of top-level member names.
@@ -371,8 +368,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
     pointer below `inputs`, below `type_settings`, below `harness.harness.extensions` and
     below the description's `settings`.
   - The description's `settings` stays the integration's settings schema. The `auth` and
-    `format` of an API are defined by the Forager contract, and they refuse an undefined
-    member.
+    `format` of an API are defined by the Forager contract. A reader of `auth` ignores a
+    member that Forager's schema does not define, unless `must_understand` lists it.
+    `format` stays a fixed list, and a reader refuses an unknown `format`.
   - A reader refuses a pointer that has a line break, a `~` that is not `~0` or `~1`, or
     an empty name of a map key. `minProperties` counts members, defined or not. An object
     with only an undefined member, such as `{"zz": 1}`, reads as empty in two places.
