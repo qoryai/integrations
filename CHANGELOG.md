@@ -1591,6 +1591,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- A step's `output.text` in diagnostics has no length bound of its own; the document's
+  8 MiB bound applies.
 - In the run diagnostics, a step's `name` is qory's name with its first letter in upper
   case, and an image step's is Pull the images, in place of the image's reference.
 - `shared_run` is true for every run with `access` `write` at a stage. The rule for a work
