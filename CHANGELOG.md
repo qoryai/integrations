@@ -1788,6 +1788,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `$defs/harness_pinned_source` are gone. A run with a run code has no submit program; the
   forge's adapter opens the change request from the change_request entry. In Go,
   `SubmitModule`, `Adapter.SubmitModule` and `Documents.SubmitModule` are removed.
+- The `severity` `needs-approval` of the run contract. A finding is `blocking` or
+  `non-blocking`; a reader refuses `needs-approval`.
 
 ### Fixed
 
