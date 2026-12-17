@@ -168,7 +168,7 @@ func TestAnEndCodeIsOnlyWithStateFailed(t *testing.T) {
 }
 
 // TestTheOutcomeHasNoAdviceMember pins that the outcome has the members state, reason,
-// exit_code and must_understand and no other, in the schema and in [contracts.RunOutcome],
+// exit_code, outputs and must_understand and no other, in the schema and in [contracts.RunOutcome],
 // and that the schema ignores any other member, advice and action texts and end_code among
 // them, and the closed copy refuses it.
 func TestTheOutcomeHasNoAdviceMember(t *testing.T) {
@@ -177,7 +177,7 @@ func TestTheOutcomeHasNoAdviceMember(t *testing.T) {
 		t.Fatal(err)
 	}
 	schemaDoc := doc.(map[string]any)
-	want := []string{"exit_code", "must_understand", "reason", "state"}
+	want := []string{"exit_code", "must_understand", "outputs", "reason", "state"}
 	if got := slices.Sorted(maps.Keys(schemaDoc["properties"].(map[string]any))); !slices.Equal(got, want) {
 		t.Errorf("the schema has the members %v, want %v", got, want)
 	}
@@ -212,16 +212,17 @@ func TestTheOutcomeHasNoAdviceMember(t *testing.T) {
 	}
 }
 
-// TestTheOutcomeTakesReasonAndExitCodeFromForager pins that reason and exit_code of the
-// outcome refer to the properties of the same names of Forager's dev.qory.run.exited, so
-// their values follow that event, and that state is succeeded, failed or cancelled.
+// TestTheOutcomeTakesReasonAndExitCodeFromForager pins that reason, exit_code and outputs
+// of the outcome refer to the properties of the same names of Forager's
+// dev.qory.run.exited, so their values follow that event, and that state is succeeded,
+// failed or cancelled.
 func TestTheOutcomeTakesReasonAndExitCodeFromForager(t *testing.T) {
 	doc, err := contracts.RunDocument("outcome.schema.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	props := doc.(map[string]any)["properties"].(map[string]any)
-	for _, member := range []string{"reason", "exit_code"} {
+	for _, member := range []string{"reason", "exit_code", "outputs"} {
 		want := "https://qory.dev/contracts/forager/v1/events/run.exited.schema.json#/properties/" + member
 		if got := props[member].(map[string]any)["$ref"]; got != want {
 			t.Errorf("%s refers to %v, want %s", member, got, want)
@@ -384,6 +385,8 @@ func TestAnInvalidOutcomeFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 		"outcome-without-state.json":                       failed,
 		"outcome-state-unknown.json":                       failed,
 		"outcome-exit-code-below-minus-1.json":             func(m map[string]any) { m["exit_code"] = json.Number("-1") },
+		"outcome-outputs-other-reason.json":                func(m map[string]any) { delete(m, "outputs") },
+		"outcome-outputs-no-reason.json":                   func(m map[string]any) { m["reason"] = "outputs_invalid" },
 	}
 	schema := compileRun(t, runSchema("outcome"))
 	n := 0

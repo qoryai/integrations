@@ -239,6 +239,8 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"outcome-without-state.json":                                         {"outcome", "/ required state"},
 		"outcome-state-unknown.json":                                         {"outcome", "/state enum"},
 		"outcome-exit-code-below-minus-1.json":                               {"outcome", "/exit_code minimum"},
+		"outcome-outputs-other-reason.json":                                  {"outcome", "/reason const"},
+		"outcome-outputs-no-reason.json":                                     {"outcome", "/ required reason"},
 		"documents-access-without-target.json":                               {"documents", "/ dependentRequired/access"},
 		"documents-target-without-access.json":                               {"documents", "/ dependentRequired/target"},
 		"documents-build-without-target.json":                                {"documents", "/ dependentRequired/build"},
