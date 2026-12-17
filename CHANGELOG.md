@@ -453,6 +453,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- `run` of the run diagnostics has `qory_version` and `forager_version`: the versions the run
+  reported, as in Forager's `dev.qory.run.started`, or null when the run reported none.
 - The run outcome may have `outputs`, Forager's member of `dev.qory.run.exited`: the name
   of each output that is missing or does not match its type, 1 to 32, each once. The
   outcome schema accepts `outputs` only with the reason `outputs_invalid`, and

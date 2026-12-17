@@ -234,6 +234,16 @@
             "type": "string",
             "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$"
           }
+        },
+        "qory_version": {
+          "description": "The qory version the run reported.",
+          "type": ["string", "null"],
+          "minLength": 1
+        },
+        "forager_version": {
+          "description": "The Forager version the run reported.",
+          "type": ["string", "null"],
+          "minLength": 1
         }
       }
     },
