@@ -1105,7 +1105,8 @@ func (a NextSessionAnswer) MarshalJSON() ([]byte, error) {
 }
 
 // RunOutcome is a run's end, run/v1 outcome.schema.json, titled Run end: how the run
-// ended. State, Reason and ExitCode are the members of Forager's dev.qory.run.exited.
+// ended. State, Reason, ExitCode and Outputs are the members of Forager's
+// dev.qory.run.exited.
 // It is not the body of Forager's run-outcome.schema.json.
 type RunOutcome struct {
 	// State is how the run ended: "succeeded", "failed" or "cancelled".
@@ -1116,6 +1117,9 @@ type RunOutcome struct {
 	// ExitCode is the run's exit code, from -1, and nil for none. A nil ExitCode is left
 	// out, and a pointer to 0 is written as 0.
 	ExitCode *int `json:"exit_code,omitempty,case:strict"`
+	// Outputs lists the name of each output that is missing or does not match its type,
+	// only with Reason [EndCodeOutputsInvalid], and nil for none.
+	Outputs []string `json:"outputs,omitempty,case:strict"`
 	// MustUnderstand lists the members of the outcome that the control plane must
 	// understand, as JSON Pointers counted from the outcome: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
@@ -1208,7 +1212,8 @@ const (
 	// session.
 	EndCodeNextSessionFailed EndCode = "next_session_failed"
 	// EndCodeOutputsInvalid: qory's output check stopped the run before the push: an
-	// output does not match its output type.
+	// output does not match its output type. qory lists the failed outputs in
+	// [RunOutcome.Outputs].
 	EndCodeOutputsInvalid EndCode = "outputs_invalid"
 )
 

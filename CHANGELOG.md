@@ -453,6 +453,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The run outcome may have `outputs`, Forager's member of `dev.qory.run.exited`: the name
+  of each output that is missing or does not match its type, 1 to 32, each once. The
+  outcome schema accepts `outputs` only with the reason `outputs_invalid`, and
+  `must_understand` may list `/outputs`. In Go, `RunOutcome.Outputs`.
 - The machines log answer may have `truncated`: true when `log` is not the whole console
   text, because the source or the adapter kept only its last part. In Go,
   `MachinesLogAnswer.Truncated`. The starter sets `truncated` of the machine log when the
