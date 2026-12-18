@@ -52,6 +52,10 @@ type Claim struct {
 	PoolID      string        `json:"pool_id,omitempty,case:strict"`
 	WaitSeconds int           `json:"wait_seconds,case:strict"`
 	Offers      []MachineSpec `json:"offers,omitempty,case:strict"`
+	// PrebuildImage is the prebuild image of the pool's machines, by its digest: a
+	// reference that ends in @sha256: and 64 lower-case hexadecimal digits. A claim
+	// without it gets no build.
+	PrebuildImage string `json:"prebuild_image,omitempty,case:strict"`
 	// MustUnderstand lists the members of the body that the control plane must understand, as
 	// JSON Pointers counted from the body: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
