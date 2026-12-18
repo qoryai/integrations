@@ -29,14 +29,15 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `st_8w3k0q9t2v`. A stage name such as `build` now breaks `findings.schema.json`. qory sends
   `process.stage` of the run documents as the `stage` of each finding that it raises.
 - Write `handed_over` on every `change_request` entry of the change feed. The member is
-  required, so a control plane that writes an entry without it breaks `changes.schema.json`.
-  An adapter that does not read it keeps working and leaves the change request as it is. A
-  control plane that stores one reply for each version id and `target.collection` must now
-  record the reply of an entry written again, and an adapter replies for each entry. In Go,
-  `Change.HandedOver` is a `bool` that a `change_request` entry writes when it is `false` too.
+  required, so Qory Apiary breaks `changes.schema.json` when it writes an entry without
+  it. An adapter that does not read it keeps working and leaves the change request as it
+  is. A version of Qory Apiary that stores one reply for each version id and
+  `target.collection` must now record the reply of an entry written again, and an adapter
+  replies for each entry. In Go, `Change.HandedOver` is a `bool` that a `change_request`
+  entry writes when it is `false` too.
 - Accept `session` 0, and a `null` `state`, in the next-session request. Before this
   release the request had `session` from 1 and a `state` of `succeeded`, `failed` or
-  `cancelled`, so a control plane refused `session` 0 with 400 `invalid_request`. It now
+  `cancelled`, so Qory Apiary refused `session` 0 with 400 `invalid_request`. It now
   answers a `session` 0 request, which asks which session runs first, and `state` and
   `reason` are `null` exactly then. A reader that decodes `state` as a string must accept
   `null`. In Go, `NextSessionRequest.State` is a `*string`, as `Reason` is, so a program
@@ -98,15 +99,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `fixtures/check` of the run contract has run documents that the schema accepts and
   `Documents.Check` refuses.
 - Write and read `destinations` in the explore inputs. It is required, and it has 1 to 250
-  entries. Each entry is a destination: `id`, the control plane's id of a place, and
-  `target`, the place as the adapter wrote it. An `id` is `tg_` and 16 characters, each a
-  digit or a lower-case letter other than `i`, `l`, `o` and `u`. `target` of the inputs
-  stays optional. No two entries are equal, and the control plane drops the oldest
-  comments, never a destination, to keep the inputs within their bound. Before this
-  release the inputs had no list of destinations, and a writer without `destinations`
-  fails the schema. `$defs/destination` in `definitions.schema.json` defines an entry. A
-  document that an adapter writes keeps `target` with no `id`. In Go, `Destination` has
-  `ID` and `Target`.
+  entries. Each entry is a destination: `id`, Qory Apiary's id of a place, and `target`,
+  the place as the adapter wrote it. An `id` is `tg_` and 16 characters, each a digit or a
+  lower-case letter other than `i`, `l`, `o` and `u`. `target` of the inputs stays
+  optional. No two entries are equal, and Qory Apiary drops the oldest comments, never a
+  destination, to keep the inputs within their bound. Before this release the inputs had
+  no list of destinations, and a writer without `destinations` fails the schema.
+  `$defs/destination` in `definitions.schema.json` defines an entry. A document that an
+  adapter writes keeps `target` with no `id`. In Go, `Destination` has `ID` and `Target`.
 - Accept 1 to 250 `resources` in a `run-credential` call with `purpose` `work` and
   `access` `read`. Before this release a work call had exactly 1, and an adapter refused
   more with `400`. A work call with `access` `write` still has exactly 1, and a `harness`
@@ -120,41 +120,40 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `{target.path}`. It covers fewer when paths of different items cannot share one list of
   32. It refuses a call over its limit with `403 resource_not_covered`.
 - Fill the source `apply` templates of a run with no target, such as Explore, for each
-  resource of the `run-credential` call. The control plane fills the templates of an
-  item one after another, each for every resource. It splits the filled paths into items
-  of at most 32 paths. Before that, it drops a covered path among paths that share host,
-  scheme, username, header and methods. A path of an item is dropped only when, on every host of
+  resource of the `run-credential` call. Qory Apiary fills the templates of an item one
+  after another, each for every resource. It splits the filled paths into items of at most
+  32 paths. Before that, it drops a covered path among paths that share host, scheme,
+  username, header and methods. A path of an item is dropped only when, on every host of
   the item, a path of the group of that host covers it. If it is covered on some hosts
   of the item and not on others, the adapter refuses the call with
-  `403 resource_not_covered`. Of two equal paths, the control plane keeps the first: the
-  one of the earlier item in the description, then the earlier path in one item. Two
-  items on one host that differ in scheme, username or header may not have equal,
-  covered or overlapping paths. The adapter refuses such a call with
-  `403 resource_not_covered`. The read access of the run covers every destination of the
-  workspace from the start and does not grow during the session.
+  `403 resource_not_covered`. Of two equal paths, Qory Apiary keeps the first: the one of
+  the earlier item in the description, then the earlier path in one item. Two items on one
+  host that differ in scheme, username or header may not have equal, covered or
+  overlapping paths. The adapter refuses such a call with `403 resource_not_covered`. The
+  read access of the run covers every destination of the workspace from the start and does
+  not grow during the session.
 - The `address_path` definition of `definitions.schema.json` refuses `{` and `}` in the
   `address.path` of every target, and in `run.target` of `diagnostics.schema.json`.
-  Before this release it accepted them. The control plane fills a path template with
-  that path, and Forager's `credential_paths` allows `{` and `}` only as the whole
-  segment `{}`.
-- The control plane refuses a target path with a segment `.`, a backslash or a `%`
-  before it fills a template. It refuses a first `/`, a final `/` and a segment that
-  starts with `;` or `.;` too. Before this release it refused only `..`, `//`, `*`, `?`,
-  `#` and a space character. Forager's `UnclearPath` refuses a filled path with a `.`
-  segment, a backslash, `//`, or `%2f`, `%5c`, `%2e` or `%25` in any case. It also
-  refuses a segment that is not empty when its part before the first `;` or `%3b`, in
-  any case, is empty. It refuses the segment too when that part is a single dot or two
-  dots. The refusals of `..` and `%` cover `..;x` and `%3b`.
+  Before this release it accepted them. Qory Apiary fills a path template with that path,
+  and Forager's `credential_paths` allows `{` and `}` only as the whole segment `{}`.
+- Qory Apiary refuses a target path with a segment `.`, a backslash or a `%` before it
+  fills a template. It refuses a first `/`, a final `/` and a segment that starts with `;`
+  or `.;` too. Before this release it refused only `..`, `//`, `*`, `?`, `#` and a space
+  character. Forager's `UnclearPath` refuses a filled path with a `.` segment, a
+  backslash, `//`, or `%2f`, `%5c`, `%2e` or `%25` in any case. It also refuses a segment
+  that is not empty when its part before the first `;` or `%3b`, in any case, is empty. It
+  refuses the segment too when that part is a single dot or two dots. The refusals of `..`
+  and `%` cover `..;x` and `%3b`.
 - Handle the refusal `409 connection_held` of a grant report, and the reason
-  `connection_held` of a connect return. The control plane refuses a report with it when
-  the connection has a grant that has not ended and the report has another `grant_ref`. A
+  `connection_held` of a connect return. Qory Apiary refuses a report with it when the
+  connection has a grant that has not ended and the report has another `grant_ref`. A
   report with the same `grant_ref` replaces that grant. The text for the person is
   "Disconnect the account that is connected first, then connect again. A connection has
   one account." Before this release a connection had a list of grants, one for each
   external account. A connection has at most one grant that has not ended. The adapter
-  treats `connection_held` as final, as `grant_taken`. The control plane checks a report
-  for `pass_unknown`, then `grant_taken`, then `connection_held`. `grant_taken` stays for
-  a grant that another connection has.
+  treats `connection_held` as final, as `grant_taken`. Qory Apiary checks a report for
+  `pass_unknown`, then `grant_taken`, then `connection_held`. `grant_taken` stays for a
+  grant that another connection has.
 - Read `full_suite` from `type_settings`, in the run documents and in the answer to the
   next-session call. `full_suite` at the top level is no member of either, so a reader
   ignores it, and the closed copy that `CompileRunClosed` builds for a writer's test
@@ -202,9 +201,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   The integer rule (a number has no fraction or exponent) does not apply inside `data`,
   so a bid of `1.25` is valid. The artifact type of the kind checks the numbers.
   JSON Schema counts `34.0` as an integer, so a schema with `type: integer` accepts
-  `34.0`. The rule that the control plane enforced for `draft.number` and
-  `earlier_commits` no longer reaches them. No object inside `data` repeats a member, at
-  any depth, and the control plane refuses a repeat, 400 `invalid_request`.
+  `34.0`. The rule that Qory Apiary enforced for `draft.number` and `earlier_commits` no
+  longer reaches them. No object inside `data` repeats a member, at any depth, and
+  Qory Apiary refuses a repeat, 400 `invalid_request`.
 - Change each reader and writer of the run documents from step `explore` to step
   `workflow`, and from `work_item` to `subject`. `step` was a pattern. It is the closed
   enum `workflow`, so a document with step `explore` fails
@@ -218,15 +217,15 @@ change what an existing reader or program relies on, and notes it under Upgradin
   starts with `wi_` when `kind` is `work_item`. `url` and `title` are optional. `title`
   narrows from 1 to 1024 characters, line breaks allowed, to 1 to 256 characters on one
   line. The optional `trigger` is a snake_case string of at most 64 characters. Its
-  first value is `take_in`: the control plane took in the subject. In Go,
-  `contracts.WorkItem` is removed. `contracts.Subject` has `Kind`, `ID`, and the
-  optional `URL` and `Title`. `contracts.Documents` has `Subject` and `Trigger` in place
-  of `WorkItem`. `explore/v1/inputs.schema.json` keeps its `work_item`, and
-  `inputs.work_item.id` is `subject.id` when `subject.kind` is `work_item`.
-- Update a reader of the run documents to this `documents.schema.json` before the
-  control plane writes `deliver`, `write-no-push` in `access`, or `write-no-push` in the
-  `access` of a workflow in `harness`, to the run documents: a reader that checks the
-  run documents against an earlier copy refuses each of them.
+  first value is `take_in`: Qory Apiary took in the subject. In Go, `contracts.WorkItem`
+  is removed. `contracts.Subject` has `Kind`, `ID`, and the optional `URL` and `Title`.
+  `contracts.Documents` has `Subject` and `Trigger` in place of `WorkItem`.
+  `explore/v1/inputs.schema.json` keeps its `work_item`, and `inputs.work_item.id` is
+  `subject.id` when `subject.kind` is `work_item`.
+- Update a reader of the run documents to this `documents.schema.json` before Qory Apiary
+  writes `deliver`, `write-no-push` in `access`, or `write-no-push` in the `access` of a
+  workflow in `harness`, to the run documents: a reader that checks the run documents
+  against an earlier copy refuses each of them.
 - Rename three members, which this module had after 0.3.0 and before this release, and
   drop one. In the run documents, a workflow of a `harness` section has no `time_limit`,
   and has `plan` and `tier`; a workflow with `time_limit` fails `documents.schema.json`.
@@ -290,50 +289,47 @@ change what an existing reader or program relies on, and notes it under Upgradin
   send `account`, `{ref, title}`: `ref` is the external account's id at the source, and
   `title` is its display name, one line. In each collection of
   `POST /v1/source-collections`, send `grant_ref`, the grant under the same connection
-  that covers the collection. List a collection only after the control plane accepts the
-  report of its grant: the control plane refuses a part that contains a `grant_ref` its
-  copy of grants does not have under that connection, `400 invalid_request`. In Go,
-  `Grant.Account`, `Account` and `Collection.GrantRef` are added.
+  that covers the collection. List a collection only after Qory Apiary accepts the report
+  of its grant: Qory Apiary refuses a part that contains a `grant_ref` its copy of grants
+  does not have under that connection, `400 invalid_request`. In Go, `Grant.Account`,
+  `Account` and `Collection.GrantRef` are added.
 - If an adapter ends one grant of a connection, as when one external account withdraws
   the access it gave at the source, send `POST /v1/grants/end` with `connection_id` and
   `grant_ref`, instead of `POST /v1/connections/disconnect`, which ends the whole
-  connection. The control plane ends that grant and the collections whose `grant_ref` in
-  the latest listing that contains them is that grant's, and the connection stays. It
-  refuses a `grant_ref` its copy of grants does not have under that connection,
-  `409 grant_unknown`, which the adapter takes as the grant ended. In Go, `GrantEnd` is
-  added.
+  connection. Qory Apiary ends that grant and the collections whose `grant_ref` in the
+  latest listing that contains them is that grant's, and the connection stays. It refuses
+  a `grant_ref` its copy of grants does not have under that connection, `409
+  grant_unknown`, which the adapter takes as the grant ended. In Go, `GrantEnd` is added.
 - If a run or a reader follows the explore contract as this module had it after 0.3.0,
   change it, because `contracts/explore/v1` stays at revision 1 with a new shape.
   `result.schema.json` is removed, because the run pushes its outputs, the proposal and
   the questions, as artifacts with `qory artifact push`, and the next run reads their
   newest versions with `qory artifact pull`. An artifact is a named output of a work
-  item, such as the proposal. The control plane stores each version of it, and each
-  version is one or more files. In `inputs.schema.json`, `answers` and `run.of` are
-  removed; members' answers are in the newest version of the `questions` artifact.
-  `run.attempt` has no maximum. Without `ticket`, `comments` must be empty and
-  `comments_omitted` must be 0.
+  item, such as the proposal. Qory Apiary stores each version of it, and each version is
+  one or more files. In `inputs.schema.json`, `answers` and `run.of` are removed; members'
+  answers are in the newest version of the `questions` artifact. `run.attempt` has no
+  maximum. Without `ticket`, `comments` must be empty and `comments_omitted` must be 0.
 - If an adapter follows the adapter contract as this module had it after 0.3.0, change it
-  to post the comments that a person writes in the control plane on a work item taken in
-  from an item at the source. `changes.schema.json` has the entry kind `comment`, with
+  to post the comments that a person writes in Qory Apiary on a work item taken in from an
+  item at the source. `changes.schema.json` has the entry kind `comment`, with
   `comment_id`, `ref`, `author_name` and `body`. Set `comments: true` on the `source` role
   to receive `comment` entries; an adapter that does not set `comments: true` never
   receives a `comment` entry. Without `comments: true`, the source takes no comment from
-  the control plane, so the adapter cannot post comments there, and the comment stays in
-  the control plane only. An adapter that sets `comments: true` and checks the feed
-  against the earlier `changes.schema.json` fails on the first `comment` entry and stops
-  advancing its cursor. Post each `comment` entry on its item as the integration's
-  account: the first line `<author_name> wrote in Qory Apiary:`, then an empty line, then
-  `body` unchanged. The control plane sends `author_name` as it is, with no escaping.
-  Write it in that line as plain text: escape each character or sequence that the
-  format of the source's comments would read as markup, as a mention, or as a link,
-  such as a code fence or a reference to another item for a source whose comments
-  are Markdown. Keep the escaped name, the other 22 characters of the first line,
-  the two line breaks after it, and the mark with any line break before it at most
-  536 characters together: the room that `body`, at most 65000 characters, leaves of
-  the 65536 characters of a comment. An escape of at most 3 characters for each
-  character of the name, such as a backslash before a character and a zero-width
-  space after it, keeps a name of 100 characters at most 300 characters. A numeric
-  character reference for every character makes the name 500 characters or more
+  Qory Apiary, so the adapter cannot post comments there, and the comment stays in
+  Qory Apiary only. An adapter that sets `comments: true` and checks the feed against the
+  earlier `changes.schema.json` fails on the first `comment` entry and stops advancing its
+  cursor. Post each `comment` entry on its item as the integration's account: the first
+  line `<author_name> wrote in Qory Apiary:`, then an empty line, then `body` unchanged.
+  Qory Apiary sends `author_name` as it is, with no escaping. Write it in that line as
+  plain text: escape each character or sequence that the format of the source's comments
+  would read as markup, as a mention, or as a link, such as a code fence or a reference to
+  another item for a source whose comments are Markdown. Keep the escaped name, the other
+  22 characters of the first line, the two line breaks after it, and the mark with any
+  line break before it at most 536 characters together: the room that `body`, at most
+  65000 characters, leaves of the 65536 characters of a comment. An escape of at most 3
+  characters for each character of the name, such as a backslash before a character and a
+  zero-width space after it, keeps a name of 100 characters at most 300 characters. A
+  numeric character reference for every character makes the name 500 characters or more
   and leaves too little room for the mark. Put a mark that contains the `comment_id`
   in the posted comment, in a form that the source keeps and that, where the source
   allows, people who read the comment do not see. Before you post, check the item
@@ -354,10 +350,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `map[string]map[string]string`. Set `BindValue.Name` for a role that is not a group,
   and `BindValue.Names` for a group role, which a list of agents fills.
 - Update a reader of the run documents or of the next-session answer to this
-  `documents.schema.json` and `next-session-answer.schema.json` before the control plane
-  sends a `time_limit_minutes` below 15. `time_limit_minutes` is the time limit of a
-  session, from 1 to 1440 minutes. Until this release the limit was 15 to 1440, and a
-  reader built from an older copy of the schemas refuses 1 to 14.
+  `documents.schema.json` and `next-session-answer.schema.json` before Qory Apiary sends a
+  `time_limit_minutes` below 15. `time_limit_minutes` is the time limit of a session, from
+  1 to 1440 minutes. Until this release the limit was 15 to 1440, and a reader built from
+  an older copy of the schemas refuses 1 to 14.
 - Change each reader of the documents of the integration, run, provisioner, machines and
   explore contracts. A reader ignores a member that its schema does not define, in any
   object. Before, these schemas and the objects inside them refused such a member.
@@ -419,18 +415,18 @@ change what an existing reader or program relies on, and notes it under Upgradin
   - The outcome of the run contract has the members `state`, `reason` and `exit_code` of
     Forager's `dev.qory.run.exited`. A reader of the data of that event ignores a member that
     Forager's schema does not define, unless the data's `must_understand` lists it. The
-    outcome schema accepts a member that it does not define, and the control plane reads
+    outcome schema accepts a member that it does not define, and Qory Apiary reads
     `state`, `reason` and `exit_code` from the event.
   - A writer marks a member that the reader must read by listing its pointer in
     `must_understand`. The reader refuses a document that lists a pointer it does not
-    define. A machines answer that lists such a pointer is a failure of kind `defect`. The
-    control plane refuses a release with such a pointer, 400 `invalid_request`, as it
+    define. A machines answer that lists such a pointer is a failure of kind `defect`.
+    Qory Apiary refuses a release with such a pointer, 400 `invalid_request`, as it
     refuses any body that breaks its schema. A batch's `dev.qory.run.exited` can have an
     outcome whose `must_understand` lists a pointer that the outcome schema does not
-    define. The control plane answers that batch with `400 invalid_request`, as Forager
-    defines for a body its contract refuses. This contract defines no body for that
-    refusal. The contract describes no further handling for the provisioner claim answer
-    and the provisioner refusal.
+    define. Qory Apiary answers that batch with `400 invalid_request`, as Forager defines
+    for a body its contract refuses. This contract defines no body for that refusal. The
+    contract describes no further handling for the provisioner claim answer and the
+    provisioner refusal.
   - A writer's test validates against a closed copy of the schema, so a misspelled
     member fails it. The copy covers the schema and each schema of this repository that
     it refers to.
@@ -508,7 +504,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   it. In Go, `Collection.DefaultRef`.
 - A run may write to a change request that a person opened, in a collection that a workspace
   links. The contract has the place where the run writes, the list of such change requests
-  in the run documents, and two sentences on what the control plane and the adapter send.
+  in the run documents, and two sentences on what Qory Apiary and the adapter send.
   - A change in `changes-seen.schema.json` may have `write_path`: the path inside the
     collection where a run writes to update the change request, 1 to 255 characters (code
     points), with no control character, no U+2028 or U+2029, and no format character other
@@ -517,47 +513,46 @@ change what an existing reader or program relies on, and notes it under Upgradin
     advertising change the
     draft change set's id. It is absent when the change request is outside the collection,
     such as a pull request from a fork, or when the adapter cannot write there, and a
-    reader that finds none knows that a run cannot write there. The control plane holds it
-    with the change request, and the newest `time` replaces it. `must_understand` takes
+    reader that finds none knows that a run cannot write there. Qory Apiary holds it with
+    the change request, and the newest `time` replaces it. `must_understand` takes
     `/changes/N/write_path`. In Go, `SeenChange.WritePath`.
-  - An adapter sends `change.review_commented` for every change request that the control
-    plane holds, not only for those that a run opened.
+  - An adapter sends `change.review_commented` for every change request that Qory Apiary
+    holds, not only for those that a run opened.
   - The run documents may have `change_requests`, 1 to 16 items. Each item has
     `collection`, `ref`, `write_path` and `why`, all required, and optionally `base_ref`.
     `why` is `source` when the work item came from the change request, and `named` when a
     member named it for this run. qory writes only to the `write_path` of a listed item, and
-    opens or updates no `change_request` entry for it. The control plane also sets
-    `shared_run` to `true` for a run whose run documents have `change_requests`. Absent
-    means none, and an empty list is refused. No two items have the same `collection` and
-    `ref`. The schema cannot check that, so a reader calls `Documents.Check` after it
-    decodes the documents. The control plane lists
-    `/change_requests` in `must_understand` whenever it sets the list, so a qory that does
-    not define it refuses the documents. `must_understand` takes `/change_requests`, each
-    item, and its members. In Go, `Documents.ChangeRequests`, a `[]RunChangeRequest`
-    with `Collection`, `Ref`, `WritePath` and `Why`, and the constants `ChangeRequestSource`
-    and `ChangeRequestNamed`.
+    opens or updates no `change_request` entry for it. Qory Apiary also sets `shared_run`
+    to `true` for a run whose run documents have `change_requests`. Absent means none, and
+    an empty list is refused. No two items have the same `collection` and `ref`. The
+    schema cannot check that, so a reader calls `Documents.Check` after it decodes the
+    documents. Qory Apiary lists `/change_requests` in `must_understand` whenever it sets
+    the list, so a qory that does not define it refuses the documents. `must_understand`
+    takes `/change_requests`, each item, and its members. In Go,
+    `Documents.ChangeRequests`, a `[]RunChangeRequest` with `Collection`, `Ref`,
+    `WritePath` and `Why`, and the constants `ChangeRequestSource` and
+    `ChangeRequestNamed`.
   - An item of `change_requests` may have `base_ref`: the ref that the change request merges
     into, with the rule of `write_path`. For a pull request it is the branch that the pull
     request targets. qory merges the base into the change request before session 1 and after
-    sessions. When `base_ref` is absent, the base is the default of the collection. The
-    control plane lists `/change_requests/N/base_ref` in `must_understand` whenever it sets
+    sessions. When `base_ref` is absent, the base is the default of the collection.
+    Qory Apiary lists `/change_requests/N/base_ref` in `must_understand` whenever it sets
     `base_ref` for item N, so a qory that does not define it refuses the documents instead
     of merging the wrong base. In Go, `RunChangeRequest.BaseRef`.
   - A change in `POST /v1/changes-seen` may have `base_ref`, beside `write_path`: the ref that
     the change request merges into, with the rule of `write_path`. For a pull request it is
     the branch that the pull request targets. It is absent when the adapter has none to
-    send. The control plane holds it with the change request, and the newest `time` for a
-    `ref` replaces it, so a body without `base_ref` removes the one that the control plane
-    held. `must_understand` takes `/changes/N/base_ref`. The control plane takes the
-    `base_ref` of a change request in the run documents from it. In Go,
-    `SeenChange.BaseRef`.
+    send. Qory Apiary holds it with the change request, and the newest `time` for a `ref`
+    replaces it, so a body without `base_ref` removes the one that Qory Apiary held.
+    `must_understand` takes `/changes/N/base_ref`. Qory Apiary takes the `base_ref` of a
+    change request in the run documents from it. In Go, `SeenChange.BaseRef`.
   - A change in `POST /v1/changes-seen` may have `author_name`, `created_at`, `body` and
     `body_format`: who opened the change request, when, and its text. The newest `time`
-    replaces each, as it replaces `base_ref`. `body` and `body_format` come together. The
-    control plane shows `body` as data, and never searches it for a key or an address.
+    replaces each, as it replaces `base_ref`. `body` and `body_format` come together.
+    Qory Apiary shows `body` as data, and never searches it for a key or an address.
     `must_understand` takes the four pointers. In Go, `SeenChange.AuthorName`, `CreatedAt`,
     `Body` and `BodyFormat`.
-  - The control plane writes a `change_request` entry only for a change request that a run
+  - Qory Apiary writes a `change_request` entry only for a change request that a run
     opened. It writes none for a change request that a person opened, so it never changes
     its title, text or draft state.
   - The next-session request may have `change_requests`: 1 to 16 entries, one for each folder
@@ -566,12 +561,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
     `draft_version`, `base` and `base_version`, with the limits and the left-out cases of the
     members of the request that have the same names, for that folder. When `base_held` holds
     the merge, qory leaves out `base` and `base_version` of the request and of every entry.
-    qory lists `/change_requests` in `must_understand` whenever it sends the list, because a
-    control plane that dropped it would not see what the merge did in the other folders, so
-    a control plane that does not define it refuses the request. `must_understand` takes
-    `/change_requests`, each entry and its four members. No two entries have the same `name`:
-    a reader refuses a request that breaks it. In Go, `NextSessionRequest.ChangeRequests`, a
-    `[]NextSessionChangeRequest`.
+    qory lists `/change_requests` in `must_understand` whenever it sends the list, because
+    a version of Qory Apiary that dropped it would not see what the merge did in the other
+    folders, so a version of Qory Apiary that does not define it refuses the request.
+    `must_understand` takes `/change_requests`, each entry and its four members. No two
+    entries have the same `name`: a reader refuses a request that breaks it. In Go,
+    `NextSessionRequest.ChangeRequests`, a `[]NextSessionChangeRequest`.
   - An entry of `bases` in the findings answer and in a findings post may have `name`: the
     name of the change request folder, in the pattern of `name` in `change_requests` of the
     next-session request. An entry with no `name` is the base of the working folder `.`.
@@ -583,10 +578,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
     writer lists `/bases/N/name` in `must_understand` whenever it sets `name` for entry N,
     so a reader that does not define it refuses the document instead of merging the bases
     of two folders. `must_understand` accepts `/bases/N/name`. In Go, `FindingBase.Name`.
-- The adapter of a system where change requests are made reports them, and the control plane
+- The adapter of a system where change requests are made reports them, and Qory Apiary
   links them to work items, whether the work item's ticket is in the same system or another
-  one. The control plane keeps each change request that an adapter reports in a collection
-  that a workspace links or uses as a target, linked to a work item or not.
+  one. Qory Apiary keeps each change request that an adapter reports in a collection that
+  a workspace links or uses as a target, linked to a work item or not.
   - The signed request `POST /v1/changes-seen` (`changes-seen.schema.json`), with the
     mechanics of `POST /v1/source-items` and the same answers: a signed 204, `409`
     `connection_ended`, `connection_suspended` and `collection_not_linked`, and `400`
@@ -603,11 +598,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
     characters.
   - The adapter sends it when a change request opens, is edited, gets commits or changes
     its base, and on the periodic check. The newest `time` for a `ref` of a collection
-    replaces what the control plane holds: an older `time` changes nothing, and the adapter
+    replaces what Qory Apiary holds: an older `time` changes nothing, and the adapter
     takes `time` from its clock before it reads the change request, so a late request never
     moves one backwards. A
-    listing covers the open change requests of the collection. A complete listing tells the
-    control plane which open change requests it missed, and never closes or removes one.
+    listing covers the open change requests of the collection. A complete listing tells
+    Qory Apiary which open change requests it missed, and never closes or removes one.
     Only `change.accepted` and `change.closed` end a change request.
   - The `source` role may contain `keys_unique`, a boolean: `true` means that the `key` of an
     item names one item among all the source's collections, such as `SHOP-12`. Absent or
@@ -621,18 +616,19 @@ change what an existing reader or program relies on, and notes it under Upgradin
     member `url` is the https address of the change request, with the limit and the rule of
     `$defs/url`. Its `key` is the SHA-256 of the UTF-8 bytes of `url` exactly as sent, in
     lower-case hexadecimal, 64 characters, which the schema checks as a pattern for this
-    kind. The adapter computes it, so no address is too long for a `key`. The control plane
+    kind. The adapter computes it, so no address is too long for a `key`. Qory Apiary
     compares a link by `url`, and uses `key` only for the record of one subject, kind and
     key, so an `open` event and the `cleared` event that ends it have the same `key`. `url`
     is required for this kind and refused for every other kind. `open` means that the
     ticket's system records the link, and `cleared` that it no longer does. The kind never
     starts a run. `must_understand` takes `/url`.
-  - `change_ref` names a change request that the control plane holds from a reply or from
+  - `change_ref` names a change request that Qory Apiary holds from a reply or from
     changes seen. A change request that it holds from changes seen and has not linked to a
     work item is held: the event is recorded on it. The 204 stays for a change request that
-    the control plane never saw, and for a collection that no workspace links or uses as a target.
-  - The README section "How the control plane links a change request to a work item" has
-    the matching rules, so every reader matches alike. Strongest first: an address in `links`
+    Qory Apiary never saw, and for a collection that no workspace links or uses as a
+    target.
+  - The README section "How Qory Apiary links a change request to a work item" has the
+    matching rules, so every reader matches alike. Strongest first: an address in `links`
     or a `ticket.change_linked` event, then an address in `urls` equal to the ticket's `url`,
     then the ticket's `key` in the `title` or a text, only for a source with `keys_unique`,
     only with exactly one open candidate work item, and with no letter or digit directly
@@ -645,8 +641,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
     and finished work items, and the key step open ones only. A link to an open work item
     whose evidence is gone is removed, except one that a member of the workspace added, and
     one that a member removed stays removed. A link stays when the work item finishes, or
-    when the change request is accepted or closed: the control plane never removes it when
-    it recomputes the links. A link is display only: it starts no run.
+    when the change request is accepted or closed: Qory Apiary never removes it when it
+    recomputes the links. A link is display only: it starts no run.
   - The file `fixtures/key-match/key-match-cases.json`, with its schema
     `key-match-cases.schema.json`, lists 46 cases of the key step that a reader can test
     against: where the key is, which neighbours count, case folding, other tickets with the
@@ -657,27 +653,27 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The `source` role may contain `change_nouns`: for each kind of `change_kinds`, 1 to 16, the
   integration's words for one change request of that kind and for many, such as
   `{"pull-request": {"one": "pull request", "other": "pull requests"}}`, with the rules of
-  `collection_noun`. The control plane shows them as plain text where it names a change sent
+  `collection_noun`. Qory Apiary shows them as plain text where it names a change sent
   for review for the source. A key must be a kind that `change_kinds` lists, and
   `CheckDescription` refuses a key that it does not list, with a message that starts with
-  the fix. For a kind without nouns, the control plane says `change request` and
+  the fix. For a kind without nouns, Qory Apiary says `change request` and
   `change requests`. `must_understand` takes `/roles/source/change_nouns` and the members below it.
 - A `change_request` entry has `handed_over`, one fact about the change request.
   - `handed_over` is a required boolean. `false` means the change request is still being
     worked on, and `true` means it is handed over for people to review. The adapter applies
     the fact by the rules of its system, and the schema gives an example. `must_understand`
     takes `/handed_over`.
-  - The control plane may write the entry of a version again when only `handed_over`
-    changed, and only after it has the reply or the failure report of the entry before it.
-    While it waits, a fact that changes more than once is written once, with its newest
-    value, and not at all when that value equals the last one written.
-    The entry has the same `change_request_id`, `target`, `title`, `text` and `data`, and
-    its `previous` has the `title` and the `address` of the entry before it.
+  - Qory Apiary may write the entry of a version again when only `handed_over` changed,
+    and only after it has the reply or the failure report of the entry before it. While it
+    waits, a fact that changes more than once is written once, with its newest value, and
+    not at all when that value equals the last one written. The entry has the same
+    `change_request_id`, `target`, `title`, `text` and `data`, and its `previous` has the
+    `title` and the `address` of the entry before it.
   - `change_request_id` with `target.collection` identifies a version, and an entry written
     again has the same pair. A reply or a failure report belongs to the newest entry written,
     and the adapter sends it before it takes the next entry of that `target.collection`.
-  - The reply to an entry written again is the reply of that entry. The control plane records
-    it on the version, its `applied` shows, and a failure report for it shows as a delivery
+  - The reply to an entry written again is the reply of that entry. Qory Apiary records it
+    on the version, its `applied` shows, and a failure report for it shows as a delivery
     failure. A repeat for the same entry changes nothing, and so does a reply for an entry
     with a failure report, and the reverse.
   - For an entry that differs from the one before only in `handed_over`, the reply has
@@ -708,14 +704,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
     - `base` is the result of the merge of the base into the change request: `current`,
       `merged` or `conflicted`.
     - `base_version`, 1 to 256 characters with no line feed, is the version of the base that
-      qory merged, or tried to merge. The control plane refuses one that does not fit the
-      stored base of the target's kind with `400` `invalid_request`: for a repository, the
+      qory merged, or tried to merge. Qory Apiary refuses one that does not fit the stored
+      base of the target's kind with `400` `invalid_request`: for a repository, the
       grammar of `target_version`.
     - For a target that is not a repository, qory leaves out `draft_version`, `base` and
       `base_version`.
     - `must_understand` takes `/base`, `/base_version` and `/draft_version`.
-  - The findings base is replaced now. On `base` `merged` with a `base_version`, the
-    control plane replaces the stored base of the findings with it, so scope and freeze
+  - The findings base is replaced now. On `base` `merged` with a `base_version`,
+    Qory Apiary replaces the stored base of the findings with it, so scope and freeze
     measure from the new merge base. A `merged` request with no `base_version` replaces
     nothing. `POST findings` answers `409` `base_changed` for any other base that differs
     from the stored base. Before this change the first base of a take in stayed.
@@ -747,19 +743,19 @@ change what an existing reader or program relies on, and notes it under Upgradin
   one-line `summary`, and exactly one subject: `change_request_id` with `target`,
   `change_ref`, `work_item_id`, or `collection_ref`. The source role of the description has
   `event_kinds`, 1 to 32 items of `kind` and `label` for the kinds that the adapter sends,
-  each kind in one item only, and the control plane refuses a kind that no item has, 400
-  `invalid_request`. The `label` is the line that the control plane shows for the kind, in
-  plain text, 1 to 100 characters on one line; the reader refuses a description with a kind
-  in two items. The control plane keeps one record for each subject, kind and key, and the
-  subject of a `change_request_id` is the change request, whichever version's id the event
-  has. For one subject, kind and key, the adapter sends the next event only after the
-  earlier one is answered or dropped, and never sends an event again once a newer event for
-  that key exists; two events of one key have `time` values at least one second apart. The
-  control plane answers a repeat, a `cleared` with no `open`, an older event, a
+  each kind in one item only, and Qory Apiary refuses a kind that no item has, 400
+  `invalid_request`. The `label` is the line that Qory Apiary shows for the kind, in plain
+  text, 1 to 100 characters on one line; the reader refuses a description with a kind in
+  two items. Qory Apiary keeps one record for each subject, kind and key, and the subject
+  of a `change_request_id` is the change request, whichever version's id the event has.
+  For one subject, kind and key, the adapter sends the next event only after the earlier
+  one is answered or dropped, and never sends an event again once a newer event for that
+  key exists; two events of one key have `time` values at least one second apart.
+  Qory Apiary answers a repeat, a `cleared` with no `open`, an older event, a
   `change_request_id` and `target.collection` that are not those of a stored version, an
   unknown `work_item_id`, a `collection_ref` of a linked collection that holds no open
-  item, a `change_ref` that the control plane holds no change request for, and a
-  `change_ref` whose collection no workspace links or uses as a target, with a signed 204 and no
+  item, a `change_ref` that Qory Apiary holds no change request for, and a `change_ref`
+  whose collection no workspace links or uses as a target, with a signed 204 and no
   change. A `collection_ref` whose link is gone is decided as in `POST /v1/source-items`:
   403, then 409 `connection_ended`, `connection_suspended` and `collection_not_linked`. The
   204 cases for a `change_ref` come after the 403 check and are never a 409.
@@ -774,14 +770,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
     `target.collection` is, and the adapter's reference for the change at that collection,
     such as `#34` for a pull request, the number as the system shows it, with the rule of
     `$defs.change_address.ref`.
-    `change_ref` names a change request by where it is, not by id: the control plane looks
-    among the change requests it holds, from the replies it received and from
-    `POST /v1/changes-seen`, for the one whose collection is `collection` and whose `ref`
-    is `ref`. A change request that it holds from changes seen and has not linked to a work
-    item is held: the control plane records the event on it, so that the event counts if a
-    link comes later. When it holds none, because it never saw that change request, the
-    answer is a signed 204 and nothing changes. `change_request_id` with `target` is still
-    the way to name a change request by its version id, and an adapter may use either form.
+    `change_ref` names a change request by where it is, not by id: Qory Apiary looks among
+    the change requests it holds, from the replies it received and from `POST
+    /v1/changes-seen`, for the one whose collection is `collection` and whose `ref` is
+    `ref`. A change request that it holds from changes seen and has not linked to a work
+    item is held: Qory Apiary records the event on it, so that the event counts if a link
+    comes later. When it holds none, because it never saw that change request, the answer
+    is a signed 204 and nothing changes. `change_request_id` with `target` is still the
+    way to name a change request by its version id, and an adapter may use either form.
     `must_understand` takes `/change_ref`, `/change_ref/collection` and `/change_ref/ref`.
   - `change.review_commented` has `state` `open` alone, the id of the comment as `key`, and
     a `comment` with `author_name`, `text` and `url`.
@@ -789,9 +785,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
     version at which it did, such as the merge commit. `change.closed` means closed without
     being taken in, and `cleared` that it was opened again. `change.handed_over` means ready
     for people to review, and `cleared` that it went back to being worked on; it never
-    changes the `handed_over` fact of the entry and never makes the control plane write an
-    entry again. `change.closed` and `change.handed_over` have the version of the change
-    request at that moment as `key`. `change.checks_running` means checks run on the change
+    changes the `handed_over` fact of the entry and never makes Qory Apiary write an entry
+    again. `change.closed` and `change.handed_over` have the version of the change request
+    at that moment as `key`. `change.checks_running` means checks run on the change
     request, with the version they run on as `key`, and `cleared` that they ended; it
     changes nothing about `change.checks_failed`, and an adapter may send both.
   - The kinds table has a `Starts a run automatically` column. `change.accepted`,
@@ -800,9 +796,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
     For `change.conflicted`, `change.out_of_date` and `change.checks_failed` the contract
     does not forbid it, and the workspace's list of what starts a run decides. A `change.review_commented` event starts
     a run only when a member of the workspace asks for it.
-  - The control plane writes a `change_request` entry with no `previous` when the change
-    request that it would follow was accepted or closed, and the adapter then makes a new
-    change request at the target.
+  - Qory Apiary writes a `change_request` entry with no `previous` when the change request
+    that it would follow was accepted or closed, and the adapter then makes a new change
+    request at the target.
   - In Go, `WorkItemEvent`, `EventChangeRef` with `Collection` and `Ref`, `EventComment`, and
     the constants `EventOpen`, `EventCleared`, `EventChangeConflicted`,
     `EventChangeOutOfDate`, `EventChangeChecksFailed`, `EventChangeBaseFailed`,
@@ -889,15 +885,15 @@ change what an existing reader or program relies on, and notes it under Upgradin
   MiB, as every request of the adapter is, so `data` and `applied` together fit in it.
   In Go, `ChangesSubmitted.Applied`, `AppliedItem` and `AppliedValue` are added.
 - The `source` role may contain `applied_titles`: for each kind of `change_kinds`, the
-  title of the first column of the table in which the control plane shows `applied`, 1 to
-  16 titles, each one line of 1 to 60 characters, such as `{"reply": "Case"}`. For a kind
-  without a title, the control plane shows `Item`. A source with `applied_titles` also has
+  title of the first column of the table in which Qory Apiary shows `applied`, 1 to 16
+  titles, each one line of 1 to 60 characters, such as `{"reply": "Case"}`. For a kind
+  without a title, Qory Apiary shows `Item`. A source with `applied_titles` also has
   `change_kinds`.
 - A `resolve` result may contain `path`, the path of the resource at the address on its
   system, as the adapter writes it, such as `owner/name` for a repository on a forge, current
-  at the moment of the call. The control plane stores it and fills the path templates of
-  the credential items of the source with it. `path` is optional: an adapter that has no
-  path for the resource leaves it out. It has the rule of `$defs/address_path` in
+  at the moment of the call. Qory Apiary stores it and fills the path templates of the
+  credential items of the source with it. `path` is optional: an adapter that has no path
+  for the resource leaves it out. It has the rule of `$defs/address_path` in
   `definitions.schema.json`, 1 to 200 characters with no control character, `{` or `}`, and
   is refused in a result with `covered: false`. The contract revision stays 1. In Go,
   `Resolved.Path` is added.
@@ -959,23 +955,22 @@ change what an existing reader or program relies on, and notes it under Upgradin
   rule is in `contracts/run/v1/README.md` and `contracts/integration/v1/README.md`, with a
   note that an unsigned 401 or 415 is not one of the nine next-session refusal codes.
 - An API of `model_provider` can set `oauth_device`, next to `oauth_refresh`, in
-  `description.schema.json`: the four URLs with which the control plane signs a person
-  in with the OAuth device code flow. `usercode_url` is where the control plane sends
-  the request for a user code, `poll_url` is where it polls until the person approves,
-  `verification_url` is the page where the person enters the code, and `redirect_uri`
-  is the redirect URI of the code exchange. Each is an https URL, as for `url` of
-  `oauth_refresh`, and all four are required. `oauth_device` is allowed only with
-  `oauth_refresh`, and it has no client id: the sign-in uses the `client_id` of
-  `oauth_refresh`, and sends the code exchange to the `url` of `oauth_refresh`.
-  `contracts.CheckModelProvider` refuses an `oauth_device` URL whose host or port the
-  control plane cannot read. `contracts.CheckDescription` refuses an `oauth_device`
-  without `oauth_refresh`, and an `oauth_device` URL that is not an https address, with
-  a message that starts with the fix. A description without `oauth_device` is unchanged.
-  `descriptions/openai-subscription.json` sets it for OpenAI's device code sign-in, and
-  its `description` now starts with "Runs use your ChatGPT subscription through a
-  sign-in that Qory Apiary makes with OpenAI's device code."
-- The change feed has the entry kind `change_request` (`changes.schema.json`). The
-  control plane writes one for each target of each change request version that a run
+  `description.schema.json`: the four URLs with which Qory Apiary signs a person in with
+  the OAuth device code flow. `usercode_url` is where Qory Apiary sends the request for a
+  user code, `poll_url` is where it polls until the person approves, `verification_url` is
+  the page where the person enters the code, and `redirect_uri` is the redirect URI of the
+  code exchange. Each is an https URL, as for `url` of `oauth_refresh`, and all four are
+  required. `oauth_device` is allowed only with `oauth_refresh`, and it has no client id:
+  the sign-in uses the `client_id` of `oauth_refresh`, and sends the code exchange to the
+  `url` of `oauth_refresh`. `contracts.CheckModelProvider` refuses an `oauth_device` URL
+  whose host or port Qory Apiary cannot read. `contracts.CheckDescription` refuses an
+  `oauth_device` without `oauth_refresh`, and an `oauth_device` URL that is not an https
+  address, with a message that starts with the fix. A description without `oauth_device`
+  is unchanged. `descriptions/openai-subscription.json` sets it for OpenAI's device code
+  sign-in, and its `description` now starts with "Runs use your ChatGPT subscription
+  through a sign-in that Qory Apiary makes with OpenAI's device code."
+- The change feed has the entry kind `change_request` (`changes.schema.json`). Qory Apiary
+  writes one for each target of each change request version that a run
   stores, and may write it again when only `handed_over` changed. It writes it in the feed of the adapter of the target's collection, and the
   adapter applies the change there. The entry is the same for every type of workspace and
   every kind of change. Examples are a reply to a customer, a bid change for a campaign,
@@ -991,9 +986,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   - `data`: the part.
 
   This contract lists no kind and no member of `data`. The artifact type whose name is
-  `change_kind`, in the process of the workspace's type, defines them. The control plane
+  `change_kind`, in the process of the workspace's type, defines them. Qory Apiary
   validates the `data` of an entry against it. `data` has at most 786432 bytes
-  serialized, and the control plane enforces that limit. The schema limits each value
+  serialized, and Qory Apiary enforces that limit. The schema limits each value
   inside `data`. An array has at most 1024 items, an object at most 256 members, and a
   string at most 20000 characters. A member name has 1 to 128 characters. No string or
   name has U+0000. An adapter that updates the item at `previous.address` changes its title
@@ -1003,13 +998,13 @@ change what an existing reader or program relies on, and notes it under Upgradin
   to 64 characters. In Go, `ChangeRequest`, `ChangeAddress` and `ChangePrevious` are
   added.
 - The `source` role may contain `change_kinds`: the kinds of change request that the
-  adapter applies, 1 to 16, each once, such as `pull-request`. The control plane writes a
+  adapter applies, 1 to 16, each once, such as `pull-request`. Qory Apiary writes a
   `change_request` entry only for an adapter whose `change_kinds` lists the change's kind.
   This applies whatever source the work item came from, and also when the work item came
   from no item at a source. An adapter without `change_kinds`, or without that kind in
-  it, never receives the entry. The control plane keeps the change in the control plane
-  only. A source with `change_kinds` also has `targets: true`, because the run's target
-  collection is one that `targets: true` offers.
+  it, never receives the entry. Qory Apiary keeps the change in Qory Apiary only. A source
+  with `change_kinds` also has `targets: true`, because the run's target collection is one
+  that `targets: true` offers.
 - The adapter reports a `change_request` entry with `POST
   /v1/work-items/changes/submitted` (`changes-submitted.schema.json`). The reply has
   these members:
@@ -1094,7 +1089,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `push`), `push_refused` (a push of the run's commits was refused with status 403),
   `prebuilt_image_too_large` (the image that the build in the run made from the target
   is larger than `largest_prebuilt_image_bytes` of the build), `push_not_recorded`
-  (qory pushed the run's commits and the control plane has no record of the push),
+  (qory pushed the run's commits and Qory Apiary has no record of the push),
   `environment_image_missing` (the environment image of the build in the run,
   `build.environment_image` in the run documents, is not in the registry),
   `push_head_changed` (the branch head at the forge is not the commit that
@@ -1128,17 +1123,16 @@ change what an existing reader or program relies on, and notes it under Upgradin
   machine. After each session that did not pause, qory sends a request,
   `next-session-request.schema.json`: `session`, Forager's number of the session that
   ended, from 1; `state`, `succeeded`, `failed` or `cancelled`; and `reason`, the reason
-  of the session's `dev.qory.session.exited`, or `null`. The request has no verdict: the
-  control plane reads the newest verdict that the run stored after the previous step. The
+  of the session's `dev.qory.session.exited`, or `null`. The request has no verdict:
+  Qory Apiary reads the newest verdict that the run stored after the previous step. The
   answer, `next-session-answer.schema.json`, is one of two shapes, and an answer with the
-  members of both fails. `{"next": "session", ...}` has `session`, the control plane's
-  number of the session in the run; `workflow`; `time_limit_minutes`; `inputs`; and
-  optionally `type_settings`, `model_choice` and `model_provider_credential_name`.
-  `{"next": "end"}` has no other member. qory sends the request through Forager's link,
-  and the gateway forwards it to the control plane; a container cannot send it. In Go,
-  `NextSessionRequest`, `NextSessionAnswer`, `NextSessionKindSession` and
-  `NextSessionKindEnd` are added.
-- The run contract has the control plane's coded refusals of the next-session request,
+  members of both fails. `{"next": "session", ...}` has `session`, Qory Apiary's number of
+  the session in the run; `workflow`; `time_limit_minutes`; `inputs`; and optionally
+  `type_settings`, `model_choice` and `model_provider_credential_name`. `{"next": "end"}`
+  has no other member. qory sends the request through Forager's link, and the gateway
+  forwards it to Qory Apiary; a container cannot send it. In Go, `NextSessionRequest`,
+  `NextSessionAnswer`, `NextSessionKindSession` and `NextSessionKindEnd` are added.
+- The run contract has Qory Apiary's coded refusals of the next-session request,
   `next-session-refusal.schema.json`: Forager's link refusal with `from` `apiary`, as
   the gateway passes them on. `error` is one of nine codes. Three come from the checks
   of every signed request: `429` `rate_limited`, the rate limit of the gateway's access
@@ -1147,17 +1141,16 @@ change what an existing reader or program relies on, and notes it under Upgradin
   version other than 1. Two come from the checks of the run: `404` `not_found`, an
   unknown run or one that is not a shared run; and `409` `run_ended`, a run that ended
   or that a member cancelled. Four come from the checks of the request: `413`
-  `payload_too_large`, a body over 4 KiB, which reaches qory only when the control
-  plane's limit is lower than the gateway's 4 KiB; `400` `invalid_request`, a body
-  outside the request's schema, with `names` and `message`; `409` `session_mismatch`, a
-  session lower than the newest one the run reported; and `503` `unavailable`, a request
-  that the control plane could not complete and that stored nothing, so the same
-  request can be sent again. Another code, or `from` `gateway`, fails the schema. A
-  signing header sent twice gets a `400` `bad_request` that is not signed: the gateway
-  returns `502` `control_plane_unavailable` with `from` `gateway` for it, and this
-  schema does not describe it.
+  `payload_too_large`, a body over 4 KiB, which reaches qory only when Qory Apiary's limit
+  is lower than the gateway's 4 KiB; `400` `invalid_request`, a body outside the request's
+  schema, with `names` and `message`; `409` `session_mismatch`, a session lower than the
+  newest one the run reported; and `503` `unavailable`, a request that Qory Apiary could
+  not complete and that stored nothing, so the same request can be sent again. Another
+  code, or `from` `gateway`, fails the schema. A signing header sent twice gets a `400`
+  `bad_request` that is not signed: the gateway returns `502` `control_plane_unavailable`
+  with `from` `gateway` for it, and this schema does not describe it.
 - The gateway sets `retry_after` in a refusal of the next-session request when the
-  `Retry-After` header of the control plane's response is whole seconds of at least 1, sent
+  `Retry-After` header of Qory Apiary's response is whole seconds of at least 1, sent
   once. A wait over 2678400 seconds (31 days) becomes 2678400, the most the link refusal
   allows. `next-session-refusal.schema.json` accepts the member through the link refusal,
   and its description mentions it.
@@ -1168,10 +1161,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   grammar of a credential's name in Forager's `run-configuration.schema.json`: 1 to 64
   of `a-z`, `0-9`, underscore, dot and dash, starting with a letter or a digit. Without
   `model_provider_credential_name`, the session joins with the run's default model
-  provider credential, with the active key of its group when it has a group. The control
-  plane sets `model_provider_credential_name` for every later session whose key is a
-  credential of the run configuration other than the run's default model provider
-  credential and the active key of its group.
+  provider credential, with the active key of its group when it has a group. Qory Apiary
+  sets `model_provider_credential_name` for every later session whose key is a credential
+  of the run configuration other than the run's default model provider credential and the
+  active key of its group.
 - A session after session 1 may choose its runtime: `model_choice` gains `runtime`
   (`ModelChoice.Runtime` in Go), a runtime name in Forager's runtime descriptor, as
   `run_settings.runtime`. A `model_choice` without `runtime` runs the session on the
@@ -1179,7 +1172,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   that runtime with the run's default model provider credential (the active key of its
   group when it has a group) and that runtime's default model.
   The `runtime` of `run_settings` is the runtime of session 1 and of each later session
-  whose `model_choice` has none. For a session with `runtime`, the control plane sets a
+  whose `model_choice` has none. For a session with `runtime`, Qory Apiary sets a
   `model_provider_credential_name` only for a credential of an API whose `runtimes`,
   when present, list that runtime and whose format that runtime sends.
 - The next-session request follows the rules of `dev.qory.session.exited` for `state`
@@ -1205,18 +1198,18 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The run documents can contain `deliver`: the artifacts that the run delivers, a list of
   1 to 16 entries with `type` and `send`, both required. `type` is the
   name of the artifact type: lower-case letters and digits in groups joined by single
-  hyphens, 1 to 64 bytes. `send` is `end_of_run` or `after_gate`: the control
-  plane writes the change_request entry at the end of the run or after the gate of the stage
-  passes. The control plane writes `deliver` whenever the process version of the
-  workspace has a type to deliver. `deliver` is present only on a run with `workflow` and
-  with `access` `write`. `deliver` sets the
-  `type` and the `send` of each artifact that the run stores. On a run with a run code,
-  qory takes these settings only from `deliver`, never from `process.yaml`. If `process.yaml`
-  has different settings, qory prints one line with both values and uses `deliver` of
-  the run documents. On that run, the adapter of the forge opens the change request from the
-  change_request entry, and no submit program runs. A run that a person starts with no run
-  code has no run documents, so it has no `deliver`; it runs the submit program of the
-  composed harness. In Go, `Deliver` and `Documents.Deliver` are added.
+  hyphens, 1 to 64 bytes. `send` is `end_of_run` or `after_gate`: Qory Apiary writes the
+  change_request entry at the end of the run or after the gate of the stage passes.
+  Qory Apiary writes `deliver` whenever the process version of the workspace has a type to
+  deliver. `deliver` is present only on a run with `workflow` and with `access` `write`.
+  `deliver` sets the `type` and the `send` of each artifact that the run stores. On a run
+  with a run code, qory takes these settings only from `deliver`, never from
+  `process.yaml`. If `process.yaml` has different settings, qory prints one line with both
+  values and uses `deliver` of the run documents. On that run, the adapter of the forge
+  opens the change request from the change_request entry, and no submit program runs. A
+  run that a person starts with no run code has no run documents, so it has no `deliver`;
+  it runs the submit program of the composed harness. In Go, `Deliver` and
+  `Documents.Deliver` are added.
 - `access` in the run documents, and `access` of a workflow in `harness`, can be
   `write-no-push`: the run gets a read credential and a copy of the target that the
   agent may change, and the run sends nothing back to the target and has no `deliver`.
@@ -1229,22 +1222,21 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The `model_provider` role can list `limit_windows`: 1 to 11 windows of the provider's
   limits, such as `five_hour` and `seven_day`, that a key's `use_up_to_percent` applies
   to. A window is a period whose use the provider limits and reports as a percentage.
-  The control plane sends the list as `use_up_to_windows` in the run configuration, with
-  a key's `use_up_to_percent`. Without `limit_windows`, the provider's keys take no
+  Qory Apiary sends the list as `use_up_to_windows` in the run configuration, with a key's
+  `use_up_to_percent`. Without `limit_windows`, the provider's keys take no
   `use_up_to_percent`. In `descriptions/claude-subscription.json`, `limit_windows` is
   `["five_hour", "seven_day"]`.
 - Five optional members describe model keys further. An API of `model_provider` can
   list `runtimes`, the runtimes that may use its key, each a name in Forager's
   `runtimes.json`; `paths`, the paths of the endpoint's host that the gateway sets the
-  key on, which the control plane copies unchanged into `paths` of `api_credential`;
-  and, only with `oauth: true`, `oauth_refresh`, with the `url`, `client_id` and
-  optional `scope` with which the control plane refreshes an OAuth login. The
-  `model_provider` role can set `key_lifetime_days`, from 1 to 3650: the days a key
-  stays valid, counted from the time the key was added; the control plane warns 14 days
-  before the end. A description can set `vendor`, the vendor's name in lines the control
-  plane shows, such as `Anthropic rejected it on <date time>.`.
-  `contracts.CheckModelProvider` refuses an `oauth_refresh` `url` whose host or port
-  the control plane cannot read. It refuses an entry of `paths` that Forager's
+  key on, which Qory Apiary copies unchanged into `paths` of `api_credential`; and, only
+  with `oauth: true`, `oauth_refresh`, with the `url`, `client_id` and optional `scope`
+  with which Qory Apiary refreshes an OAuth login. The `model_provider` role can set
+  `key_lifetime_days`, from 1 to 3650: the days a key stays valid, counted from the time
+  the key was added; Qory Apiary warns 14 days before the end. A description can set
+  `vendor`, the vendor's name in lines Qory Apiary shows, such as `Anthropic rejected it
+  on <date time>.`. `contracts.CheckModelProvider` refuses an `oauth_refresh` `url` whose
+  host or port Qory Apiary cannot read. It refuses an entry of `paths` that Forager's
   `policy.ValidPath` refuses, such as a path with a space character or with `{` or `}`
   anywhere but in a segment written exactly `{}`, and an entry that Forager's
   `policy.UnclearPath` reports: a path with an empty, `.` or `..` segment, a backslash,
@@ -1282,25 +1274,23 @@ change what an existing reader or program relies on, and notes it under Upgradin
   the command that prepares the source side; `start`, the command that runs the program;
   the lines `connect`, `access` and `disconnect`; and the optional `item_noun`,
   `collection_noun`, `items: false`, `secrets`, `credential_scope` and `apply`. `secrets`
-  lists the names of 1 to 16 secrets that the adapter stores in the control plane.
+  lists the names of 1 to 16 secrets that the adapter stores in Qory Apiary.
   `credential_scope` is `resource` or `grant`, how far one run credential reaches, and
   absent means `resource`. `apply` has 1 to 16 apply items in the shape of Forager's
   apply, for the run's work credential; a path may contain `{target.path}` once, right
-  after a `/`, which the control plane fills with the path of the run's target.
+  after a `/`, which Qory Apiary fills with the path of the run's target.
 - The adapter contract in `contracts/integration/v1`, revision 1: the signed requests that
-  a source adapter sends the control plane, `POST /v1/adapter` at start-up,
-  `POST /v1/source-collections`, `POST /v1/source-items`,
-  `POST /v1/source-items/comments`, `POST /v1/sources/disconnect`,
-  `POST /v1/connections/disconnect`, `POST /v1/grants/end` and
-  `POST /v1/work-items/changes/failed`, and the change feed
-  `GET /v1/work-items/changes`, with the entry kinds `work_item`, `comment`,
-  `collection`, `grant`, `sync` and `watch`. The adapter signs each request with its
-  access key as `github.com/qoryai/forager/accesskey` signs one, sends the revision in
+  a source adapter sends Qory Apiary, `POST /v1/adapter` at start-up, `POST
+  /v1/source-collections`, `POST /v1/source-items`, `POST /v1/source-items/comments`,
+  `POST /v1/sources/disconnect`, `POST /v1/connections/disconnect`, `POST /v1/grants/end`
+  and `POST /v1/work-items/changes/failed`, and the change feed `GET
+  /v1/work-items/changes`, with the entry kinds `work_item`, `comment`, `collection`,
+  `grant`, `sync` and `watch`. The adapter signs each request with its access key as
+  `github.com/qoryai/forager/accesskey` signs one, sends the revision in
   `X-Qory-Contract-Version`, and checks each signed answer under a server key it pinned at
   enrolment. `refusal.schema.json` lists the refusals.
 - The change feed entry kind `watch`, with `work_item_id` and `url`, the work item's
-  page in the control plane. The control plane writes no `watch` entry. In Go,
-  `ChangeWatch` is added.
+  page in Qory Apiary. Qory Apiary writes no `watch` entry. In Go, `ChangeWatch` is added.
 - In the change feed, entries for one item, the `work_item` and `comment` entries with
   the same `ref`, apply in cursor order. While the adapter retries an entry that failed,
   it may apply a later entry first when neither entry changes what the other depends on,
@@ -1313,71 +1303,70 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `400 invalid_request`, or once its retries of the report end. The adapter applies no
   entry of a refused answer, and neither sends that answer's cursor as `after` nor stores
   it.
-- A connect pass and a setup pass, signed by the control plane, send a person to the
+- A connect pass and a setup pass, signed by Qory Apiary, send a person to the
   adapter's `connect_url` or `setup_url`, and a connect return, signed by the adapter,
   sends the person back. A connect pass may be for a live connection, which connects
   one external account to a connection, or replaces the grant of that account.
 - A setup pass may contain `organisation_slug`, the slug of the instance's organisation
-  in the control plane: 1 to 40 lower-case letters, digits and hyphens, with no hyphen at
-  either end. An adapter may use it to suggest a name at its source, and accepts a pass
-  without it. In Go, `SetupPass.OrganisationSlug` is added.
+  in Qory Apiary: 1 to 40 lower-case letters, digits and hyphens, with no hyphen at either
+  end. An adapter may use it to suggest a name at its source, and accepts a pass without
+  it. In Go, `SetupPass.OrganisationSlug` is added.
 - Grants: a connection has at most one grant that has not ended, for one external
   account at the source. The adapter reports one grant with `POST /v1/grants`, with
   `connection_id`, `grant_ref`, `account` and `pass_nonce`, and the grant is added only
-  when the control plane accepts the report.
-  `account` is `{ref, title}`, both required: `ref` is the external account's id at the
-  source, and `title` is its display name, one line. `GET /v1/grants` returns the control
-  plane's copy of grants, and the adapter matches its state to that copy.
+  when Qory Apiary accepts the report. `account` is `{ref, title}`, both required: `ref`
+  is the external account's id at the source, and `title` is its display name, one line.
+  `GET /v1/grants` returns Qory Apiary's copy of grants, and the adapter matches its state
+  to that copy.
 - Each collection in a part of `POST /v1/source-collections` requires `grant_ref`, the
-  grant under the same connection that covers the collection. The control plane refuses a
-  part that contains a `grant_ref` that its copy of grants does not have under
-  `connection_id`, `400 invalid_request`, after the checks for `connection_unknown`,
-  `connection_ended` and `connection_suspended`.
+  grant under the same connection that covers the collection. Qory Apiary refuses a part
+  that contains a `grant_ref` that its copy of grants does not have under `connection_id`,
+  `400 invalid_request`, after the checks for `connection_unknown`, `connection_ended` and
+  `connection_suspended`.
 - Grant end: the adapter reports that the source no longer covers one grant with
-  `POST /v1/grants/end`, with `version`, `time`, `connection_id` and `grant_ref`. The
-  control plane ends that grant and the collections whose `grant_ref` in the latest
-  listing that contains them is that grant's, and the connection stays. In this order,
-  the control plane refuses a request that the access key may not make, `403 forbidden`;
-  a `connection_id` that it does not hold for this adapter, or a pending connection,
-  `403 connection_unknown`; a connection that ended, `409 connection_ended`; and a
-  `grant_ref` that its copy of grants does not have under `connection_id`,
-  `409 grant_unknown`. On success the control plane returns a signed 204 with no body. For
-  a suspended connection, the control plane returns the signed 204 and ends the grant.
-- Comments from the control plane: an adapter whose source role has `comments: true`
-  receives a `comment` entry in the change feed for a comment that a person writes in the
-  control plane on a work item taken in from one of the source's items. The entry has
-  `comment_id`, `sc_` and 16 lower-case Crockford base32 characters, `ref`, `author_name`,
-  1 to 100 characters on one line with at least one character that is not a space, and
-  `body`, 1 to 65000 characters. The adapter posts the comment on the item as the
-  integration's account, with the first line `<author_name> wrote in Qory Apiary:`, then
-  an empty line, then `body` unchanged, and with a mark that contains the `comment_id`, in
-  a form that the source keeps and that, where the source allows, people who read the
-  comment do not see. The control plane sends `author_name` as it is, with no escaping.
-  The adapter writes it in the first line as plain text: it escapes each character or
-  sequence that the format of the source's comments would read as markup or as a
-  mention. The escaped name, the other 22 characters of the first line, the two line
-  breaks after it, and the mark with any line break before it are at most 536
-  characters together: the room that `body` leaves of the 65536 characters of a
-  comment. Before it posts, it checks the item for a comment with that mark, so it posts
-  at most one comment per `comment_id`, and the comment of a post whose result is
-  unknown, such as one that timed out, is not posted a second time. It sends the posted
-  comment back with `POST /v1/source-items/comments` and its `comment_id`, and the
-  control plane matches it to the stored comment and stores no second comment. After a
-  failure that trying again cannot fix, or when its retries end, the adapter sends
-  `POST /v1/work-items/changes/failed` with `version`, `time`, `comment_id` and `reason`:
-  `item_gone`, `not_permitted`, `too_long` or `unreachable`. The control plane marks the
-  comment not posted and stores `reason`. It returns `403 forbidden` for a request the
-  access key has no permission for. On success it returns a signed 204 with no body, and
-  for an unknown or already matched `comment_id` it returns the signed 204 and changes
-  nothing. Without `comments: true`, the control plane writes no `comment` entry for the
+  `POST /v1/grants/end`, with `version`, `time`, `connection_id` and `grant_ref`.
+  Qory Apiary ends that grant and the collections whose `grant_ref` in the latest listing
+  that contains them is that grant's, and the connection stays. In this order, Qory Apiary
+  refuses a request that the access key may not make, `403 forbidden`; a `connection_id`
+  that it does not hold for this adapter, or a pending connection, `403
+  connection_unknown`; a connection that ended, `409 connection_ended`; and a `grant_ref`
+  that its copy of grants does not have under `connection_id`, `409 grant_unknown`. On
+  success Qory Apiary returns a signed 204 with no body. For a suspended connection,
+  Qory Apiary returns the signed 204 and ends the grant.
+- Comments from Qory Apiary: an adapter whose source role has `comments: true` receives a
+  `comment` entry in the change feed for a comment that a person writes in Qory Apiary on
+  a work item taken in from one of the source's items. The entry has `comment_id`, `sc_`
+  and 16 lower-case Crockford base32 characters, `ref`, `author_name`, 1 to 100 characters
+  on one line with at least one character that is not a space, and `body`, 1 to 65000
+  characters. The adapter posts the comment on the item as the integration's account, with
+  the first line `<author_name> wrote in Qory Apiary:`, then an empty line, then `body`
+  unchanged, and with a mark that contains the `comment_id`, in a form that the source
+  keeps and that, where the source allows, people who read the comment do not see.
+  Qory Apiary sends `author_name` as it is, with no escaping. The adapter writes it in the
+  first line as plain text: it escapes each character or sequence that the format of the
+  source's comments would read as markup or as a mention. The escaped name, the other 22
+  characters of the first line, the two line breaks after it, and the mark with any line
+  break before it are at most 536 characters together: the room that `body` leaves of the
+  65536 characters of a comment. Before it posts, it checks the item for a comment with
+  that mark, so it posts at most one comment per `comment_id`, and the comment of a post
+  whose result is unknown, such as one that timed out, is not posted a second time. It
+  sends the posted comment back with `POST /v1/source-items/comments` and its
+  `comment_id`, and Qory Apiary matches it to the stored comment and stores no second
+  comment. After a failure that trying again cannot fix, or when its retries end, the
+  adapter sends `POST /v1/work-items/changes/failed` with `version`, `time`, `comment_id`
+  and `reason`: `item_gone`, `not_permitted`, `too_long` or `unreachable`. Qory Apiary
+  marks the comment not posted and stores `reason`. It returns `403 forbidden` for a
+  request the access key has no permission for. On success it returns a signed 204 with no
+  body, and for an unknown or already matched `comment_id` it returns the signed 204 and
+  changes nothing. Without `comments: true`, Qory Apiary writes no `comment` entry for the
   source.
 - Adapter secrets: the adapter uploads up to 16 values with `POST /v1/adapter/secrets`,
   each at most 16384 bytes, sealed with HPKE `x25519-sha256-aes256gcm` to a pinned server
   key, and `GET /v1/adapter/secrets` returns them sealed to the adapter's access key.
-- Calls: when the adapter declares `call_url` in its start-up body, the control plane
-  calls it with a `POST` signed with its server key over `qory-call-ed25519-v1`, and the
-  adapter signs its answer with its access key over `qory-call-answer-ed25519-v1`, bound
-  to the call's signature. `resolve` maps 1 to 64 addresses each to a `grant_ref` and a
+- Calls: when the adapter declares `call_url` in its start-up body, Qory Apiary calls it
+  with a `POST` signed with its server key over `qory-call-ed25519-v1`, and the adapter
+  signs its answer with its access key over `qory-call-answer-ed25519-v1`, bound to the
+  call's signature. `resolve` maps 1 to 64 addresses each to a `grant_ref` and a
   `resource_ref`, or to `covered: false`. `read` returns the text of one document of a
   resource at one version, at most 262144 bytes, or `found: false`, with the exact version
   read in `resolved_at`. `run-credential` returns an access credential for one run: for
@@ -1398,27 +1387,26 @@ change what an existing reader or program relies on, and notes it under Upgradin
   without `grant_ref`. In this order, the adapter refuses a resource that the source does
   not show without a credential, a resource that no longer exists included,
   `403 resource_not_public`; then `404 version_not_found`, `409 document_not_text` and
-  `503 source_unavailable`, which includes the source's rate limit. The control plane
-  sends `read-public` only with `resource_ref` set to the `public_ref` of a result with
-  `public: true`, never with the `resource_ref` of a covered result, and never sends
+  `503 source_unavailable`, which includes the source's rate limit. Qory Apiary sends
+  `read-public` only with `resource_ref` set to the `public_ref` of a result with `public:
+  true`, never with the `resource_ref` of a covered result, and never sends
   `run-credential` for a resource that it reads with `read-public`, so reading a public
   resource gives the run no credential. In Go, `ReadPublic` and `ReadPublicPath` are
   added.
 - The `source` role may contain `guide`, short step-by-step help for the set-up step,
   `setup`, and the connect step, `connect`, each optional. Each part has 1 to 10 `steps`
-  and an optional `before` and `after`, each a prose line. The control plane shows the
-  guide as plain text. It shows a first step that the control plane writes, then the
-  adapter's steps, numbered after that first step, so the adapter's steps describe only
-  the adapter's system. In Go, `Guide` and `GuidePart` are added.
+  and an optional `before` and `after`, each a prose line. Qory Apiary shows the guide as
+  plain text. It shows a first step that Qory Apiary writes, then the adapter's steps,
+  numbered after that first step, so the adapter's steps describe only the adapter's
+  system. In Go, `Guide` and `GuidePart` are added.
 - The `source` role may contain `targets: true`: the adapter's collections can have a
   target, a place where a run's changes go. An adapter with `targets` handles a
   `run-credential` call with purpose `work` for any of its collections that has a target,
   under the rules of `run-credential.schema.json`. This applies whatever source the run's
-  work item came from, and also when the work item came from no item at a source. The
-  control plane offers the collections of an adapter with `targets` as places for a run's
-  changes, and does not offer them when `targets` is absent. In both cases, the control
-  plane accepts the `target` of each collection in a listing
-  (`source-collections.schema.json`).
+  work item came from, and also when the work item came from no item at a source.
+  Qory Apiary offers the collections of an adapter with `targets` as places for a run's
+  changes, and does not offer them when `targets` is absent. In both cases, Qory Apiary
+  accepts the `target` of each collection in a listing (`source-collections.schema.json`).
 - The provisioner contract, `contracts/provisioner/v1`, revision 1: the requests with
   which a node pool's starter claims a request for one machine, `POST /v1/pools/claim`;
   reports that it created the machine, `POST /v1/dispatches/<dispatch_id>/dispatched`;
@@ -1431,9 +1419,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   the `state` `deleting`, `gone` or `delete_failed`. A starter sends `gone` for every
   dispatch for which the machine adapter's `make` returned a machine, every dispatch
   whose release was refused `409 machine_exists`, and every dispatch that is the
-  `dispatch_id` of a machine in an answer of `list`. It sends `gone` again until the
-  control plane accepts it, or until a signed 400, 403 or 404 refusal ends the attempts.
-  A starter sends `gone` when the machine adapter's delete call returned that no machine
+  `dispatch_id` of a machine in an answer of `list`. It sends `gone` again until
+  Qory Apiary accepts it, or until a signed 400, 403 or 404 refusal ends the attempts. A
+  starter sends `gone` when the machine adapter's delete call returned that no machine
   with the id exists at the vendor, or when it has no record of a machine for the
   dispatch and a successful answer of the machine adapter's `list`, received at or after
   `max_lifetime_minutes` after the claim, contained no machine for the dispatch; a
@@ -1456,36 +1444,36 @@ change what an existing reader or program relies on, and notes it under Upgradin
   machine's redemption of the run code, or an accepted machine end in any state; a
   machine log is not one. Until the first machine event, the release, the lapse of the
   lease or the end of the dispatch frees the slot. From the first machine event on, the
-  slot is kept at least until the control plane accepts `gone`. An accepted `gone` frees
-  the slot once the dispatch has ended or is stale, and otherwise when the dispatch ends
-  or goes stale. A later machine end other than `gone`, a `dispatched` refused
-  `409 lease_expired` or `410 gone`, or a refused redemption of the run code takes a
-  freed slot again, even over the instance limit. A refused redemption counts only when
-  all of these are true. It comes through the gateway that the run code is bound to. The
-  control plane still has the run code; the control plane deletes the run code when the
-  work is closed or undone. The timestamp of the redemption is within 300 seconds of the
-  clock of the control plane, as the enrolment contract requires. The redemption is
-  refused because the run code expired, the run ended, or the dispatch is stale or ended.
-  Its proof verifies. It is within the limit of attempts with one run code, the limit of
-  the signed 429 `rate_limited` of the enrolment contract; past that limit, the control
-  plane records nothing for the refusal. Neither `dispatched` nor a redemption of the run
-  code was accepted before for the dispatch. Such a refused redemption gets the same
-  answer as an unknown code, the unsigned 401 of the enrolment contract, past that limit
-  too. An accepted `gone` never takes a slot, and after it no call takes the slot again.
-  An accepted `dispatched` for a live dispatch takes no slot. The control plane frees a
-  kept slot `max_lifetime_minutes` plus 60 minutes after the latest of the claim, the
-  first accepted `dispatched`, the first accepted redemption when no `dispatched` was
-  accepted before it, the last accepted machine end up to the first accepted `gone`, and
-  the last refusal of a kind that takes a slot again, whether or not that refusal took
-  the slot again, even when no `gone` arrives. An accepted `dispatched` or redemption
-  sent again does not move that time. A claim may contain `offers`: the machines the pool
-  can create, each a `machine_spec` of vCPUs, memory, disk, architecture and
-  virtualization. The control plane gives a claim with offers only work for a run whose
-  machine type one offer fits. An answer to a claim with offers has the run's machine
-  type in `machine` and its spec in `machine_spec`, and an answer to a claim without
-  offers has neither. A dispatched may contain `machine_type`, the vendor's type of the
-  machine. In Go, `MachineEnd`, `MachineEndDeleting`, `MachineEndGone`,
-  `MachineEndDeleteFailed`, `MachineSpec` and `MachineSpec.Fits` are added.
+  slot is kept at least until Qory Apiary accepts `gone`. An accepted `gone` frees the
+  slot once the dispatch has ended or is stale, and otherwise when the dispatch ends or
+  goes stale. A later machine end other than `gone`, a `dispatched` refused `409
+  lease_expired` or `410 gone`, or a refused redemption of the run code takes a freed slot
+  again, even over the instance limit. A refused redemption counts only when all of these
+  are true. It comes through the gateway that the run code is bound to. Qory Apiary still
+  has the run code; Qory Apiary deletes the run code when the work is closed or undone.
+  The timestamp of the redemption is within 300 seconds of the clock of Qory Apiary, as
+  the enrolment contract requires. The redemption is refused because the run code expired,
+  the run ended, or the dispatch is stale or ended. Its proof verifies. It is within the
+  limit of attempts with one run code, the limit of the signed 429 `rate_limited` of the
+  enrolment contract; past that limit, Qory Apiary records nothing for the refusal.
+  Neither `dispatched` nor a redemption of the run code was accepted before for the
+  dispatch. Such a refused redemption gets the same answer as an unknown code, the
+  unsigned 401 of the enrolment contract, past that limit too. An accepted `gone` never
+  takes a slot, and after it no call takes the slot again. An accepted `dispatched` for a
+  live dispatch takes no slot. Qory Apiary frees a kept slot `max_lifetime_minutes` plus
+  60 minutes after the latest of the claim, the first accepted `dispatched`, the first
+  accepted redemption when no `dispatched` was accepted before it, the last accepted
+  machine end up to the first accepted `gone`, and the last refusal of a kind that takes a
+  slot again, whether or not that refusal took the slot again, even when no `gone`
+  arrives. An accepted `dispatched` or redemption sent again does not move that time. A
+  claim may contain `offers`: the machines the pool can create, each a `machine_spec` of
+  vCPUs, memory, disk, architecture and virtualization. Qory Apiary gives a claim with
+  offers only work for a run whose machine type one offer fits. An answer to a claim with
+  offers has the run's machine type in `machine` and its spec in `machine_spec`, and an
+  answer to a claim without offers has neither. A dispatched may contain `machine_type`,
+  the vendor's type of the machine. In Go, `MachineEnd`, `MachineEndDeleting`,
+  `MachineEndGone`, `MachineEndDeleteFailed`, `MachineSpec` and `MachineSpec.Fits` are
+  added.
 - The machines contract, `contracts/machines/v1`: a machine adapter makes and deletes
   machines at one vendor, and the provisioner runs it as
   `<adapter> <command> --settings FILE` for the commands `check`, `make`, `list`, `log`
@@ -1500,51 +1488,50 @@ change what an existing reader or program relies on, and notes it under Upgradin
   the step `explore`. In the inputs, `ticket` is absent when the work item was not taken
   in from an item at a source.
 - The diagnostics contract, `contracts/diagnostics/v1/diagnostics.schema.json`: the run
-  diagnostics, the document that the control plane returns about one run in the 200
-  answer to `GET /v1/runs/<run id>/diagnostics`, and that **Copy diagnostics** on the
-  run page copies. It contains the run, its queue entry, its dispatch, the steps of its
-  preparation and why the preparation stopped, the run's last events and terminal
-  output, and, for an instance admin and a diagnostics key only, the machine logs.
-  Text members contain the text as the control plane stored it, unfiltered, so a secret
-  that the run printed appears as printed. `leaked_secrets` lists each secret that the
-  run printed as compromised, with its kind, where it appeared and a message to revoke
-  or rotate it, and `leaked_secrets_omitted` counts those beyond the first 1000. Entries
-  found in a machine log are present only when the document has the machine logs. The
-  redacted fields of the run never appear as fields, and variables appear by name only.
-  `run.machine` contains the `type` and the display `name` of the machine type that the
-  run used. `run.machine` is absent when the control plane has no record of the machine
-  type, and `type` or `name` is absent when the control plane has no value for it.
-  `run.model_keys` lists the model keys the run was given, each with `credential`,
-  `default`, `provider` and `name`. A person reads `provider` and `name` only for a
-  provider of the run's organisation; a reader with a diagnostics key reads them for
-  every provider. No key value, email of a sign-in or account id is in `run.model_keys`.
-  The run list, `contracts/diagnostics/v1/runs.schema.json`, is one page of the runs of
-  the instance in the 200 answer to `GET /v1/runs`. The request is signed with a
-  diagnostics key. The rows are ordered by `created_at`, the last first, then by id,
-  the greatest first. The query parameters `workspace` (`<organisation>/<workspace>`),
-  `work_item` (a work item number, only with `workspace`), `workflow`, `state` and
-  `since` select the runs. `before` is the `next` of the previous page. `limit` is 1 to
-  100, 25 by default. Each row contains the run's id, number, organisation, workspace,
-  workflow, work item number and title, state, reason, `created_at`, `started_at` and
-  `duration_seconds`. A reader accepts a `state` other than the six that the run
-  diagnostics list, and shows it as it is. A bad parameter is refused with 400
-  `invalid_request`. The refusal, `runs-refusal.schema.json`, contains the parameter's
-  name in `parameter`. The query is read as `application/x-www-form-urlencoded`, so `+`
-  is a space. A request whose query is not valid UTF-8 after percent-decoding is refused
-  with 400 and a body that is not defined, which can come before the request is
-  verified. Version 1 changes only by adding members and row states, so the
-  schemas of the diagnostics contract accept a member they do not define. In Go,
-  `DiagnosticsBase`, `DiagnosticsFS`, `CompileDiagnostics` and `DiagnosticsDocument`
-  are added. For the run list, Go adds `RunList`, `RunListRow`, `RunListOrganisation`,
-  `RunListWorkspace`, `RunListRefusal`, `RunListInvalidRequest`, the parameter names
-  `RunListQueryWorkspace` to `RunListQueryLimit`, `RunListDefaultLimit` and
-  `RunListMaxLimit`.
+  diagnostics, the document that Qory Apiary returns about one run in the 200 answer to
+  `GET /v1/runs/<run id>/diagnostics`, and that **Copy diagnostics** on the run page
+  copies. It contains the run, its queue entry, its dispatch, the steps of its preparation
+  and why the preparation stopped, the run's last events and terminal output, and, for an
+  instance admin and a diagnostics key only, the machine logs. Text members contain the
+  text as Qory Apiary stored it, unfiltered, so a secret that the run printed appears as
+  printed. `leaked_secrets` lists each secret that the run printed as compromised, with
+  its kind, where it appeared and a message to revoke or rotate it, and
+  `leaked_secrets_omitted` counts those beyond the first 1000. Entries found in a machine
+  log are present only when the document has the machine logs. The redacted fields of the
+  run never appear as fields, and variables appear by name only. `run.machine` contains
+  the `type` and the display `name` of the machine type that the run used. `run.machine`
+  is absent when Qory Apiary has no record of the machine type, and `type` or `name` is
+  absent when Qory Apiary has no value for it. `run.model_keys` lists the model keys the
+  run was given, each with `credential`, `default`, `provider` and `name`. A person reads
+  `provider` and `name` only for a provider of the run's organisation; a reader with a
+  diagnostics key reads them for every provider. No key value, email of a sign-in or
+  account id is in `run.model_keys`. The run list,
+  `contracts/diagnostics/v1/runs.schema.json`, is one page of the runs of the instance in
+  the 200 answer to `GET /v1/runs`. The request is signed with a diagnostics key. The rows
+  are ordered by `created_at`, the last first, then by id, the greatest first. The query
+  parameters `workspace` (`<organisation>/<workspace>`), `work_item` (a work item number,
+  only with `workspace`), `workflow`, `state` and `since` select the runs. `before` is the
+  `next` of the previous page. `limit` is 1 to 100, 25 by default. Each row contains the
+  run's id, number, organisation, workspace, workflow, work item number and title, state,
+  reason, `created_at`, `started_at` and `duration_seconds`. A reader accepts a `state`
+  other than the six that the run diagnostics list, and shows it as it is. A bad parameter
+  is refused with 400 `invalid_request`. The refusal, `runs-refusal.schema.json`, contains
+  the parameter's name in `parameter`. The query is read as
+  `application/x-www-form-urlencoded`, so `+` is a space. A request whose query is not
+  valid UTF-8 after percent-decoding is refused with 400 and a body that is not defined,
+  which can come before the request is verified. Version 1 changes only by adding members
+  and row states, so the schemas of the diagnostics contract accept a member they do not
+  define. In Go, `DiagnosticsBase`, `DiagnosticsFS`, `CompileDiagnostics` and
+  `DiagnosticsDocument` are added. For the run list, Go adds `RunList`, `RunListRow`,
+  `RunListOrganisation`, `RunListWorkspace`, `RunListRefusal`, `RunListInvalidRequest`,
+  the parameter names `RunListQueryWorkspace` to `RunListQueryLimit`,
+  `RunListDefaultLimit` and `RunListMaxLimit`.
 - The run documents, `contracts/run/v1/documents.schema.json`: the object that a machine
   receives, signed, when it redeems its run code. `step`, `domain` and `inputs` are
   present for every run. `access`, `target`, `target_version`, `work_item`,
   `run_settings`, `time_limit_minutes`, `shared_run`, `type_settings`, `workflow`,
   `harness_hidden`, `harness` and `build` are present as the schema describes each.
-  `target_version` is the exact version at which the control plane checked for the harness file of the target.
+  `target_version` is the exact version at which Qory Apiary checked for the harness file of the target.
   `harness` is present in three cases: that file is absent, its `harness` section has no
   `extends` and lists no module, or the file was not read. In each of these cases, the
   machine composes `harness`. The registry host of `build.image_destination`,
@@ -1650,14 +1637,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `environment_image` had no such exception. The members and their rules do not change.
 - The descriptions of `build.environment_destination` and `build.environment_image` now read: one
   workspace shares one environment image per CPU architecture among all of its targets with the same
-  environment definition, and a pool of that architecture uses it. The control plane keys the image
+  environment definition, and a pool of that architecture uses it. Qory Apiary keys the image
   by organisation, workspace, `environment_ref` and architecture. Before this change, the text said
   the image was shared among all targets of the organisation. The members and their rules do not
   change.
 - `environment_ref` of a collection that is a git repository is the git object id of the tree
   `.devcontainer` at the head of the default branch, or, when there is no such tree, of the blob
   `.devcontainer.json`. For any other collection it stays whatever id the adapter uses. The
-  members and their limits do not change, and the control plane still reads no meaning into the
+  members and their limits do not change, and Qory Apiary still reads no meaning into the
   value.
 - The environment image is built in the run that needs it, not in a separate run. The
   documents of a run have a new optional member, `build`: an object with
@@ -1667,13 +1654,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `access`. It builds the head of the default line of the place of `target`, which for a
   repository is the default branch, whatever `target_version` is. It never builds
   `target_version` or the work branch, so the branch of one ticket cannot change the
-  cached image. The control plane lists `/build` in `must_understand` whenever it sends
-  `build`, so a qory that does not know `build` refuses the documents instead of
-  starting without a build. The schema does not check that. A run with `build` reports
-  its result with Forager's `dev.qory.run.built`. In Go, `contracts.Build` and
-  `Documents.Build` are new. The end codes `prebuilt_image_too_large`,
-  `environment_image_missing` and `prebuild_failed` keep their names and now describe the
-  build in the run.
+  cached image. Qory Apiary lists `/build` in `must_understand` whenever it sends `build`,
+  so a qory that does not know `build` refuses the documents instead of starting without a
+  build. The schema does not check that. A run with `build` reports its result with
+  Forager's `dev.qory.run.built`. In Go, `contracts.Build` and `Documents.Build` are new.
+  The end codes `prebuilt_image_too_large`, `environment_image_missing` and
+  `prebuild_failed` keep their names and now describe the build in the run.
 - The model list names Claude Fable 5.2, not Claude Fable 5.1. The ids are `claude-fable-5-2` in
   `descriptions/anthropic.json` and `descriptions/claude-subscription.json`, and
   `anthropic/claude-fable-5.2` in `descriptions/openrouter.json`. A session setting that
@@ -1712,7 +1698,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `POST /v1/dispatches/<dispatch_id>/machine-log`, contains the error text of its attempt
   to create one, such as the error that the machine adapter wrote. The members of the
   machine log and revision 1 of the provisioner contract stay as they are.
-- The control plane refuses a `changes-submitted` reply, 400 `invalid_request`, when
+- Qory Apiary refuses a `changes-submitted` reply, 400 `invalid_request`, when
   `address.url` breaks one of these rules, as in the submit program contract:
   - The host is the `system` of the entry's `target.address`, in lower case.
   - The address has no port, query or fragment.
@@ -1720,7 +1706,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
   Where the target has no `address`, only the form of `$defs/url` applies. The schema
   accepts such a reply. The fixture
-  `refused-by-control-plane/changes-submitted-address-other-host.json` shows it.
+  `refused-by-apiary/changes-submitted-address-other-host.json` shows it.
 - A reader that cannot read a refusal, or cannot meet its `must_understand`, acts on the
   status alone. On 403 or 409 it changes nothing and sends the request again. The
   integration refusal says to send it with backoff, and the provisioner refusal at the
@@ -1762,7 +1748,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `403 connection_unknown`, `409 connection_suspended`, and a `403` or `409` that the
   adapter cannot read. It uses the backoff of `grant.schema.json`, also while the connection
   is suspended. After `expires_at`, the adapter stops sending the report and drops
-  the grant, unless the control plane's copy has it.
+  the grant, unless Qory Apiary's copy has it.
 - Three texts called Forager's `auth`, `credential` and `dev.qory.run.exited` closed: the
   READMEs of the integration and run contracts, and `outcome.schema.json`. Forager's
   `auth`, `credential` and the data of `dev.qory.run.exited` are open. A reader ignores a
@@ -1775,12 +1761,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The module requires Forager at its main commit 42f0a41
   (`v0.7.1-0.20261203104452-42f0a413d231`), in place of 3a8876d. From that commit, an
   apply item of Forager's run configuration and credential answer has `methods`.
-- The control plane writes no `watch` entry in the change feed. Four texts described a
-  `watch` entry that it writes whenever a run stores a change request version:
+- Qory Apiary writes no `watch` entry in the change feed. Four texts described a `watch`
+  entry that it writes whenever a run stores a change request version:
   `changes.schema.json`, the `targets` text of `description.schema.json`, the README of
   the integration contract, and the comment of `contracts.Change`. The `targets` text has
-  no sentence on the `watch` entry, and the other three state that the control plane
-  writes none. The kind `watch`, its members `work_item_id` and `url`, and its rules stay
+  no sentence on the `watch` entry, and the other three state that Qory Apiary writes
+  none. The kind `watch`, its members `work_item_id` and `url`, and its rules stay
   defined, and `ChangeWatch` stays. An adapter that reads a `watch` entry checks it
   against `$defs/watch` and applies the `must_understand` rules, as for any entry of a
   defined kind. No member changed.
@@ -1788,8 +1774,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
   session 1 starts only after a next-session answer. qory can run an agent hook as a
   session between two workflow sessions. The hook session takes the next Forager session
   number, and qory sends no next-session request for it, so the `session` numbers in the
-  requests can have gaps. The `session` numbers in the answers stay the control plane's
-  sequence numbers, with no gaps. The text is in the run contract README, `session` of
+  requests can have gaps. The `session` numbers in the answers stay Qory Apiary's sequence
+  numbers, with no gaps. The text is in the run contract README, `session` of
   `next-session-request.schema.json` and `next-session-answer.schema.json`, the request
   and `shared_run` descriptions of the run contract schemas, and the comments of
   `NextSessionRequest`, `NextSessionAnswer` and `Documents.SharedRun`. A request follows

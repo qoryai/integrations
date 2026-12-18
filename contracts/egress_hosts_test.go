@@ -137,7 +137,7 @@ func tracker(settings, hosts, egress string) string {
 // out.
 func source(apply, egress string) string {
 	doc := `{"version": 1, "name": "example-tracker", "title": "Example Tracker", "program_version": "0.1.0", "settings": {"type": "object"},
- "roles": {"source": {"description": "Reads the open items of Example Tracker projects into the control plane.", "program": "qory-example-server",
+ "roles": {"source": {"description": "Reads the open items of Example Tracker projects into Qory Apiary.", "program": "qory-example-server",
  "setup": {"command": "qory-example-server setup", "help": "Asks for the address of the Example Tracker site and registers the adapter with it."},
  "start": "qory-example-server serve --secret-file /etc/qory-example-server/secret",
  "connect": "Example Tracker asks you to sign in and to choose the projects the adapter may read.",

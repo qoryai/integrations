@@ -111,7 +111,7 @@ func TestAdapterFixturesValidate(t *testing.T) {
 	}
 	seen := 0
 	for _, d := range dirs {
-		if !d.IsDir() || d.Name() == "invalid" || d.Name() == "closed" || d.Name() == "signed" || d.Name() == "refused-by-control-plane" {
+		if !d.IsDir() || d.Name() == "invalid" || d.Name() == "closed" || d.Name() == "signed" || d.Name() == "refused-by-apiary" {
 			continue
 		}
 		schema := compile(t, d.Name()+".schema.json")
@@ -758,7 +758,7 @@ func TestARunCredentialHasTheResourcesOfItsPurposeAndAccess(t *testing.T) {
 
 // TestConnectionHeldIsListedBesideGrantTaken pins that connection_held is a reason of the
 // connect return, after grant_taken. It pins that the adapter treats it as final, as
-// grant_taken, and that the control plane checks it after grant_taken. It pins that the
+// grant_taken, and that Qory Apiary checks it after grant_taken. It pins that the
 // descriptions of the grant report, of its refusals and of the connect return mention it,
 // with the fix for the person. A reason that the connect return does not list is refused.
 func TestConnectionHeldIsListedBesideGrantTaken(t *testing.T) {
@@ -889,20 +889,20 @@ func TestTheAnswerPathLimitIsStatedAndMatchesForager(t *testing.T) {
 	}
 }
 
-// The sentences of the source apply of description.schema.json about how the control
-// plane fills the templates for a run with no target. The source apply has the first
-// and the last, and $defs.apply has all of them, with the sentences about a covered and
-// an overlapping path between them.
+// The sentences of the source apply of description.schema.json about how Qory Apiary
+// fills the templates for a run with no target. The source apply has the first and the
+// last, and $defs.apply has all of them, with the sentences about a covered and an
+// overlapping path between them.
 const (
-	exploreFill        = "For a run with no target, such as Explore, the control plane fills the templates of an item one after another, each for every resource in the order of the call's resources."
+	exploreFill        = "For a run with no target, such as Explore, Qory Apiary fills the templates of an item one after another, each for every resource in the order of the call's resources."
 	exploreSplit       = "It puts the filled paths into items of at most 32 paths, in that order."
-	exploreSplitBy     = "The control plane puts the filled paths into items of at most 32 paths, in the order in which it filled them."
+	exploreSplitBy     = "Qory Apiary puts the filled paths into items of at most 32 paths, in the order in which it filled them."
 	exploreFillItems   = "Each item has the hosts, scheme, username, header and methods of the description item it came from. Each such item is a valid Forager apply item."
-	exploreDropGroup   = "Before the control plane splits the filled paths into items, it drops a covered path only among paths that share host, scheme, username, header and methods."
+	exploreDropGroup   = "Before Qory Apiary splits the filled paths into items, it drops a covered path only among paths that share host, scheme, username, header and methods."
 	exploreMethods     = "Two items share methods when they list the same methods in any order, or when neither lists any; an item that lists all seven methods and an item that lists none do not share them."
 	exploreEveryHost   = "A path of an item is dropped only when, on every host of the item, a path of the group of that host covers it."
 	exploreSomeHosts   = "If it is covered on some hosts of the item and not on others, the adapter refuses the call with 403 resource_not_covered."
-	exploreKeepFirst   = "Of two equal paths, the control plane keeps the first: the one of the earlier item in the description, then the earlier path in one item."
+	exploreKeepFirst   = "Of two equal paths, Qory Apiary keeps the first: the one of the earlier item in the description, then the earlier path in one item."
 	exploreExample     = "For example, an item on host a with the path /x, then an item on hosts a and b with the path /x: the adapter refuses the call, because the second item's path is covered on a and not on b."
 	exploreSameAccess  = "Inside such a group the entry then grants the same access."
 	exploreBetween     = "An equal or covered path between groups that differ in scheme, username or header on one host is refused: the adapter refuses it with 403 resource_not_covered."
@@ -942,19 +942,19 @@ func TestAConnectionHasAtMostOneGrantThatHasNotEnded(t *testing.T) {
 
 // TestOneAccountConnectsAndExploreFillsTemplatesForEachResource pins the texts of the
 // connect pass and the connection id about one external account that connects to a
-// connection, and the texts of the source apply about how the control plane fills the
-// templates for a run with no target.
+// connection, and the texts of the source apply about how Qory Apiary fills the templates
+// for a run with no target.
 func TestOneAccountConnectsAndExploreFillsTemplatesForEachResource(t *testing.T) {
 	const apply = "/properties/roles/properties/source/properties/apply"
 	for _, c := range []struct{ schema, pointer, want string }{
 		{"description.schema.json", apply, exploreFill + " " + exploreSplit + " " + exploreFillItems},
-		{"description.schema.json", "/$defs/apply", "so each item that the control plane fills from this item is a valid Forager apply item. " + exploreFill + " " + exploreDropGroup + " " + exploreMethods + " " + exploreEveryHost + " " + exploreSameAccess + " " + exploreSomeHosts + " " + exploreKeepFirst + " " + exploreExample + " " + exploreBetween + " " + exploreMethodsOnly + " " + exploreNeither + " " + exploreSplitBy + " " + exploreChunk + " " + exploreCovers + " " + exploreOverlaps + " " + exploreFillItems},
+		{"description.schema.json", "/$defs/apply", "so each item that Qory Apiary fills from this item is a valid Forager apply item. " + exploreFill + " " + exploreDropGroup + " " + exploreMethods + " " + exploreEveryHost + " " + exploreSameAccess + " " + exploreSomeHosts + " " + exploreKeepFirst + " " + exploreExample + " " + exploreBetween + " " + exploreMethodsOnly + " " + exploreNeither + " " + exploreSplitBy + " " + exploreChunk + " " + exploreCovers + " " + exploreOverlaps + " " + exploreFillItems},
 		{"description.schema.json", "/$defs/apply/properties/paths", "For a run with no target, a template with {target.path} gives one path per resource. A template without it gives one path."},
 		{"description.schema.json", "/$defs/apply/properties/paths", "A template has no space character and no { or } other than in the placeholder {target.path}, which it contains at most once. A space character is"},
-		{"description.schema.json", "/$defs/apply/properties/paths", "Before it fills any template, the control plane refuses a target path with a space character, {, }, .., //, *, ? or #. The control plane also refuses a target path with a segment ., a backslash, a %, a first / or a final /. It refuses a target path with a segment that starts with ; or .; too. Forager's UnclearPath (policy/policy.go) refuses a filled path with a . segment, a backslash, //, or %2f, %5c, %2e or %25 in any case. UnclearPath also refuses a segment that is not empty when its part before the first ; or %3b, in any case, is empty. It refuses the segment too when that part is a single dot or two dots. The refusals of .. and % in the control plane cover ..;x and %3b. So each filled path is in the grammar of credential_paths in Forager's run-configuration.schema.json ($defs.credential_paths). That grammar allows { and } only as the whole segment {}, which a target path cannot contain."},
-		{"definitions.schema.json", "/$defs/address_path", "The path of a place in the address of a target, 1 to 200 characters. The path has no control character, U+0000 to U+001F or U+007F, and no { or }. A { or } is refused because the control plane fills a path template with this path. credential_paths in Forager's run-configuration.schema.json ($defs.credential_paths) allows { and } only as the whole segment {}."},
+		{"description.schema.json", "/$defs/apply/properties/paths", "Before it fills any template, Qory Apiary refuses a target path with a space character, {, }, .., //, *, ? or #. Qory Apiary also refuses a target path with a segment ., a backslash, a %, a first / or a final /. It refuses a target path with a segment that starts with ; or .; too. Forager's UnclearPath (policy/policy.go) refuses a filled path with a . segment, a backslash, //, or %2f, %5c, %2e or %25 in any case. UnclearPath also refuses a segment that is not empty when its part before the first ; or %3b, in any case, is empty. It refuses the segment too when that part is a single dot or two dots. The refusals of .. and % in Qory Apiary cover ..;x and %3b. So each filled path is in the grammar of credential_paths in Forager's run-configuration.schema.json ($defs.credential_paths). That grammar allows { and } only as the whole segment {}, which a target path cannot contain."},
+		{"definitions.schema.json", "/$defs/address_path", "The path of a place in the address of a target, 1 to 200 characters. The path has no control character, U+0000 to U+001F or U+007F, and no { or }. A { or } is refused because Qory Apiary fills a path template with this path. credential_paths in Forager's run-configuration.schema.json ($defs.credential_paths) allows { and } only as the whole segment {}."},
 		{"connect-pass.schema.json", "", "or of a live connection that the person connects one external account to. While the connection has a grant that has not ended, only the same external account connects again, and its grant is replaced. Another account ends in 409 connection_held."},
-		{"connect-pass.schema.json", "/properties/connection_id", "the live connection that the person connects one external account to, as the control plane issued it."},
+		{"connect-pass.schema.json", "/properties/connection_id", "the live connection that the person connects one external account to, as Qory Apiary issued it."},
 		{"definitions.schema.json", "/$defs/connection_id", "connects one external account to it, or replaces the grant of the account that is connected (grant.schema.json)."},
 	} {
 		doc, err := contracts.Document(c.schema)
@@ -983,10 +983,10 @@ func TestOneAccountConnectsAndExploreFillsTemplatesForEachResource(t *testing.T)
 	}
 	flat := strings.Join(strings.Fields(strings.ReplaceAll(string(changelog), "`", "")), " ")
 	for _, want := range []string{
-		"Fill the source apply templates of a run with no target, such as Explore, for each resource of the run-credential call. The control plane fills the templates of an item one after another, each for every resource.",
+		"Fill the source apply templates of a run with no target, such as Explore, for each resource of the run-credential call. Qory Apiary fills the templates of an item one after another, each for every resource.",
 		"It splits the filled paths into items of at most 32 paths. Before that, it drops a covered path among paths that share host, scheme, username, header and methods.",
-		"A path of an item is dropped only when, on every host of the item, a path of the group of that host covers it. If it is covered on some hosts of the item and not on others, the adapter refuses the call with 403 resource_not_covered. Of two equal paths, the control plane keeps the first: the one of the earlier item in the description, then the earlier path in one item.",
-		"The control plane refuses a target path with a segment ., a backslash or a % before it fills a template. It refuses a first /, a final / and a segment that starts with ; or .; too. Before this release it refused only .., //, *, ?, # and a space character. Forager's UnclearPath refuses a filled path with a . segment, a backslash, //, or %2f, %5c, %2e or %25 in any case. It also refuses a segment that is not empty when its part before the first ; or %3b, in any case, is empty. It refuses the segment too when that part is a single dot or two dots. The refusals of .. and % cover ..;x and %3b.",
+		"A path of an item is dropped only when, on every host of the item, a path of the group of that host covers it. If it is covered on some hosts of the item and not on others, the adapter refuses the call with 403 resource_not_covered. Of two equal paths, Qory Apiary keeps the first: the one of the earlier item in the description, then the earlier path in one item.",
+		"Qory Apiary refuses a target path with a segment ., a backslash or a % before it fills a template. It refuses a first /, a final / and a segment that starts with ; or .; too. Before this release it refused only .., //, *, ?, # and a space character. Forager's UnclearPath refuses a filled path with a . segment, a backslash, //, or %2f, %5c, %2e or %25 in any case. It also refuses a segment that is not empty when its part before the first ; or %3b, in any case, is empty. It refuses the segment too when that part is a single dot or two dots. The refusals of .. and % cover ..;x and %3b.",
 		"Two items on one host that differ in scheme, username or header may not have equal, covered or overlapping paths. The adapter refuses such a call with 403 resource_not_covered.",
 		"The read access of the run covers every destination of the workspace from the start and does not grow during the session.",
 		"The address_path definition of definitions.schema.json refuses { and } in the address.path of every target, and in run.target of diagnostics.schema.json. Before this release it accepted them.",
@@ -2165,13 +2165,13 @@ func TestEmptyListsMarshalAsEmptyLists(t *testing.T) {
 
 // strictJSON reports the first member an object repeats, at any depth, and the first
 // number written with a fraction or an exponent: the two rules of definitions.schema.json
-// that the control plane checks on a request's raw bytes, and that no schema can express,
-// since a parsed document has 900.0 as the integer 900 and keeps one member of a name.
-// Every number of a request of the schema is an integer, except inside the description
-// member of an adapter start-up, and inside the data member of a change_request entry
-// and of a changes-submitted reply, whose numbers follow another schema: for these, the
-// integer rule is checked on the body without that member, and the repeated-member rule
-// on the whole body.
+// that Qory Apiary checks on a request's raw bytes, and that no schema can express, since
+// a parsed document has 900.0 as the integer 900 and keeps one member of a name. Every
+// number of a request of the schema is an integer, except inside the description member
+// of an adapter start-up, and inside the data member of a change_request entry and of a
+// changes-submitted reply, whose numbers follow another schema: for these, the integer
+// rule is checked on the body without that member, and the repeated-member rule on the
+// whole body.
 func strictJSON(schema string, b []byte) error {
 	if schema != "adapter" && schema != "changes" && schema != "changes-submitted" {
 		return rawjson.Check(b, rawjson.Rules{Integers: true})
@@ -2214,7 +2214,7 @@ func strictJSON(schema string, b []byte) error {
 // recorded only when it is on the system of its target, with no user information, port,
 // query or fragment, and with a path. A target without an address has no system, and
 // only the rules that need no system apply. The schema checks the form of an address and
-// not that rule, so the control plane refuses such a reply, 400 invalid_request. Only
+// not that rule, so Qory Apiary refuses such a reply, 400 invalid_request. Only
 // address.url is checked: the addresses inside data are the part's.
 func submittedAddressFault(b []byte) error {
 	var reply struct {
@@ -2245,7 +2245,7 @@ func submittedAddressFault(b []byte) error {
 }
 
 // TestAnAddressOfAReplyHasTheRuleOfASubmitProgram pins, at the value on each side, that
-// the control plane applies the address rule of a submit program to the address of a
+// Qory Apiary applies the address rule of a submit program to the address of a
 // changes-submitted reply: the schema accepts every address here, and the rule accepts
 // only one on the system of the target, compared in lower case, with a path and no
 // port, query or fragment. Where the target has no address, there is no system and
@@ -2323,16 +2323,16 @@ func TestAnAddressOfAReplyHasTheRuleOfASubmitProgram(t *testing.T) {
 	}
 }
 
-// TestTheControlPlaneRefusesWhatTheSchemaCannotSee pins the rules that an integer has no
+// TestQoryApiaryRefusesWhatTheSchemaCannotSee pins the rules that an integer has no
 // fraction or exponent, that no object repeats a member, and that the address of a
 // changes-submitted reply is on the system of its target. For the feed entry, the
-// integer rule binds the control plane as its writer. Inside the data of a change_request
-// entry and of a reply, the integer rule does not apply, and the repeated-member rule
-// does. Each document under fixtures/adapter/refused-by-control-plane is accepted by its
-// schema, since the rule is not expressible in one, and breaks the rule on its raw bytes,
-// so the control plane refuses it, 400 invalid_request; and every accepted request
-// fixture keeps the rules, the address rule in every changes-submitted fixture.
-func TestTheControlPlaneRefusesWhatTheSchemaCannotSee(t *testing.T) {
+// integer rule binds Qory Apiary as its writer. Inside the data of a change_request entry
+// and of a reply, the integer rule does not apply, and the repeated-member rule does.
+// Each document under fixtures/adapter/refused-by-apiary is accepted by its schema, since
+// the rule is not expressible in one, and breaks the rule on its raw bytes, so
+// Qory Apiary refuses it, 400 invalid_request; and every accepted request fixture keeps
+// the rules, the address rule in every changes-submitted fixture.
+func TestQoryApiaryRefusesWhatTheSchemaCannotSee(t *testing.T) {
 	refused := map[string]string{
 		"adapter-integer-with-fraction.json":               "adapter",
 		"adapter-repeated-member.json":                     "adapter",
@@ -2342,9 +2342,9 @@ func TestTheControlPlaneRefusesWhatTheSchemaCannotSee(t *testing.T) {
 		"work-item-events-repeated-member.json":            "work-item-events",
 		"work-item-events-kind-not-declared.json":          "work-item-events",
 	}
-	got := files(t, "fixtures/adapter/refused-by-control-plane")
+	got := files(t, "fixtures/adapter/refused-by-apiary")
 	if len(got) != len(refused) {
-		t.Errorf("fixtures/adapter/refused-by-control-plane holds %d documents, and the test expects %d", len(got), len(refused))
+		t.Errorf("fixtures/adapter/refused-by-apiary holds %d documents, and the test expects %d", len(got), len(refused))
 	}
 	for _, f := range got {
 		schema, ok := refused[path.Base(f)]
@@ -2354,7 +2354,7 @@ func TestTheControlPlaneRefusesWhatTheSchemaCannotSee(t *testing.T) {
 		}
 		b := read(t, f)
 		if err := validate(compile(t, schema+".schema.json"), b); err != nil {
-			t.Errorf("%s is refused by %s.schema.json, and the rule is the control plane's alone: %v", f, schema, err)
+			t.Errorf("%s is refused by %s.schema.json, and the rule is Qory Apiary's alone: %v", f, schema, err)
 		}
 		switch name := path.Base(f); {
 		case strings.HasSuffix(name, "-other-host.json"):
@@ -2365,8 +2365,8 @@ func TestTheControlPlaneRefusesWhatTheSchemaCannotSee(t *testing.T) {
 				t.Errorf("%s breaks a raw rule beside the address rule: %v", f, err)
 			}
 		case name == "work-item-events-kind-not-declared.json":
-			// The schema accepts any kind of the right form: the control plane refuses
-			// the kind because the sender's description does not list it.
+			// The schema accepts any kind of the right form: Qory Apiary refuses the kind
+			// because the sender's description does not list it.
 			if err := strictJSON(schema, b); err != nil {
 				t.Errorf("%s breaks a raw rule beside the kind rule: %v", f, err)
 			}
@@ -3118,7 +3118,7 @@ func TestARunCredentialAnswerHoldsTheRulesTheSchemaCannotSee(t *testing.T) {
 // pending connection's: connect-pass/payload-live-connection.json and
 // connect-return/linked-live-connection.json, with the same connection_id and nonce.
 // Whether the connection is pending or live, and whether the grant is already linked to
-// another live connection, are the control plane's and the adapter's checks, which
+// another live connection, are Qory Apiary's and the adapter's checks, which
 // connect-return.schema.json describes and no schema expresses.
 func TestAConnectFlowOnALiveConnectionHasTheSameShape(t *testing.T) {
 	var p contracts.ConnectPass

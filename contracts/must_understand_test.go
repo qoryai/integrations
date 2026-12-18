@@ -1444,8 +1444,8 @@ func TestMustUnderstandListsBuild(t *testing.T) {
 }
 
 // TestTheDocumentsThatListBuildInMustUnderstandAreValid pins that documents/build-must-understand.json,
-// the documents that the control plane sends with a build, are valid, that Documents
-// reads them, and that CheckMustUnderstand accepts their must_understand.
+// the documents that Qory Apiary sends with a build, are valid, that Documents reads
+// them, and that CheckMustUnderstand accepts their must_understand.
 func TestTheDocumentsThatListBuildInMustUnderstandAreValid(t *testing.T) {
 	doc, err := contracts.RunDocument("fixtures/documents/build-must-understand.json")
 	if err != nil {

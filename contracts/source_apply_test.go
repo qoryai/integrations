@@ -188,7 +188,7 @@ func TestAPathTemplateAndItsFilledFormFollowForagersPathGrammar(t *testing.T) {
 	}
 }
 
-// TestFilledPathsLeaveOutAPathTheyAlreadyHave pins why the control plane leaves out a
+// TestFilledPathsLeaveOutAPathTheyAlreadyHave pins why Qory Apiary leaves out a
 // filled path that equals an earlier filled path of the same item: two templates that
 // the schema accepts, none twice, can fill to the same path, and the filled paths with
 // that path left out are valid as $defs.credential_paths of the Forager module, in its grammar and none twice.
@@ -561,8 +561,8 @@ func TestAnAddressPathHasNoBrace(t *testing.T) {
 }
 
 // refusedTargetPath models the refusal list of $defs/apply.paths in description.schema.json.
-// The control plane refuses a target path with a space character, {, }, .., //, *, ? or #,
-// a segment ., a backslash or a %. It refuses a target path that starts or ends in /, and
+// Qory Apiary refuses a target path with a space character, {, }, .., //, *, ? or #, a
+// segment ., a backslash or a %. It refuses a target path that starts or ends in /, and
 // one with a segment that starts with ; or .;. A space character is a character below
 // U+0021, U+007F, U+FEFF, or a Unicode White_Space character.
 func refusedTargetPath(p string) bool {

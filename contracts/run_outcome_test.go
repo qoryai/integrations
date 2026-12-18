@@ -21,7 +21,7 @@ var endCodes = map[contracts.EndCode]string{
 	contracts.EndCodePushCredentialMissing:   "no credential with the purpose push",
 	contracts.EndCodePushRefused:             "refused with status 403",
 	contracts.EndCodePrebuiltImageTooLarge:   "larger than largest_prebuilt_image_bytes",
-	contracts.EndCodePushNotRecorded:         "the control plane has no record of the push",
+	contracts.EndCodePushNotRecorded:         "Qory Apiary has no record of the push",
 	contracts.EndCodeEnvironmentImageMissing: "is not in the registry",
 	contracts.EndCodePushHeadChanged:         "is not the commit that the run expected",
 	contracts.EndCodePushScopeRefused:        "changes a file that the session may not change",

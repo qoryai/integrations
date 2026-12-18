@@ -352,7 +352,7 @@ func TestADataDescriptionIsTheDataForm(t *testing.T) {
 		{"an oauth_refresh url with an upper-case host", []byte(`{"version": 1, "name": "acme-models", "title": "Acme models", "settings": {"type": "object"},
  "roles": {"model_provider": {"apis": [{"format": "anthropic-messages", "endpoint": "https://api.acme.example", "auth": {"scheme": "bearer", "oauth": true}, "oauth_refresh": {"url": "https://AUTH.acme.example/token", "client_id": "acme-cli"}}], "models": []}},
  "egress_hosts": ["api.acme.example"]}`),
-			`data description: change the oauth_refresh url "https://AUTH.acme.example/token" of model_provider apis[0]: the control plane cannot read its host or port: the host "AUTH.acme.example" is not labels joined by dots, each 1 to 63 lower-case letters, digits and hyphens that starts and ends with a letter or a digit`},
+			`data description: change the oauth_refresh url "https://AUTH.acme.example/token" of model_provider apis[0]: Qory Apiary cannot read its host or port: the host "AUTH.acme.example" is not labels joined by dots, each 1 to 63 lower-case letters, digits and hyphens that starts and ends with a letter or a digit`},
 		{"a path with a dot-dot segment", []byte(`{"version": 1, "name": "acme-models", "title": "Acme models", "settings": {"type": "object"},
  "roles": {"model_provider": {"apis": [{"format": "anthropic-messages", "endpoint": "https://api.acme.example", "auth": {"scheme": "bearer"}, "paths": ["/v1/../models"]}], "models": []}},
  "egress_hosts": ["api.acme.example"]}`),

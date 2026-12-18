@@ -50,7 +50,7 @@ func TestEveryDescriptionConforms(t *testing.T) {
 
 // TestEveryDescriptionSetsVendor checks that every descriptions/*.json file sets
 // vendor. The schema allows a description without vendor; the descriptions here all
-// set it, so the control plane can show the vendor's name for each of them.
+// set it, so Qory Apiary can show the vendor's name for each of them.
 func TestEveryDescriptionSetsVendor(t *testing.T) {
 	for _, file := range descriptionFiles(t) {
 		var d struct {
@@ -61,7 +61,7 @@ func TestEveryDescriptionSetsVendor(t *testing.T) {
 			continue
 		}
 		if d.Vendor == nil {
-			t.Errorf("%s: vendor is absent; set it to the vendor's name, as the control plane shows it", file)
+			t.Errorf("%s: vendor is absent; set it to the vendor's name, as Qory Apiary shows it", file)
 		}
 	}
 }
@@ -402,9 +402,9 @@ func TestTheFirstModelIsTheDefault(t *testing.T) {
 }
 
 // TestTheAgreedMembersAreSet checks the members that each provider description sets for
-// the control plane: vendor, the runtimes of each API, key_lifetime_days, the account
-// header pair of auth and oauth_refresh. The values are the ones agreed for these
-// providers, so a change to one of them fails here and is made on purpose.
+// Qory Apiary: vendor, the runtimes of each API, key_lifetime_days, the account header
+// pair of auth and oauth_refresh. The values are the ones agreed for these providers, so
+// a change to one of them fails here and is made on purpose.
 func TestTheAgreedMembersAreSet(t *testing.T) {
 	const claim = "/https:~1~1api.openai.com~1auth/chatgpt_account_id"
 	for _, tc := range []struct {
@@ -538,8 +538,8 @@ func TestTheAgreedTextsAreSet(t *testing.T) {
 }
 
 // TestTheOpenAISubscriptionDescriptionStartsWithTheDeviceSignIn pins the first sentence of
-// the description text of the OpenAI subscription provider, which the control plane
-// shows to the admin who adds the provider. It says how the sign-in is made, which is the
+// the description text of the OpenAI subscription provider, which Qory Apiary shows to
+// the admin who adds the provider. It says how the sign-in is made, which is the
 // oauth_device flow of the API.
 func TestTheOpenAISubscriptionDescriptionStartsWithTheDeviceSignIn(t *testing.T) {
 	var d struct {

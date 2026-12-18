@@ -660,8 +660,8 @@ func TestTheAcmeSubscriptionFixtureHasOAuthDevice(t *testing.T) {
 }
 
 // TestCheckModelProviderReadsTheOAuthDeviceURLHosts pins that CheckModelProvider refuses
-// each of the four urls of an oauth_device whose host or port the control plane cannot
-// read, which the schema accepts, names the member, and accepts urls at the edges.
+// each of the four urls of an oauth_device whose host or port Qory Apiary cannot read,
+// which the schema accepts, names the member, and accepts urls at the edges.
 func TestCheckModelProviderReadsTheOAuthDeviceURLHosts(t *testing.T) {
 	schema := compile(t, "description.schema.json")
 	good := map[string]string{
@@ -697,7 +697,7 @@ func TestCheckModelProviderReadsTheOAuthDeviceURLHosts(t *testing.T) {
 			{"https://10.0.0.256/device", `the host "10.0.0.256" ends in a number and is not an IPv4 address of four decimal parts from 0 to 255, each with no leading zero`},
 			{"https://auth.acme.example:65536/device", `the port "65536" is not a number from 1 to 65535`},
 		} {
-			want := `change the oauth_device ` + member + ` "` + tc.url + `" of model_provider apis[0]: the control plane cannot read its host or port: ` + tc.why
+			want := `change the oauth_device ` + member + ` "` + tc.url + `" of model_provider apis[0]: Qory Apiary cannot read its host or port: ` + tc.why
 			if err := contracts.CheckModelProvider(doc(member, tc.url)); err == nil || err.Error() != want {
 				t.Errorf("%s %s: %v, want %q", member, tc.url, err, want)
 			}
@@ -827,8 +827,8 @@ func TestVendorHoldsItsRules(t *testing.T) {
 }
 
 // TestCheckModelProviderReadsTheOAuthRefreshURLHost pins that CheckModelProvider refuses
-// an oauth_refresh url whose host or port the control plane cannot read, which the
-// schema accepts, and accepts one at the edges.
+// an oauth_refresh url whose host or port Qory Apiary cannot read, which the schema
+// accepts, and accepts one at the edges.
 func TestCheckModelProviderReadsTheOAuthRefreshURLHost(t *testing.T) {
 	schema := compile(t, "description.schema.json")
 	doc := func(url string) any {
@@ -848,7 +848,7 @@ func TestCheckModelProviderReadsTheOAuthRefreshURLHost(t *testing.T) {
 		{"https://10.0.0.256/oauth/token", `the host "10.0.0.256" ends in a number and is not an IPv4 address of four decimal parts from 0 to 255, each with no leading zero`},
 		{"https://auth.acme.example:65536/oauth/token", `the port "65536" is not a number from 1 to 65535`},
 	} {
-		want := `change the oauth_refresh url "` + tc.url + `" of model_provider apis[0]: the control plane cannot read its host or port: ` + tc.why
+		want := `change the oauth_refresh url "` + tc.url + `" of model_provider apis[0]: Qory Apiary cannot read its host or port: ` + tc.why
 		if err := contracts.CheckModelProvider(doc(tc.url)); err == nil || err.Error() != want {
 			t.Errorf("%s: %v, want %q", tc.url, err, want)
 		}

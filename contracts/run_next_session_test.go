@@ -741,8 +741,8 @@ func TestTheModelChoiceIsTheModelMembersOfRunSettings(t *testing.T) {
 // method or status.
 func TestTheNextSessionSchemasNameTheLink(t *testing.T) {
 	sentences := map[string]string{
-		"next-session-request": "qory sends the request through Forager's link, and the gateway forwards it to the control plane. A container cannot send it.",
-		"next-session-answer":  "It answers a request that qory sends through Forager's link, which the gateway forwards to the control plane.",
+		"next-session-request": "qory sends the request through Forager's link, and the gateway forwards it to Qory Apiary. A container cannot send it.",
+		"next-session-answer":  "It answers a request that qory sends through Forager's link, which the gateway forwards to Qory Apiary.",
 	}
 	for name, sentence := range sentences {
 		doc, err := contracts.RunDocument(name + ".schema.json")
@@ -789,10 +789,10 @@ func TestTheRuntimeOfAModelChoiceNamesTheCredentialRule(t *testing.T) {
 // of the next-session answer, the doc comments in run.go and the CHANGELOG say that a
 // session without a model_provider_credential_name joins with the run's default model
 // provider credential, with the active key of its group when it has a group, and that
-// the model_provider_credential_name description says when the control plane sets one.
-// It pins too that none of them calls the local model provider credential the gateway's
-// key or the gateway's configured key, or says that the session joins with "the group of
-// the run's default" credential: a local default credential has no group.
+// the model_provider_credential_name description says when Qory Apiary sets one. It pins
+// too that none of them calls the local model provider credential the gateway's key or
+// the gateway's configured key, or says that the session joins with "the group of the
+// run's default" credential: a local default credential has no group.
 func TestAnAbsentModelProviderCredentialNameJoinsWithTheDefaultModelProviderCredential(t *testing.T) {
 	documents, err := contracts.RunDocument("documents.schema.json")
 	if err != nil {
@@ -826,7 +826,7 @@ func TestAnAbsentModelProviderCredentialNameJoinsWithTheDefaultModelProviderCred
 	}
 	goDoc := prose("run.go")
 	changelog := prose("../CHANGELOG.md")
-	const group = "with the active key of its group when it has a group. The control plane sets "
+	const group = "with the active key of its group when it has a group. Qory Apiary sets "
 	const outside = " for every later session whose key is a credential of the run configuration other than the run's default model provider credential and the active key of its group."
 	for name, c := range map[string]struct{ text, want string }{
 		"model_choice of the documents":                 {choice, "joins with the run's default model provider credential (the active key of its group when it has a group), which that runtime must be able to use"},
