@@ -335,6 +335,7 @@ func TestTheOpenAIDescriptionsAreAsAgreed(t *testing.T) {
 				"poll_url":         "https://auth.openai.com/api/accounts/deviceauth/token",
 				"verification_url": "https://auth.openai.com/codex/device",
 				"redirect_uri":     "https://auth.openai.com/deviceauth/callback",
+				"setting":          "Enable device code sign-in for Codex",
 			},
 		}, `["five_hour","seven_day"]`, []model{
 			{"gpt-6.1-sol", "GPT-6.1 Sol", six},
@@ -469,6 +470,70 @@ func TestTheAgreedMembersAreSet(t *testing.T) {
 		if refresh != tc.refresh {
 			t.Errorf("%s: oauth_refresh url is %q, want %q", tc.file, refresh, tc.refresh)
 		}
+	}
+}
+
+// TestTheAgreedTextsAreSet checks the texts that each provider description sets for the
+// pages of Qory Apiary: key_help, product, and the description and example of LiteLLM's
+// address setting. TestTheOpenAIDescriptionsAreAsAgreed checks the setting of
+// oauth_device. The texts are the ones agreed for these providers, so a change to one of
+// them fails here and is made on purpose.
+func TestTheAgreedTextsAreSet(t *testing.T) {
+	const lead = "Get the key from the provider first"
+	for _, tc := range []struct {
+		file, text, command, after, product string
+	}{
+		{"anthropic.json", lead + ": create an API key in the Claude Console.", "", "", ""},
+		{"claude-subscription.json", lead + ". In a terminal where Claude Code is installed, run:", "claude setup-token",
+			"Then copy the token it prints. %{terms} allow this for personal use only.", ""},
+		{"deepseek.json", lead + ": create a DeepSeek API key.", "", "", ""},
+		{"litellm.json", "First get a key that your LiteLLM proxy accepts, and the proxy's https address without /v1, such as https://litellm.example.com.", "", "", ""},
+		{"openai.json", lead + ": create an API key in the OpenAI Platform.", "", "", ""},
+		{"openai-subscription.json", "", "", "", "ChatGPT"},
+		{"openrouter.json", lead + ": create an OpenRouter API key.", "", "", ""},
+	} {
+		var d struct {
+			Product string `json:"product"`
+			Roles   struct {
+				ModelProvider struct {
+					KeyHelp struct {
+						Text    string `json:"text"`
+						Command string `json:"command"`
+						After   string `json:"after"`
+					} `json:"key_help"`
+				} `json:"model_provider"`
+			} `json:"roles"`
+		}
+		if err := json.Unmarshal(read(t, tc.file), &d); err != nil {
+			t.Errorf("%s: %v", tc.file, err)
+			continue
+		}
+		help := d.Roles.ModelProvider.KeyHelp
+		got := []string{help.Text, help.Command, help.After, d.Product}
+		if want := []string{tc.text, tc.command, tc.after, tc.product}; !slices.Equal(got, want) {
+			t.Errorf("%s: key_help text, command, after and product are %q, want %q", tc.file, got, want)
+		}
+	}
+
+	var litellm struct {
+		Settings struct {
+			Properties struct {
+				Address struct {
+					Description string   `json:"description"`
+					Examples    []string `json:"examples"`
+				} `json:"address"`
+			} `json:"properties"`
+		} `json:"settings"`
+	}
+	if err := json.Unmarshal(read(t, "litellm.json"), &litellm); err != nil {
+		t.Fatal(err)
+	}
+	address := litellm.Settings.Properties.Address
+	if want := "The proxy's https address without /v1."; address.Description != want {
+		t.Errorf("litellm.json: the address description is %q, want %q", address.Description, want)
+	}
+	if want := []string{"https://litellm.example.com"}; !slices.Equal(address.Examples, want) {
+		t.Errorf("litellm.json: the address examples are %q, want %q", address.Examples, want)
 	}
 }
 

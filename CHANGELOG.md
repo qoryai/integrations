@@ -455,6 +455,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- A description may have `product`, the name of the vendor's product that a person signs
+  in with, such as ChatGPT. The `model_provider` role may have `key_help`, the help that Qory
+  Apiary shows where a person adds a key: `text`, and optional `command` and `after`. Qory
+  Apiary fills `%{terms}` in `after` with a link to the provider's terms. An `oauth_device`
+  may have `setting`, the setting that the person turns on at the provider before the
+  sign-in. `must_understand` may list each. Every description in `descriptions/`
+  but `openai-subscription.json` sets `key_help`; `openai-subscription.json` sets `product`
+  `ChatGPT` and the `setting` "Enable device code sign-in for Codex".
 - `$defs/harness_workflow` of `documents.schema.json` has `docker`, an optional boolean, as
   a workflow has it in the harness section of qory's `config.schema.json`: whether each
   session of a run of the workflow that writes gets a Docker daemon. Left out, it is
@@ -1597,6 +1605,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- The release rule in the README is a file layout at a release location: the tag
+  `vX.Y.Z`, and the archives, `description.json` and `checksums.txt` at `<base>/<file>`. A
+  GitHub release is one release location; a GitLab release, a Forgejo release and a plain
+  https directory are the others. `release.yml` is the rule's producer for GitHub. The files
+  and their names are unchanged.
+- In `descriptions/litellm.json`, the `address` setting has the description "The proxy's
+  https address without /v1." and `examples` `["https://litellm.example.com"]`, and no
+  longer has the sentence on a proxy at a private network address.
 - The `workflows` text of the run documents names qory's `config.schema.json` in place of
   `stack.schema.json`.
 - A step's `output.text` in diagnostics has no length bound of its own; the document's

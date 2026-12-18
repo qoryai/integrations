@@ -536,6 +536,9 @@ func TestOAuthDeviceHoldsItsRules(t *testing.T) {
 		{"a poll_url with a query", device("", "poll_url", "https://auth.acme.example/device/token?x=1"), at + "/poll_url pattern"},
 		{"a client_id, which a reader ignores", device("", "", "") + `, "client_id": "acme-cli"`, ""},
 		{"an undefined member, which a reader ignores", device("", "", "") + `, "interval": 5`, ""},
+		{"a setting", device("", "", "") + `, "setting": "Allow device sign-in for Acme CLI"`, ""},
+		{"an empty setting", device("", "", "") + `, "setting": ""`, at + "/setting minLength; " + at + "/setting pattern"},
+		{"a setting with a line feed", device("", "", "") + `, "setting": "Allow\nsign-in"`, at + "/setting pattern"},
 	} {
 		if got := refusal(t, schema, tc.name, inAPI(refresh+`, "oauth_device": {`+tc.device+`}`)); got != tc.want {
 			t.Errorf("%s: refused for %q, want %q", tc.name, got, tc.want)
@@ -624,7 +627,7 @@ func TestCheckDescriptionRefusesAnUnusableOAuthDevice(t *testing.T) {
 }
 
 // TestTheAcmeSubscriptionFixtureHasOAuthDevice pins that fixtures/acme-subscription.json
-// sets oauth_device with its four members, so that a valid description with the member
+// sets oauth_device with its four URLs and setting, so that a valid description with the member
 // stays among the fixtures that TestDescriptionFixturesValidate accepts.
 func TestTheAcmeSubscriptionFixtureHasOAuthDevice(t *testing.T) {
 	doc, err := contracts.Document("fixtures/acme-subscription.json")
@@ -648,8 +651,11 @@ func TestTheAcmeSubscriptionFixtureHasOAuthDevice(t *testing.T) {
 			t.Errorf("oauth_device %s is %v, want an https URL", member, device[member])
 		}
 	}
-	if len(device) != 4 {
-		t.Errorf("oauth_device has %d members, want 4", len(device))
+	if s, ok := device["setting"].(string); !ok || s == "" {
+		t.Errorf("oauth_device setting is %v, want a line", device["setting"])
+	}
+	if len(device) != 5 {
+		t.Errorf("oauth_device has %d members, want 5", len(device))
 	}
 }
 
@@ -726,6 +732,61 @@ func TestKeyLifetimeDaysHoldsItsRules(t *testing.T) {
 			text := provider("{" + api + "}")
 			if tc.days != "" {
 				text = strings.Replace(text, role, `"key_lifetime_days": `+tc.days+", "+role, 1)
+			}
+			return text
+		}
+		if got := refusal(t, schema, tc.name, edit); got != tc.want {
+			t.Errorf("%s: refused for %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestKeyHelpHoldsItsRules pins key_help of model_provider to the rules of its schema:
+// text required, and text, command and after each one line, command as $defs/command
+// defines it. A provider without key_help is accepted.
+func TestKeyHelpHoldsItsRules(t *testing.T) {
+	schema := compile(t, "description.schema.json")
+	at := "/roles/model_provider/key_help"
+	for _, tc := range []struct{ name, help, want string }{
+		{"no key_help", "", ""},
+		{"text only", `{"text": "Get the key from the provider first."}`, ""},
+		{"text, command and after", `{"text": "Run:", "command": "acme setup-token", "after": "Then copy the key it prints. %{terms} allow this."}`, ""},
+		{"no text", `{"command": "acme setup-token"}`, at + " required text"},
+		{"an empty text", `{"text": ""}`, at + "/text minLength; " + at + "/text pattern"},
+		{"a text with a line feed", `{"text": "Run:\nacme"}`, at + "/text pattern"},
+		{"a command that is not ASCII", `{"text": "Run:", "command": "acme setup\u2011token"}`, at + "/command pattern"},
+		{"a command of 201 characters", `{"text": "Run:", "command": "` + strings.Repeat("a", 201) + `"}`, at + "/command maxLength"},
+		{"an empty after", `{"text": "Run:", "after": ""}`, at + "/after minLength; " + at + "/after pattern"},
+		{"a string", `"Run acme setup-token."`, at + " type"},
+	} {
+		edit := func(api, role string) string {
+			text := provider("{" + api + "}")
+			if tc.help != "" {
+				text = strings.Replace(text, role, `"key_help": `+tc.help+", "+role, 1)
+			}
+			return text
+		}
+		if got := refusal(t, schema, tc.name, edit); got != tc.want {
+			t.Errorf("%s: refused for %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestProductHoldsItsRules pins product of a description to the rules of its schema: a
+// line as $defs/line defines it. A description without product is accepted.
+func TestProductHoldsItsRules(t *testing.T) {
+	schema := compile(t, "description.schema.json")
+	for _, tc := range []struct{ name, product, want string }{
+		{"no product", "", ""},
+		{"a name", `"Acme Chat"`, ""},
+		{"empty", `""`, "/product minLength; /product pattern"},
+		{"a line feed", `"Acme\nChat"`, "/product pattern"},
+		{"a number", `1`, "/product type"},
+	} {
+		edit := func(api, _ string) string {
+			text := provider("{" + api + "}")
+			if tc.product != "" {
+				text = strings.Replace(text, `"settings":`, `"product": `+tc.product+`, "settings":`, 1)
 			}
 			return text
 		}
