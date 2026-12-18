@@ -1117,8 +1117,8 @@ type RunOutcome struct {
 	// ExitCode is the run's exit code, from -1, and nil for none. A nil ExitCode is left
 	// out, and a pointer to 0 is written as 0.
 	ExitCode *int `json:"exit_code,omitempty,case:strict"`
-	// Outputs lists the name of each output that is missing or does not meet its type,
-	// only with Reason [EndCodeOutputsInvalid], and nil for none.
+	// Outputs lists the name of each output that does not meet its type, only with
+	// Reason [EndCodeOutputsInvalid], and nil for none.
 	Outputs []string `json:"outputs,omitempty,case:strict"`
 	// MustUnderstand lists the members of the outcome that the control plane must
 	// understand, as JSON Pointers counted from the outcome: see [CheckMustUnderstand].
