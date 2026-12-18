@@ -279,7 +279,7 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"documents-harness-workflow-name-only-spaces.json":                   {"documents", "/harness/harness/workflows/hello/name "},
 		"documents-harness-workflow-tier-unknown.json":                       {"documents", "/harness/harness/workflows/hello/tier enum"},
 		"documents-harness-workflow-review-group-slash.json":                 {"documents", "/harness/harness/workflows/verify-implementation/review_group pattern"},
-		"documents-harness-workflow-runs-locked-checks-string.json":          {"documents", "/harness/harness/workflows/verify-implementation/runs_locked_checks type"},
+		"documents-harness-workflow-docker-string.json":                      {"documents", "/harness/harness/workflows/verify-implementation/docker type"},
 		"documents-harness-workflow-judges-string.json":                      {"documents", "/harness/harness/workflows/verify-implementation/judges type"},
 		"documents-harness-before-session-without-pushed-by.json":            {"documents", "/harness/harness/workflows/verify-implementation/before_session required pushed_by"},
 		"documents-harness-before-session-member-hyphen.json":                {"documents", "/harness/harness/workflows/verify-implementation/before_session/member pattern"},
@@ -288,6 +288,7 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"documents-harness-before-session-pin-member-path.json":              {"documents", "/harness/harness/workflows/verify-implementation/before_session/pinned_by/member pattern"},
 		"documents-harness-before-session-pin-no-member.json":                {"documents", "/harness/harness/workflows/verify-implementation/before_session/pinned_by required member"},
 		"documents-harness-workflow-plan-without-write.json":                 {"documents", "/harness/harness/workflows/hello/access const"},
+		"documents-harness-workflow-plan-digit.json":                         {"documents", "/harness/harness/workflows/hello/plan pattern"},
 		"documents-harness-workflow-plan-without-access.json":                {"documents", "/harness/harness/workflows/hello required access"},
 		"documents-harness-workflow-name-56-characters.json":                 {"documents", "/ pattern"},
 		"documents-workflow-56-characters.json":                              {"documents", "/workflow pattern"},
@@ -1187,7 +1188,7 @@ func TestRunTypesMarshalToTheirSchemas(t *testing.T) {
 		Workflows: map[string]contracts.HarnessWorkflow{
 			"hello":  {Name: "Hello", Access: "write", Plan: "build-plan", Tier: "thinking"},
 			"review": {Name: "Review"},
-			"verify": {Name: "Verify", Access: "write-no-push", Tier: "thinking", ReviewGroup: "verify-reviewers", RunsLockedChecks: true},
+			"verify": {Name: "Verify", Access: "write-no-push", Tier: "thinking", ReviewGroup: "verify-reviewers", Docker: true},
 		},
 	}}
 	definedBare := &contracts.HarnessDocument{Harness: contracts.HarnessSection{
@@ -1966,8 +1967,8 @@ func TestASubmitModuleIsNoMemberOfAnyDocument(t *testing.T) {
 
 // TestAWorkflowPlanAndTierFollowQorysHarnessFile pins plan and tier of a workflow in
 // harness, with the grammar of qory's harness file: plan is lower-case letters and
-// digits in groups joined by single hyphens, 1 to 64 characters, on a workflow with
-// access write only; tier is light, balanced or thinking.
+// digits in groups joined by single hyphens, starting with a letter, 1 to 64 characters,
+// on a workflow with access write only; tier is light, balanced or thinking.
 func TestAWorkflowPlanAndTierFollowQorysHarnessFile(t *testing.T) {
 	workflow := compileRun(t, runSchema("documents/harness_workflow"))
 	longest := strings.Repeat("a", 31) + "-" + strings.Repeat("b", 32)
@@ -1988,6 +1989,7 @@ func TestAWorkflowPlanAndTierFollowQorysHarnessFile(t *testing.T) {
 		"plan empty":                     {"name": "Hello", "access": "write", "plan": ""},
 		"plan of 65":                     {"name": "Hello", "access": "write", "plan": longest + "c"},
 		"plan with a double hyphen":      {"name": "Hello", "access": "write", "plan": "build--plan"},
+		"plan with a leading digit":      {"name": "Hello", "access": "write", "plan": "1-build-plan"},
 		"plan with access read":          {"name": "Hello", "access": "read", "plan": "build-plan"},
 		"plan with access write-no-push": {"name": "Hello", "access": "write-no-push", "plan": "build-plan"},
 		"plan with no access":            {"name": "Hello", "plan": "build-plan"},
@@ -2000,20 +2002,20 @@ func TestAWorkflowPlanAndTierFollowQorysHarnessFile(t *testing.T) {
 	}
 }
 
-// TestAWorkflowReviewGroupAndLockedChecksFollowQorysHarnessFile pins review_group and
-// runs_locked_checks of a workflow in harness, with the grammar of qory's harness file:
-// review_group is one path segment with no slash, backslash, @ or space and no leading
-// dot, and runs_locked_checks is a boolean.
-func TestAWorkflowReviewGroupAndLockedChecksFollowQorysHarnessFile(t *testing.T) {
+// TestAWorkflowReviewGroupAndDockerFollowQorysHarnessFile pins review_group and docker
+// of a workflow in harness, with the grammar of qory's harness file: review_group is one
+// path segment with no slash, backslash, @ or space and no leading dot, and docker is a
+// boolean.
+func TestAWorkflowReviewGroupAndDockerFollowQorysHarnessFile(t *testing.T) {
 	workflow := compileRun(t, runSchema("documents/harness_workflow"))
 	for name, doc := range map[string]map[string]any{
 		"group reviewers":             {"name": "Hello", "review_group": "reviewers"},
 		"group with a hyphen":         {"name": "Hello", "review_group": "verify-reviewers"},
 		"group with a dot inside":     {"name": "Hello", "review_group": "team.reviewers"},
 		"group of one character":      {"name": "Hello", "review_group": "r"},
-		"locked checks true":          {"name": "Hello", "runs_locked_checks": true},
-		"locked checks false":         {"name": "Hello", "runs_locked_checks": false},
-		"group and locked checks":     {"name": "Hello", "access": "write-no-push", "tier": "thinking", "review_group": "verify-reviewers", "runs_locked_checks": true},
+		"docker true":                 {"name": "Hello", "access": "write", "docker": true},
+		"docker false":                {"name": "Hello", "docker": false},
+		"group and docker":            {"name": "Hello", "access": "write-no-push", "tier": "thinking", "review_group": "verify-reviewers", "docker": true},
 		"group with a leading hyphen": {"name": "Hello", "review_group": "-reviewers"},
 		"group with a plus":           {"name": "Hello", "review_group": "reviewers+"},
 	} {
@@ -2030,9 +2032,9 @@ func TestAWorkflowReviewGroupAndLockedChecksFollowQorysHarnessFile(t *testing.T)
 		"group with a leading dot": {"name": "Hello", "review_group": ".reviewers"},
 		"group a number":           {"name": "Hello", "review_group": json.Number("1")},
 		"group a list":             {"name": "Hello", "review_group": []any{"reviewers"}},
-		"locked checks a string":   {"name": "Hello", "runs_locked_checks": "true"},
-		"locked checks a number":   {"name": "Hello", "runs_locked_checks": json.Number("1")},
-		"locked checks null":       {"name": "Hello", "runs_locked_checks": nil},
+		"docker a string":          {"name": "Hello", "docker": "true"},
+		"docker a number":          {"name": "Hello", "docker": json.Number("1")},
+		"docker null":              {"name": "Hello", "docker": nil},
 	} {
 		if workflow.Validate(doc) == nil {
 			t.Errorf("%s is accepted", name)
@@ -2040,17 +2042,17 @@ func TestAWorkflowReviewGroupAndLockedChecksFollowQorysHarnessFile(t *testing.T)
 	}
 }
 
-// TestAWorkflowWithNoReviewGroupAndNoLockedChecksIsWrittenEmpty pins that Go leaves out
-// an empty ReviewGroup and a false RunsLockedChecks, and writes both when set.
-func TestAWorkflowWithNoReviewGroupAndNoLockedChecksIsWrittenEmpty(t *testing.T) {
+// TestAWorkflowWithNoReviewGroupAndNoDockerIsWrittenEmpty pins that Go leaves out an
+// empty ReviewGroup and a false Docker, and writes both when set.
+func TestAWorkflowWithNoReviewGroupAndNoDockerIsWrittenEmpty(t *testing.T) {
 	for _, c := range []struct {
 		v    contracts.HarnessWorkflow
 		want string
 	}{
 		{contracts.HarnessWorkflow{Name: "Hello"}, `{"name":"Hello"}`},
-		{contracts.HarnessWorkflow{Name: "Hello", RunsLockedChecks: false, ReviewGroup: ""}, `{"name":"Hello"}`},
+		{contracts.HarnessWorkflow{Name: "Hello", Docker: false, ReviewGroup: ""}, `{"name":"Hello"}`},
 		{contracts.HarnessWorkflow{Name: "Hello", ReviewGroup: "reviewers"}, `{"name":"Hello","review_group":"reviewers"}`},
-		{contracts.HarnessWorkflow{Name: "Hello", RunsLockedChecks: true}, `{"name":"Hello","runs_locked_checks":true}`},
+		{contracts.HarnessWorkflow{Name: "Hello", Access: "write", Docker: true}, `{"name":"Hello","access":"write","docker":true}`},
 	} {
 		b, err := json.Marshal(c.v)
 		if err != nil {

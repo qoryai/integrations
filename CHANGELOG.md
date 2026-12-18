@@ -9,6 +9,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Upgrading
 
+- Start the `plan` of a workflow in `harness` with a letter, as qory's harness section does.
+  A `plan` such as `1-build-plan` now fails `documents.schema.json`.
 - Read `write_place` in the run documents, and write the run's changes to `write_place.ref`.
   Qory Apiary sets `write_place` on every run of a work item that has a target and lists
   `/write_place` in `must_understand`, so a qory that does not define it refuses the
@@ -453,6 +455,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- `$defs/harness_workflow` of `documents.schema.json` has `docker`, an optional boolean, as
+  a workflow has it in the harness section of qory's `config.schema.json`: whether each
+  session of a run of the workflow that writes gets a Docker daemon. Left out, it is
+  `false`. In Go, `HarnessWorkflow` has `Docker`, and a false `Docker` is left out of the
+  document.
 - The provisioner claim may have `prebuild_image`: the prebuild image of the pool's
   machines, by its digest. `must_understand` may list `/prebuild_image`. In Go,
   `Claim.PrebuildImage`.
@@ -904,16 +911,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
   the stage owns an open blocking finding. In Go: `Findings`, `Finding`, `FindingEvent`,
   `FindingsPost`, `FindingsPostAnswer` and `FindingsRefusal`, with `Check` methods.
   `findings`, `findings-post` and `findings-post-answer` have a closed copy.
-- `$defs/harness_workflow` of `documents.schema.json` has `review_group` and
-  `runs_locked_checks`, both optional, as a workflow has them in `qory-stack.yaml`.
-  `review_group` is the name of the group role whose members' reports a review session
-  of the workflow needs: one path segment with no slash, backslash, `@` or space, and no
-  leading dot. `runs_locked_checks` is a boolean: `true` marks a Verify workflow, whose
-  locked checks qory runs before the agent of a session starts, and `false` or left out
-  means qory runs none. Without the two members, a run that Qory Apiary starts loses
-  both keys of a workflow, because the schema and the Go type define neither. In Go,
-  `HarnessWorkflow` has `ReviewGroup` and `RunsLockedChecks`. A false `RunsLockedChecks`
-  is left out of the document.
+- `$defs/harness_workflow` of `documents.schema.json` has `review_group`, optional, as a
+  workflow has it in `qory-stack.yaml`: the name of the group role whose members' reports
+  a review session of the workflow needs, one path segment with no slash, backslash, `@`
+  or space, and no leading dot. Without it, a run that Qory Apiary starts loses the key,
+  because the schema and the Go type do not define it. In Go, `HarnessWorkflow` has
+  `ReviewGroup`.
 - `description.schema.json` has `links`, optional: 1 to 16 entries `{system, template}`, one for
   each system. A `template` is at most 2048 characters. It starts with `https://`, then
   the host, then a path. The host is the `system` of the entry, with no port. The path
@@ -1189,8 +1192,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `model_choice`, or `run_settings.runtime` when it has none.
 - The `build` of the run documents can contain `largest_prebuilt_image_bytes`, and
   `contracts.Build` has it as `LargestPrebuiltImageBytes`, an `*int64`: the largest size,
-  in decimal bytes, that the target image of the build may have. It is an integer of at
-  least 1 and at most 9223372036854775807. When it is absent, the image has no size limit.
+  in decimal bytes, of the target's image before qory adds its layer. It is an integer of
+  at least 1 and at most 9223372036854775807. When it is absent, the image has no size limit.
 - The run documents can contain `deliver`: the artifacts that the run delivers, a list of
   1 to 16 entries with `type` and `send`, both required. `type` is the
   name of the artifact type: lower-case letters and digits in groups joined by single
@@ -1594,6 +1597,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- The `workflows` text of the run documents names qory's `config.schema.json` in place of
+  `stack.schema.json`.
 - A step's `output.text` in diagnostics has no length bound of its own; the document's
   8 MiB bound applies.
 - In the run diagnostics, a step's `name` is qory's name with its first letter in upper
@@ -1788,6 +1793,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Removed
 
+- `runs_locked_checks` is no member of a workflow in `harness`, which this module had after
+  0.3.0 and before this release. qory refuses it in the run documents. In Go,
+  `HarnessWorkflow.RunsLockedChecks` is removed.
 - `submit_module` is no member of the adapter's start-up (`adapter.schema.json`) or of the
   run documents (`documents.schema.json`), and `$defs/submit_module` and
   `$defs/harness_pinned_source` are gone. A run with a run code has no submit program; the
