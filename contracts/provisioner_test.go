@@ -138,6 +138,8 @@ func TestInvalidProvisionerFixturesAreRefused(t *testing.T) {
 		"claim-offers-without-arch.json":                       {"claim", "/offers/0 required arch"},
 		"claim-offers-empty.json":                              {"claim", "/offers minItems"},
 		"claim-offers-65.json":                                 {"claim", "/offers maxItems"},
+		"claim-prebuild-image-tag.json":                        {"claim", "/prebuild_image pattern"},
+		"claim-prebuild-image-upper-case-hex.json":             {"claim", "/prebuild_image pattern"},
 		"dispatched-machine-type-empty.json":                   {"dispatched", "/machine_type pattern"},
 		"dispatched-machine-type-65.json":                      {"dispatched", "/machine_type pattern"},
 		"dispatched-machine-type-space.json":                   {"dispatched", "/machine_type pattern"},
@@ -283,9 +285,9 @@ func TestAGatewayURLIsHostAndPort(t *testing.T) {
 }
 
 // TestTheNewMembersRoundTripTheirFixtures pins that each claim answer fixture, each
-// machine end fixture, and each other fixture with run_code, truncated, offers or
-// machine_type, reads into its Go type and is written back as the fixture's bytes,
-// compacted.
+// machine end fixture, and each other fixture with run_code, truncated, offers,
+// prebuild_image or machine_type, reads into its Go type and is written back as the
+// fixture's bytes, compacted.
 func TestTheNewMembersRoundTripTheirFixtures(t *testing.T) {
 	type fixture struct {
 		fixture string
@@ -305,6 +307,7 @@ func TestTheNewMembersRoundTripTheirFixtures(t *testing.T) {
 		{"fixtures/claim/offers-at-bounds.json", &contracts.Claim{}},
 		{"fixtures/claim/offers-64.json", &contracts.Claim{}},
 		{"fixtures/claim/one-offer.json", &contracts.Claim{}},
+		{"fixtures/claim/with-prebuild-image.json", &contracts.Claim{}},
 		{"fixtures/dispatched/with-machine-type.json", &contracts.Dispatched{}},
 		{"fixtures/dispatched/longest-machine-type.json", &contracts.Dispatched{}},
 	}...) {

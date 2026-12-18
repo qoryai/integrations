@@ -453,6 +453,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The provisioner claim may have `prebuild_image`: the prebuild image of the pool's
+  machines, by its digest. `must_understand` may list `/prebuild_image`. In Go,
+  `Claim.PrebuildImage`.
 - `run` of the run diagnostics has `qory_version` and `forager_version`: the versions the run
   reported, as in Forager's `dev.qory.run.started`, or null when the run reported none.
 - The run outcome may have `outputs`, Forager's member of `dev.qory.run.exited`: the name
