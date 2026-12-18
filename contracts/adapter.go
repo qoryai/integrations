@@ -45,9 +45,8 @@ const SetupDomain = "qory-setup-ed25519-v1"
 const ConnectReturnDomain = "qory-connect-return-ed25519-v1"
 
 // CallDomain is the first line of the message a call's signature covers, [Call.Message]:
-// the control plane signs a call to the adapter with its server key over it. It keeps a
-// call's signature from verifying as a request's, an answer's, a pass's or a connect
-// return's.
+// Qory Apiary signs a call to the adapter with its server key over it. It keeps a call's
+// signature from verifying as a request's, an answer's, a pass's or a connect return's.
 const CallDomain = "qory-call-ed25519-v1"
 
 // CallAnswerDomain is the first line of the message the signature of an answer to a call
@@ -55,7 +54,7 @@ const CallDomain = "qory-call-ed25519-v1"
 // signature from verifying as a request's, an answer's, a call's or a connect return's.
 const CallAnswerDomain = "qory-call-answer-ed25519-v1"
 
-// HeaderAdapterID is the header of a call that contains the adapter id the control plane
+// HeaderAdapterID is the header of a call that contains the adapter id Qory Apiary
 // enrolled the adapter as, na_ and 16 characters.
 const HeaderAdapterID = "X-Qory-Adapter-Id"
 
@@ -63,10 +62,10 @@ const HeaderAdapterID = "X-Qory-Adapter-Id"
 // has.
 var ErrCallMethod = errors.New("a call is a POST, and no other method")
 
-// Call is one call of the control plane to the adapter, as its signature covers it. The
-// message is six lines joined by a line feed, with none after the last: [CallDomain], the
-// adapter id, the instance id, the method in upper case, the call's path as given in
-// its schema, such as resolve, and the raw body.
+// Call is one call of Qory Apiary to the adapter, as its signature covers it. The message
+// is six lines joined by a line feed, with none after the last: [CallDomain], the adapter
+// id, the instance id, the method in upper case, the call's path as given in its schema,
+// such as resolve, and the raw body.
 type Call struct {
 	AdapterID  string
 	InstanceID string
@@ -112,7 +111,7 @@ const ConnectPassMaxLength = 1024
 // connect pass has.
 const SetupPassMaxLength = 1024
 
-// MaxRequest is the most bytes a request's body has; the control plane refuses a larger
+// MaxRequest is the most bytes a request's body has; Qory Apiary refuses a larger
 // one, 413.
 const MaxRequest = 1 << 20
 
@@ -126,12 +125,12 @@ func FormatTime(t time.Time) string { return t.UTC().Format(TimeLayout) }
 // Adapter is the body of POST /v1/adapter, adapter.schema.json, which an adapter sends
 // each time it starts, and again once it is set up at its source. SetupURL is set only
 // while the adapter is not set up at its source; empty, the start-up has no setup_url,
-// and the control plane shows no setup step. CallURL is the base address at which the
-// control plane calls the adapter, whose path ends with /; empty, the start-up has no
-// call_url, and the control plane makes no call to the adapter. Description is the
-// document `<program> describe` prints for the adapter's program, description.schema.json,
-// sent whole: the same JSON document, which json.Marshal writes compacted and with <, >
-// and & escaped. A nil Description marshals as null, which adapter.schema.json refuses.
+// and Qory Apiary shows no setup step. CallURL is the base address at which Qory Apiary
+// calls the adapter, whose path ends with /; empty, the start-up has no call_url, and
+// Qory Apiary makes no call to the adapter. Description is the document `<program>
+// describe` prints for the adapter's program, description.schema.json, sent whole: the
+// same JSON document, which json.Marshal writes compacted and with <, > and & escaped. A
+// nil Description marshals as null, which adapter.schema.json refuses.
 type Adapter struct {
 	Version     int             `json:"version,case:strict"`
 	Time        string          `json:"time,case:strict"`
@@ -140,8 +139,8 @@ type Adapter struct {
 	CallURL     string          `json:"call_url,omitempty,case:strict"`
 	Sync        Sync            `json:"sync,case:strict"`
 	Description json.RawMessage `json:"description,case:strict"`
-	// MustUnderstand lists the members of the body that the control plane must
-	// understand, as JSON Pointers counted from the body: see [CheckMustUnderstand].
+	// MustUnderstand lists the members of the body that Qory Apiary must understand, as
+	// JSON Pointers counted from the body: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
@@ -208,8 +207,8 @@ type Target struct {
 }
 
 // Destination is one place that a workspace works on. Target is the place as the
-// adapter wrote it, and ID is the control plane's id of that place: tg_ and 16
-// characters. $defs.destination in the definitions schema defines it.
+// adapter wrote it, and ID is Qory Apiary's id of that place: tg_ and 16 characters.
+// $defs.destination in the definitions schema defines it.
 type Destination struct {
 	ID     string `json:"id,case:strict"`
 	Target Target `json:"target,case:strict"`
@@ -256,9 +255,9 @@ func (s SourceItems) MarshalJSON() ([]byte, error) {
 // requests of one collection that the adapter of the change's system sees, an event of 1
 // to 100 changes when Listing is nil, and a listing's part of 0 to 100 otherwise. The
 // adapter decides no link to a work item. The newest Time for a ref of a collection
-// replaces what the control plane holds for that ref, so the adapter takes Time from its
-// clock before it reads the change requests from the source. A nil Changes marshals as an
-// empty list.
+// replaces what Qory Apiary holds for that ref, so the adapter takes Time from its clock
+// before it reads the change requests from the source. A nil Changes marshals as an empty
+// list.
 type ChangesSeen struct {
 	Version       int          `json:"version,case:strict"`
 	Time          string       `json:"time,case:strict"`
@@ -342,8 +341,8 @@ func (c SeenChange) MarshalJSON() ([]byte, error) {
 // It is short within its collection, unless the source role of the adapter's description has
 // keys_unique: true, and then it names one item among all the source's collections, such as
 // SHOP-12. A reader matches a key against the text of a change request only when the source
-// declares keys_unique, and then by the rules in README.md, the section How the control
-// plane links a change request to a work item; otherwise it never compares or parses a key.
+// declares keys_unique, and then by the rules in README.md, the section How Qory Apiary
+// links a change request to a work item; otherwise it never compares or parses a key.
 // A nil Labels marshals as an empty list, and a nil StateReason as null. Truncated lists
 // the fields the adapter cut to fit the contract's limits: "title", "body" or "filed_by.name", cut
 // at a code-point boundary, or "labels", some cut to 100 characters or those past the
@@ -409,8 +408,8 @@ func (s SourceItemComments) MarshalJSON() ([]byte, error) {
 // Comment is one comment on an item; Deleted marks one deleted at the source.
 // Truncated lists the text fields the adapter cut at a code-point boundary to fit the
 // contract's limit, "body" or "author.name"; nil, the adapter cut none. CommentID is set
-// only on the comment the adapter posted for the comment entry with CommentID; the
-// control plane matches the sent comment to the comment it stored by that id. Empty, the
+// only on the comment the adapter posted for the comment entry with CommentID;
+// Qory Apiary matches the sent comment to the comment it stored by that id. Empty, the
 // comment has no comment_id member.
 type Comment struct {
 	Ref        string   `json:"ref,case:strict"`
@@ -490,21 +489,20 @@ const (
 
 // Change is one entry of the change feed, of the kind set in Kind. A work_item entry has
 // WorkItemID, Ref, Status "taken_in" or "undone", and URL; a comment entry is a
-// comment a person wrote in the control plane, which the adapter posts on the item Ref,
-// and has CommentID, Ref, AuthorName and Body; a collection entry has
-// CollectionRef and Status "linked" or "unlinked"; a grant entry has ConnectionID,
-// GrantRef and Status "linked" or "unlinked"; a sync entry has Interval, nil for the
-// adapter's declared default; a watch entry has WorkItemID and URL, and the control
-// plane writes none; a change_request entry, written for each target of each change
-// request version that a run stores, has ChangeRequestID, ChangeKind, Target, Ref (the
-// item's ref, empty when the work item came from no item), Title, Text, Previous (nil on
-// the first entry of the first version, and on an entry that follows a change request that
-// was accepted or closed), Data, the part that the artifact type of ChangeKind defines,
-// which marshals as {} when nil, and HandedOver. HandedOver is false
-// when the change request is still being worked on and true when it is handed over for
-// people to review, and it marshals when it is false.
+// comment a person wrote in Qory Apiary, which the adapter posts on the item Ref, and has
+// CommentID, Ref, AuthorName and Body; a collection entry has CollectionRef and Status
+// "linked" or "unlinked"; a grant entry has ConnectionID, GrantRef and Status "linked" or
+// "unlinked"; a sync entry has Interval, nil for the adapter's declared default; a watch
+// entry has WorkItemID and URL, and Qory Apiary writes none; a change_request entry,
+// written for each target of each change request version that a run stores, has
+// ChangeRequestID, ChangeKind, Target, Ref (the item's ref, empty when the work item came
+// from no item), Title, Text, Previous (nil on the first entry of the first version, and
+// on an entry that follows a change request that was accepted or closed), Data, the part
+// that the artifact type of ChangeKind defines, which marshals as {} when nil, and
+// HandedOver. HandedOver is false when the change request is still being worked on and
+// true when it is handed over for people to review, and it marshals when it is false.
 //
-// The control plane may write the entry of a version again, later in the feed, when only
+// Qory Apiary may write the entry of a version again, later in the feed, when only
 // HandedOver changed, and only after it has the reply or the failure report of the entry
 // before it. While it waits, a fact that changes more than once is written once, with its
 // newest value, and not at all when that value equals the last one written. The entry
@@ -516,15 +514,14 @@ const (
 // and acknowledges an entry whose Kind its revision does not define, and applies nothing
 // of it.
 //
-// AuthorName is plain text, and the control plane sends it as it is, with no escaping.
-// The adapter writes it as plain text: it escapes each character or sequence that the
-// format of the source's comments would read as markup, as a mention, or as a
-// link. For a source whose comments are Markdown, that includes an @ at the
-// start of a word, a code fence, leading spaces, the start of an HTML comment,
-// and a sequence that the source turns into a link, such as a reference to
-// another item (ABC-123, #123) or a commit id. The escaped name, the other 22
-// characters of the first line, the two line breaks after it, and the mark with
-// any line break before it are at most 536 characters together: the room that
+// AuthorName is plain text, and Qory Apiary sends it as it is, with no escaping. The
+// adapter writes it as plain text: it escapes each character or sequence that the format
+// of the source's comments would read as markup, as a mention, or as a link. For a source
+// whose comments are Markdown, that includes an @ at the start of a word, a code fence,
+// leading spaces, the start of an HTML comment, and a sequence that the source turns into
+// a link, such as a reference to another item (ABC-123, #123) or a commit id. The escaped
+// name, the other 22 characters of the first line, the two line breaks after it, and the
+// mark with any line break before it are at most 536 characters together: the room that
 // Body, at most 65000 characters, leaves of the 65536 characters of a comment.
 type Change struct {
 	Kind          string `json:"kind,case:strict"`
@@ -722,12 +719,12 @@ func (c Change) MarshalJSON() ([]byte, error) {
 // "unreachable", or to apply the change_request entry with ChangeRequestID at its
 // Target, for Reason "not_permitted", "unreachable", "target_gone", "too_long" or
 // "refused". A report has CommentID, or ChangeRequestID with Target, never both. For a
-// comment, the control plane marks the comment not posted and stores Reason; for a
-// change request, it stores Reason, and Detail when it is set, with the change request
-// version. Detail is for a change request only: one line of 1 to 1000 characters, what
-// to do first, then the target's status and message. An adapter reports two kinds of
-// entry with Reason "refused" and a Detail: an entry whose change kind it did not list, and
-// an entry whose must_understand lists a pointer that it does not define
+// comment, Qory Apiary marks the comment not posted and stores Reason; for a change
+// request, it stores Reason, and Detail when it is set, with the change request version.
+// Detail is for a change request only: one line of 1 to 1000 characters, what to do
+// first, then the target's status and message. An adapter reports two kinds of entry with
+// Reason "refused" and a Detail: an entry whose change kind it did not list, and an entry
+// whose must_understand lists a pointer that it does not define
 // ([CheckChangeMustUnderstand]).
 type ChangesFailed struct {
 	Version         int     `json:"version,case:strict"`
@@ -737,8 +734,8 @@ type ChangesFailed struct {
 	Target          *Target `json:"target,omitempty,case:strict"`
 	Reason          string  `json:"reason,case:strict"`
 	Detail          string  `json:"detail,omitempty,case:strict"`
-	// MustUnderstand lists the members of the body that the control plane must
-	// understand, as JSON Pointers counted from the body: see [CheckMustUnderstand].
+	// MustUnderstand lists the members of the body that Qory Apiary must understand, as
+	// JSON Pointers counted from the body: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
@@ -750,7 +747,7 @@ const (
 
 // The kinds of work item event that work-item-events.schema.json uses, ten: the nine
 // change.* kinds and ticket.change_linked. The contract uses no other kind: an adapter may
-// list others in event_kinds of its source role, each with a label, and the control plane
+// list others in event_kinds of its source role, each with a label, and Qory Apiary
 // compares a kind as a string.
 const (
 	EventChangeConflicted      = "change.conflicted"
@@ -766,8 +763,8 @@ const (
 	// records a link between the work item and a change request; cleared, it no longer
 	// does. It has WorkItemID and URL, and Key is the SHA-256 of the UTF-8 bytes of URL
 	// exactly as sent, in lower-case hexadecimal, 64 characters.
-	// The control plane compares a link by URL, and uses Key only to tell the newest event
-	// of one subject, kind and key.
+	// Qory Apiary compares a link by URL, and uses Key only to tell the newest event of
+	// one subject, kind and key.
 	EventTicketChangeLinked = "ticket.change_linked"
 )
 
@@ -802,8 +799,8 @@ type WorkItemEvent struct {
 	CollectionRef   string          `json:"collection_ref,omitempty,case:strict"`
 	Comment         *EventComment   `json:"comment,omitempty,case:strict"`
 	URL             string          `json:"url,omitempty,case:strict"`
-	// MustUnderstand lists the members of the body that the control plane must
-	// understand, as JSON Pointers counted from the body: see [CheckMustUnderstand].
+	// MustUnderstand lists the members of the body that Qory Apiary must understand, as
+	// JSON Pointers counted from the body: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
@@ -812,11 +809,11 @@ type WorkItemEvent struct {
 // that collection, such as #34 for a pull request, the number as the system shows it, with
 // the rule of the ref of a change address (definitions.schema.json, $defs.change_address).
 // The same Collection and Ref are the same subject. change_ref names a change request by
-// where it is, not by id: the control plane looks among the change requests it holds, from
+// where it is, not by id: Qory Apiary looks among the change requests it holds, from
 // the replies it received and from changes-seen (changes-seen.schema.json), for the one
 // whose collection is Collection and whose ref is Ref: the ref of its address in a reply,
 // or its ref in changes-seen. A change request that it holds from changes-seen and has
-// not linked to a work item is held: the control plane records the event on it, so that
+// not linked to a work item is held: Qory Apiary records the event on it, so that
 // the event counts if a link comes later. When it holds none, because it never saw that change request, the
 // answer is a signed 204 and nothing changes. A ChangeRequestID with Target is still the
 // way to name a change request by its version id, and an adapter may use either form.
@@ -865,8 +862,8 @@ type ChangesSubmitted struct {
 	Address         *ChangeAddress  `json:"address,omitempty,case:strict"`
 	Data            json.RawMessage `json:"data,omitempty,case:strict"`
 	Applied         []AppliedItem   `json:"applied,omitempty,case:strict"`
-	// MustUnderstand lists the members of the body that the control plane must
-	// understand, as JSON Pointers counted from the body: see [CheckMustUnderstand].
+	// MustUnderstand lists the members of the body that Qory Apiary must understand, as
+	// JSON Pointers counted from the body: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
@@ -964,10 +961,10 @@ type ConnectPass struct {
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
-// SetupPass is the payload of a setup pass, setup-pass.schema.json, which the control
-// plane signs with its server key over [SetupDomain]. OrganisationSlug is the slug of
-// the instance's organisation in the control plane, which an adapter may use to suggest
-// a name at its source; it is optional, and empty marshals no organisation_slug member.
+// SetupPass is the payload of a setup pass, setup-pass.schema.json, which Qory Apiary
+// signs with its server key over [SetupDomain]. OrganisationSlug is the slug of the
+// instance's organisation in Qory Apiary, which an adapter may use to suggest a name at
+// its source; it is optional, and empty marshals no organisation_slug member.
 type SetupPass struct {
 	Version          int    `json:"version,case:strict"`
 	AdapterID        string `json:"adapter_id,case:strict"`
@@ -1008,20 +1005,19 @@ const (
 	SealAEADID = 0x0002
 )
 
-// SecretsInfoDomain starts the HPKE info of the secrets the control plane delivers to
-// an adapter, sealed to its access key, [SecretsInfo].
+// SecretsInfoDomain starts the HPKE info of the secrets Qory Apiary delivers to an
+// adapter, sealed to its access key, [SecretsInfo].
 const SecretsInfoDomain = "qory adapter secrets v1"
 
 // SecretsUploadInfoDomain starts the HPKE info of the secrets an adapter uploads, sealed
-// to the control plane's server key, [SecretsUploadInfo]. It is not
-// [SecretsInfoDomain], so an upload never opens as a delivery, nor a delivery as an
-// upload.
+// to Qory Apiary's server key, [SecretsUploadInfo]. It is not [SecretsInfoDomain], so an
+// upload never opens as a delivery, nor a delivery as an upload.
 const SecretsUploadInfoDomain = "qory adapter secrets upload v1"
 
 // SecretValueMaxBytes is the most bytes of UTF-8 a secret's value has.
 const SecretValueMaxBytes = 16384
 
-// SecretsMax is the most secrets an adapter stores in the control plane.
+// SecretsMax is the most secrets an adapter stores in Qory Apiary.
 const SecretsMax = 16
 
 // SecretsInfo returns the HPKE info of a delivery of secrets to the access key
@@ -1061,8 +1057,7 @@ func lp(b []byte, s string) []byte {
 }
 
 // AdapterSecrets is the body of POST /v1/adapter/secrets, adapter-secrets.schema.json:
-// the adapter's secrets, [AdapterSecretsPlaintext], sealed to the control plane's server
-// key.
+// the adapter's secrets, [AdapterSecretsPlaintext], sealed to Qory Apiary's server key.
 type AdapterSecrets struct {
 	Version int            `json:"version,case:strict"`
 	Time    string         `json:"time,case:strict"`
@@ -1072,9 +1067,9 @@ type AdapterSecrets struct {
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
-// SealedToServer is a value sealed to the control plane's server key ServerKey, an
-// Ed25519 public key in base64url: Enc, the ephemeral key, and CT, the ciphertext and
-// its tag, each in base64url without padding.
+// SealedToServer is a value sealed to Qory Apiary's server key ServerKey, an Ed25519
+// public key in base64url: Enc, the ephemeral key, and CT, the ciphertext and its tag,
+// each in base64url without padding.
 type SealedToServer struct {
 	Suite     string `json:"suite,case:strict"`
 	ServerKey string `json:"server_key,case:strict"`
@@ -1171,9 +1166,8 @@ type Account struct {
 }
 
 // GrantEnd is the body of POST /v1/grants/end, grant-end.schema.json: the source no
-// longer covers the grant GrantRef of the connection ConnectionID. The control plane
-// ends that grant and the collections whose grant_ref is GrantRef, and the connection
-// stays.
+// longer covers the grant GrantRef of the connection ConnectionID. Qory Apiary ends that
+// grant and the collections whose grant_ref is GrantRef, and the connection stays.
 type GrantEnd struct {
 	Version      int    `json:"version,case:strict"`
 	Time         string `json:"time,case:strict"`
@@ -1184,9 +1178,9 @@ type GrantEnd struct {
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
-// Grants is the body of the answer to GET /v1/grants, grants.schema.json: the control
-// plane's copy of the grants of the adapter's connections. A nil Grants marshals as an
-// empty list.
+// Grants is the body of the answer to GET /v1/grants, grants.schema.json: Qory Apiary's
+// copy of the grants of the adapter's connections. A nil Grants marshals as an empty
+// list.
 type Grants struct {
 	Version  int          `json:"version,case:strict"`
 	Revision int          `json:"revision,case:strict"`
@@ -1205,16 +1199,16 @@ func (g Grants) MarshalJSON() ([]byte, error) {
 	return json.Marshal(plain(g))
 }
 
-// GrantEntry is one grant of the control plane's copy: the connection that has it and
-// the grant's ref.
+// GrantEntry is one grant of Qory Apiary's copy: the connection that has it and the
+// grant's ref.
 type GrantEntry struct {
 	ConnectionID string `json:"connection_id,case:strict"`
 	GrantRef     string `json:"grant_ref,case:strict"`
 }
 
 // RunCredentialPath is the path of the call for a run's access credential,
-// run-credential.schema.json: the control plane sends it to the adapter's call_url
-// followed by this path, and signs this path, not the address.
+// run-credential.schema.json: Qory Apiary sends it to the adapter's call_url followed by
+// this path, and signs this path, not the address.
 const RunCredentialPath = "run-credential"
 
 // RunCredentialTokenMaxBytes is the most bytes of UTF-8 a run credential's member token has.
@@ -1223,26 +1217,25 @@ const RunCredentialTokenMaxBytes = 16384
 // RunCredential is the body of the call with the path [RunCredentialPath],
 // run-credential.schema.json: a credential for one run covering Resources, with
 // Access "read" or "write" and Purpose "harness" or "work". Access is "read" for
-// Purpose "harness". run-credential.schema.json lists the runs for which the control
-// plane uses a harness credential. GrantRef is set for Purpose "harness" and empty for
-// Purpose "work". ConnectionID is set for Purpose "work" and empty for Purpose
-// "harness": it is the connection of the collections of Resources, as the control plane
-// holds it for the run's organisation, a live connection of that organisation when the
-// call is sent. For a work call, the adapter checks that each collection is a live
-// collection under ConnectionID in its state, and does not look the connection up from
-// a ref; it uses only a grant that the control plane's copy of grants, [Grants], has
-// under ConnectionID, that covers each collection and allows Access, and never a grant
-// of another connection. It never uses a grant that it keeps only while it sends that
-// grant's report again. Resources has 1 to 64 resource refs for Purpose "harness", each
-// the ResourceRef of a [Resolved], as the adapter answered it, never its PublicRef. For
-// Purpose "work", it has 1 to 250 refs with Access "read" and exactly one with Access
-// "write". Each is the ref of a collection, as the adapter listed it, which for a target
-// from an item is the item's collection. The answer has at most 512 paths. An adapter
-// covers N resources only when N × p + c ≤ 512. Here p is the number of path entries
-// that one resource adds across all apply items. c is the number of paths that belong to
-// no single resource, such as a template without {target.path}. It covers fewer when
-// paths of different items cannot share one list of 32. It refuses a call over its limit
-// with 403 resource_not_covered.
+// Purpose "harness". run-credential.schema.json lists the runs for which Qory Apiary uses
+// a harness credential. GrantRef is set for Purpose "harness" and empty for Purpose
+// "work". ConnectionID is set for Purpose "work" and empty for Purpose "harness": it is
+// the connection of the collections of Resources, as Qory Apiary holds it for the run's
+// organisation, a live connection of that organisation when the call is sent. For a work
+// call, the adapter checks that each collection is a live collection under ConnectionID
+// in its state, and does not look the connection up from a ref; it uses only a grant that
+// Qory Apiary's copy of grants, [Grants], has under ConnectionID, that covers each
+// collection and allows Access, and never a grant of another connection. It never uses a
+// grant that it keeps only while it sends that grant's report again. Resources has 1 to
+// 64 resource refs for Purpose "harness", each the ResourceRef of a [Resolved], as the
+// adapter answered it, never its PublicRef. For Purpose "work", it has 1 to 250 refs with
+// Access "read" and exactly one with Access "write". Each is the ref of a collection, as
+// the adapter listed it, which for a target from an item is the item's collection. The
+// answer has at most 512 paths. An adapter covers N resources only when N × p + c ≤ 512.
+// Here p is the number of path entries that one resource adds across all apply items. c
+// is the number of paths that belong to no single resource, such as a template without
+// {target.path}. It covers fewer when paths of different items cannot share one list
+// of 32. It refuses a call over its limit with 403 resource_not_covered.
 type RunCredential struct {
 	Version      int      `json:"version,case:strict"`
 	Time         string   `json:"time,case:strict"`
@@ -1317,13 +1310,13 @@ func (a RunCredentialAnswer) Check(callTime time.Time) error {
 	return nil
 }
 
-// ResolvePath is the path of the call that resolves addresses, resolve.schema.json: the
-// control plane sends it to the adapter's call_url followed by this path, and signs this
+// ResolvePath is the path of the call that resolves addresses, resolve.schema.json:
+// Qory Apiary sends it to the adapter's call_url followed by this path, and signs this
 // path, not the address.
 const ResolvePath = "resolve"
 
 // Resolve is the body of the call with the path [ResolvePath], resolve.schema.json: the
-// addresses, 1 to 64, each as the document the control plane read it from writes it.
+// addresses, 1 to 64, each as the document Qory Apiary read it from writes it.
 type Resolve struct {
 	Version   int      `json:"version,case:strict"`
 	Time      string   `json:"time,case:strict"`
@@ -1335,18 +1328,17 @@ type Resolve struct {
 
 // ResolveAnswer is the body of the adapter's answer to the call with the path
 // [ResolvePath], resolve-answer.schema.json: one result for each address of the call, in
-// the call's order. The control plane uses a result only under a grant that the run may
-// use, or, for a result with Public set, without a grant and only to send a
-// [ReadPublic], as described in resolve-answer.schema.json. It treats every other
-// result as covered: false, or, when Public is set, as a result with Public set and no
-// GrantRef.
-// Under an assignment, it sends a [RunCredential] only when the adapter's
-// credential_scope is resource, with Resources set to the assigned source's resource
-// alone; when credential_scope is grant, it reads the assigned source only with a
-// [Read]. It sends a [ReadPublic] only with ResourceRef set to the PublicRef of a
-// result with Public set, never with the ResourceRef of a covered result, and never
-// sends a [RunCredential] for a resource that it reads with a [ReadPublic]: reading a
-// public resource gives the run no credential.
+// the call's order. Qory Apiary uses a result only under a grant that the run may use,
+// or, for a result with Public set, without a grant and only to send a [ReadPublic], as
+// described in resolve-answer.schema.json. It treats every other result as covered:
+// false, or, when Public is set, as a result with Public set and no GrantRef. Under an
+// assignment, it sends a [RunCredential] only when the adapter's credential_scope is
+// resource, with Resources set to the assigned source's resource alone; when
+// credential_scope is grant, it reads the assigned source only with a [Read]. It sends a
+// [ReadPublic] only with ResourceRef set to the PublicRef of a result with Public set,
+// never with the ResourceRef of a covered result, and never sends a [RunCredential] for a
+// resource that it reads with a [ReadPublic]: reading a public resource gives the run no
+// credential.
 type ResolveAnswer struct {
 	Version  int        `json:"version,case:strict"`
 	Revision int        `json:"revision,case:strict"`
@@ -1374,19 +1366,20 @@ type Resolved struct {
 	ResourceRef string `json:"resource_ref,omitempty,case:strict"`
 	Covered     *bool  `json:"covered,omitempty,case:strict"`
 	// Path is the path of the resource at the address on its system, such as owner/name for
-	// a repository on a forge, current at the moment of the call. The control plane fills
-	// the path templates of the source's credential items with it. Empty when Covered is false.
+	// a repository on a forge, current at the moment of the call. Qory Apiary fills the
+	// path templates of the source's credential items with it. Empty when Covered is
+	// false.
 	Path   string `json:"path,omitempty,case:strict"`
 	Public bool   `json:"public,omitempty,case:strict"`
 	// PublicRef is the ref of the resource that a request without a credential, under no
-	// grant, can use: the ResourceRef the control plane sends in a [ReadPublic]. It is
-	// set exactly when Public is true, and may equal ResourceRef when GrantRef is empty.
+	// grant, can use: the ResourceRef Qory Apiary sends in a [ReadPublic]. It is set
+	// exactly when Public is true, and may equal ResourceRef when GrantRef is empty.
 	PublicRef string `json:"public_ref,omitempty,case:strict"`
 }
 
 // ReadPath is the path of the call that reads a document at a version, read.schema.json:
-// the control plane sends it to the adapter's call_url followed by this path, and signs
-// this path, not the address.
+// Qory Apiary sends it to the adapter's call_url followed by this path, and signs this
+// path, not the address.
 const ReadPath = "read"
 
 // ReadContentMaxBytes is the most bytes of UTF-8 a read answer's content has.
@@ -1407,7 +1400,7 @@ type Read struct {
 }
 
 // ReadPublicPath is the path of the call that reads a document of a public resource at
-// a version, under no grant, read-public.schema.json: the control plane sends it to the
+// a version, under no grant, read-public.schema.json: Qory Apiary sends it to the
 // adapter's call_url followed by this path, and signs this path, not the address.
 const ReadPublicPath = "read-public"
 
@@ -1480,8 +1473,8 @@ func (a ReadAnswer) Check() error {
 	return nil
 }
 
-// Refusal is the body of the control plane's refusal of an adapter's request, and of an
-// adapter's refusal of a call of the control plane, refusal.schema.json.
+// Refusal is the body of Qory Apiary's refusal of an adapter's request, and of an
+// adapter's refusal of a call of Qory Apiary, refusal.schema.json.
 type Refusal struct {
 	Error string `json:"error,case:strict"`
 	// MustUnderstand lists the members of the document that the reader must understand, as

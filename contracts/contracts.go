@@ -5,22 +5,22 @@
 // compiles their schemas.
 //
 // The contract is what a program of an integration reports about itself: `<program>
-// describe` prints its description, description.schema.json, and a reader, `qory` or a
-// control plane, expands a declared integration from it. [Guide] is the step-by-step
-// help of a description's source role.
+// describe` prints its description, description.schema.json, and a reader, `qory` or
+// Qory Apiary, expands a declared integration from it. [Guide] is the step-by-step help
+// of a description's source role.
 //
 // The contract also contains the requests an adapter, the program that reads a source of
-// work such as a tracker, sends the control plane, and their answers: [Adapter] at
+// work such as a tracker, sends Qory Apiary, and their answers: [Adapter] at
 // start-up, [SourceCollections], [SourceItems], [SourceItemComments], [ChangesSeen],
 // [SourcesDisconnect] and [ConnectionsDisconnect], the change feed [Changes] it reads back, the
 // [ChangesFailed] report of a comment or of a change request it stopped trying to
 // post or apply, the [ChangesSubmitted] reply with which it reports what it did at the
 // target for a change_request entry of the feed, the [WorkItemEvent] with which it reports
-// that something changed or ended at a system it works with, the secrets it stores in the
-// control plane, [AdapterSecrets], sealed to the server key, and reads
+// that something changed or ended at a system it works with, the secrets it stores in Qory Apiary,
+// [AdapterSecrets], sealed to the server key, and reads
 // back sealed to its access key, [AdapterSecretsAnswer], the [Grant] it reports for a
 // connection, the [GrantEnd] it reports when the source no longer covers a grant, and
-// the control plane's copy of grants, [Grants], the [Refusal] of a request, the
+// Qory Apiary's copy of grants, [Grants], the [Refusal] of a request, the
 // [ConnectPass] a person brings when they connect the source, the [ConnectReturn] the adapter sends the person back with, and the [SetupPass] an
 // instance admin brings when they set the adapter up at its source. Each type marshals
 // to the document its schema accepts.
@@ -32,11 +32,11 @@
 // X-Qory-Timestamp, and a POST signs its raw body, whose time is checked for freshness.
 //
 // X-Qory-Contract-Version is the revision of the contract the adapter implements,
-// [Revision] here, and the control plane refuses one that is missing, sent twice, not a
-// decimal integer, or a revision it does not serve, 400 unsupported_contract_version.
-// The control plane's answer contains only the members that the named revision defines.
-// The change feed contains only the entry kinds that the named revision defines. An entry
-// of a kind that a higher revision defines is skipped for that adapter and not sent. The
+// [Revision] here, and Qory Apiary refuses one that is missing, sent twice, not a decimal
+// integer, or a revision it does not serve, 400 unsupported_contract_version.
+// Qory Apiary's answer contains only the members that the named revision defines. The
+// change feed contains only the entry kinds that the named revision defines. An entry of
+// a kind that a higher revision defines is skipped for that adapter and not sent. The
 // feed's cursor still moves past it, so a replay from the start stays in step.
 //
 // The header alone does not select what an adapter accepts. Every answer whose content
@@ -56,11 +56,11 @@
 // change_request entry, which the adapter reports failed with reason refused
 // (changes-failed.schema.json).
 //
-// The control plane reads the bodies of adapter.schema.json, changes-submitted.schema.json,
+// Qory Apiary reads the bodies of adapter.schema.json, changes-submitted.schema.json,
 // changes-failed.schema.json and work-item-events.schema.json by the same rule. It
 // ignores an undefined member of the body, unless the must_understand of the body lists
 // it. It refuses a body whose must_understand lists a pointer that it does not define.
-// An adapter sends only the members of the revision that the control plane implements.
+// An adapter sends only the members of the revision that Qory Apiary implements.
 //
 // The description, the run documents and the documents of the provisioner and machines
 // contracts follow the same rule of must_understand. A writer sends them to a reader that
@@ -68,8 +68,8 @@
 // contract makes additions safe in the same way, with lenient answers whose unknown
 // members are ignored.
 //
-// The control plane refuses a time or a timestamp more than 300 seconds from its clock,
-// either way, and a request whose signature it has already seen, with an unsigned 401;
+// Qory Apiary refuses a time or a timestamp more than 300 seconds from its clock, either
+// way, and a request whose signature it has already seen, with an unsigned 401;
 // definitions.schema.json has the replay rule. That 401 is one uniform answer for
 // everything about who is asking, whose causes refusal.schema.json lists, and nothing
 // in it shows which cause applied. An X-Qory-Access-Key-Id, X-Qory-Instance-Id,
@@ -80,40 +80,39 @@
 // again. Each GET an instance sends has an X-Qory-Timestamp later than that of the
 // previous GET it sent, so no two GETs of one instance have the same signature, and an
 // answer bound to one GET verifies for no other. A request sent again unchanged has a
-// signature the control plane has seen, and is refused, 401; an adapter never takes
-// that 401 as its access key being revoked. Every answer to a verified request is
-// signed as accesskey's Answer is, and the adapter checks it under a server key it
-// pinned at enrolment before using it. A 401 is always unsigned. A 413, 415 or 400
-// bad_request may be unsigned, because the control plane may decide them before it
-// verifies the request's signature. Every other answer is signed, and an adapter acts
-// on no other unsigned answer. On an unsigned 401, 413, 415 or 400 bad_request, the
-// adapter changes no state: no cursor, no run, no key. It treats the request as failed
-// and sends it again, built anew, with backoff. It never takes a 401 as revocation, and
-// never splits or drops items because of an unsigned 413. An unsigned 429 is not a 429:
-// the adapter ignores its Retry-After and backs off as it does for any failed request.
-// A POST whose Content-Type is not application/json is refused 415
-// unsupported_media_type; a GET has no body and no Content-Type, and is never
-// refused 415. A POST body is application/json. An integer is written without a
-// fraction or an exponent, and no object repeats a member, at any depth; the control
-// plane refuses either, 400 invalid_request. The numbers inside the description member
-// of POST /v1/adapter follow description.schema.json instead, and may have a fraction
-// or an exponent; no object inside it repeats a member either. A POST whose schema
-// defines no answer body is answered, on success, with a signed 204 and no body. The
-// adapter's access key is the integration's, enrolled once for the instance. An
+// signature Qory Apiary has seen, and is refused, 401; an adapter never takes that 401 as
+// its access key being revoked. Every answer to a verified request is signed as
+// accesskey's Answer is, and the adapter checks it under a server key it pinned at
+// enrolment before using it. A 401 is always unsigned. A 413, 415 or 400 bad_request may
+// be unsigned, because Qory Apiary may decide them before it verifies the request's
+// signature. Every other answer is signed, and an adapter acts on no other unsigned
+// answer. On an unsigned 401, 413, 415 or 400 bad_request, the adapter changes no state:
+// no cursor, no run, no key. It treats the request as failed and sends it again, built
+// anew, with backoff. It never takes a 401 as revocation, and never splits or drops items
+// because of an unsigned 413. An unsigned 429 is not a 429: the adapter ignores its
+// Retry-After and backs off as it does for any failed request. A POST whose Content-Type
+// is not application/json is refused 415 unsupported_media_type; a GET has no body and no
+// Content-Type, and is never refused 415. A POST body is application/json. An integer is
+// written without a fraction or an exponent, and no object repeats a member, at any
+// depth; Qory Apiary refuses either, 400 invalid_request. The numbers inside the
+// description member of POST /v1/adapter follow description.schema.json instead, and may
+// have a fraction or an exponent; no object inside it repeats a member either. A POST
+// whose schema defines no answer body is answered, on success, with a signed 204 and no
+// body. The adapter's access key is the integration's, enrolled once for the instance. An
 // organisation reaches the adapter only through a connection, and no request refers to an
 // organisation or a workspace. forager/accesskey is the reference signer; an adapter
 // may sign to this text itself.
 //
-// The control plane also calls an adapter, at the call_url the adapter declares in its
-// start-up body: each call is a POST, a [Call], signed with the control plane's server
+// Qory Apiary also calls an adapter, at the call_url the adapter declares in its
+// start-up body: each call is a POST, a [Call], signed with Qory Apiary's server
 // key over [CallDomain], and the adapter signs its answer, a [CallAnswer], with its
 // access key over [CallAnswerDomain], bound to the call's signature. The calls are
 // [RunCredential], with the path [RunCredentialPath], which the adapter answers with
 // [RunCredentialAnswer]; [Resolve], with the path [ResolvePath], which it answers with
 // [ResolveAnswer]; [Read], with the path [ReadPath], which it answers with
 // [ReadAnswer]; and [ReadPublic], with the path [ReadPublicPath], which it answers with
-// [ReadAnswer] too. The adapter has one access key for every organisation, so the control
-// plane uses a resolve result only under a grant that the run may use, or, for a result
+// [ReadAnswer] too. The adapter has one access key for every organisation, so Qory Apiary
+// uses a resolve result only under a grant that the run may use, or, for a result
 // with Public set, without a grant and only to send a [ReadPublic]; it sends a [Read] or
 // a [RunCredential] whose Purpose is "harness" only under a grant that the run may
 // use: a grant of a live connection of the run's organisation, or, only to read a
@@ -121,7 +120,7 @@
 // organisation. It sends a
 // [RunCredential] whose Purpose is "work" with no grant and with the ConnectionID of
 // the collections of Resources, a live connection of the run's organisation when the
-// call is sent, and the adapter uses only a grant that the control plane's copy of
+// call is sent, and the adapter uses only a grant that Qory Apiary's copy of
 // grants, [Grants], has under that connection. Under an assignment, it sends a [RunCredential] only when
 // the adapter's credential_scope is resource, with Resources set to the assigned
 // source's resource alone; when credential_scope is grant, it reads the assigned
@@ -151,18 +150,18 @@
 // is a document, not a request. The run contract also contains the next-session call of
 // a run of several sessions: next-session-request.schema.json, whose Go type is
 // [NextSessionRequest], next-session-answer.schema.json, whose Go type is
-// [NextSessionAnswer], and next-session-refusal.schema.json, the control plane's coded
-// refusal of the request, as Forager's gateway passes it on with from apiary. A workflow
-// session after session 1 starts only after a next-session answer. qory can run an agent
-// hook as a session between two workflow sessions. The hook session takes the next
-// Forager session number, and qory sends no next-session request for it, so the `session`
-// numbers in the requests from 1 up can have gaps.
-// It also contains the findings of a run's work item: findings.schema.json, whose Go type
-// is [Findings], findings-post.schema.json, [FindingsPost], findings-post-answer.schema.json,
-// [FindingsPostAnswer], and findings-refusal.schema.json, [FindingsRefusal].
-// It also contains a run's end, outcome.schema.json, whose Go type is [RunOutcome]: how
-// the run ended, with the end codes, [EndCode], that qory sets in its reason for a failed
-// run. The schema lists each end code with its cause.
+// [NextSessionAnswer], and next-session-refusal.schema.json, Qory Apiary's coded refusal
+// of the request, as Forager's gateway passes it on with from apiary. A workflow session
+// after session 1 starts only after a next-session answer. qory can run an agent hook as
+// a session between two workflow sessions. The hook session takes the next Forager
+// session number, and qory sends no next-session request for it, so the `session` numbers
+// in the requests from 1 up can have gaps. It also contains the findings of a run's work
+// item: findings.schema.json, whose Go type is [Findings], findings-post.schema.json,
+// [FindingsPost], findings-post-answer.schema.json, [FindingsPostAnswer], and
+// findings-refusal.schema.json, [FindingsRefusal]. It also contains a run's end,
+// outcome.schema.json, whose Go type is [RunOutcome]: how the run ended, with the end
+// codes, [EndCode], that qory sets in its reason for a failed run. The schema lists each
+// end code with its cause.
 //
 // The run contract also has the submit program contract, run/v1/submit-program/README.md:
 // the plain inputs and result lines of the program that qory runs on a run with no run
@@ -185,8 +184,8 @@
 // Its documents travel between two programs on one host, and are not signed.
 //
 // The diagnostics contract contains the run diagnostics, diagnostics.schema.json: the
-// document the control plane returns about one run, the body of the 200 answer to
-// GET /v1/runs/<run id>/diagnostics and the text that Copy diagnostics on the run page
+// document Qory Apiary returns about one run, the body of the 200 answer to GET
+// /v1/runs/<run id>/diagnostics and the text that Copy diagnostics on the run page
 // copies. The run diagnostics are a document, not a request, and are not signed. The
 // contract also contains the run list, runs.schema.json, [RunList]: the body of the 200
 // answer to GET /v1/runs, one page of the runs of the instance, the last one created

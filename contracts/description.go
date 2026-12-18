@@ -34,11 +34,10 @@ const (
 
 // Guide is the guide of a description's source role, roles.source.guide in
 // description.schema.json: short step-by-step help for the set-up step, Setup, and for
-// the connect step, Connect, each nil when absent. The control plane shows each value
-// verbatim as plain text, never as Markdown or HTML. For each part, it shows Before,
-// then a first step that the control plane writes, then the adapter's Steps, numbered
-// after that first step, then After. The adapter's steps describe only the adapter's
-// system.
+// the connect step, Connect, each nil when absent. Qory Apiary shows each value verbatim
+// as plain text, never as Markdown or HTML. For each part, it shows Before, then a first
+// step that Qory Apiary writes, then the adapter's Steps, numbered after that first step,
+// then After. The adapter's steps describe only the adapter's system.
 type Guide struct {
 	Setup   *GuidePart `json:"setup,omitempty,case:strict"`
 	Connect *GuidePart `json:"connect,omitempty,case:strict"`
@@ -217,14 +216,14 @@ func CheckModelProvider(doc any) error {
 		refresh, _ := api["oauth_refresh"].(map[string]any)
 		if u, ok := refresh["url"].(string); ok {
 			if _, err := urlHost(u); err != nil {
-				return fmt.Errorf("change the oauth_refresh url %q of model_provider apis[%d]: the control plane cannot read its host or port: %w", u, i, err)
+				return fmt.Errorf("change the oauth_refresh url %q of model_provider apis[%d]: Qory Apiary cannot read its host or port: %w", u, i, err)
 			}
 		}
 		device, _ := api["oauth_device"].(map[string]any)
 		for _, member := range oauthDeviceURLs {
 			if u, ok := device[member].(string); ok {
 				if _, err := urlHost(u); err != nil {
-					return fmt.Errorf("change the oauth_device %s %q of model_provider apis[%d]: the control plane cannot read its host or port: %w", member, u, i, err)
+					return fmt.Errorf("change the oauth_device %s %q of model_provider apis[%d]: Qory Apiary cannot read its host or port: %w", member, u, i, err)
 				}
 			}
 		}

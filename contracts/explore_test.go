@@ -519,8 +519,8 @@ func refusedAtInputs(err error) bool {
 // fixture of the run contract whose step is workflow and whose subject has the kind
 // work_item has the same target in target and in inputs.target, or neither, the same
 // domain in domain and in inputs.domain, and the same work item id in subject.id and in
-// inputs.work_item.id, as explore/v1 inputs.schema.json describes how the control plane
-// writes them.
+// inputs.work_item.id, as explore/v1 inputs.schema.json describes how Qory Apiary writes
+// them.
 func TestTheRunTargetDomainAndWorkItemAreItsExploreInputs(t *testing.T) {
 	explore := 0
 	for _, f := range runFiles(t, "fixtures/documents") {

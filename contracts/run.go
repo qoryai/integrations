@@ -29,8 +29,8 @@ const MaxInputs = 768 << 10
 // documents contain Harness in three cases: TargetVersion is set and the read returned a
 // file whose harness section is absent, or has no extends and lists no module;
 // TargetVersion is set and the read returned found: false; or TargetVersion is empty,
-// because the run has no target or the control plane read no harness file of the target.
-// When Harness is set, the machine composes Harness instead of the harness section of the
+// because the run has no target or Qory Apiary read no harness file of the target. When
+// Harness is set, the machine composes Harness instead of the harness section of the
 // harness file of the target. Of that file, the machine applies the qory version that the
 // file requires, the worktree section, and the tiers of the harness section, as described
 // under [RunSettings.Tiers]. If the machine's qory version does not meet that
@@ -52,9 +52,9 @@ const MaxInputs = 768 << 10
 // sets that session, as [NextSessionAnswer] describes. With BaseHeld true, qory makes no
 // merge of the base into the change request, in any folder, before session 1. The
 // BaseHeld of each answer decides the merge after the session that the answer starts. Inputs
-// is the step's input as the control plane wrote it, whose shape belongs to the step's
-// schema. A reader ignores a member of the documents that Documents does not have,
-// unless MustUnderstand lists it.
+// is the step's input as Qory Apiary wrote it, whose shape belongs to the step's schema.
+// A reader ignores a member of the documents that Documents does not have, unless
+// MustUnderstand lists it.
 type Documents struct {
 	Step   string          `json:"step,case:strict"`
 	Domain string          `json:"domain,case:strict"`
@@ -82,7 +82,7 @@ type Documents struct {
 	// ChangeRequests are the change requests that the run checks out: see documents.schema.json.
 	ChangeRequests []RunChangeRequest `json:"change_requests,omitempty,case:strict"`
 	// TargetVersion is set only with Target: the
-	// version of the target at which the control plane checked for a harness file, the
+	// version of the target at which Qory Apiary checked for a harness file, the
 	// resolved_at of the read at the path of the harness file, whether the read returned
 	// the file or found: false.
 	//
@@ -97,7 +97,7 @@ type Documents struct {
 	// may change, on that branch, the harness file of the target or a file that the
 	// compose reads. A run composes that change only when the TargetVersion of that run
 	// contains the change. Because TargetVersion is exact, the machine reads the same
-	// file that the control plane read.
+	// file that Qory Apiary read.
 	//
 	// The value is the exact version that the read returned, never a name that can point
 	// to another version later. The grammar is generic, because a target in another
@@ -120,9 +120,9 @@ type Documents struct {
 	WritePlace  *WritePlace  `json:"write_place,omitempty,case:strict"`
 	RunSettings *RunSettings `json:"run_settings,omitempty,case:strict"`
 	// TimeLimitMinutes is the time limit of session 1, in minutes, from 1 to 1440,
-	// and 0 when the control plane sets none. The machine sets it as that session's
-	// time limit. The limit of each later session is the TimeLimitMinutes of the
-	// [NextSessionAnswer]. It is set only for the step workflow.
+	// and 0 when Qory Apiary sets none. The machine sets it as that session's time limit.
+	// The limit of each later session is the TimeLimitMinutes of the [NextSessionAnswer].
+	// It is set only for the step workflow.
 	TimeLimitMinutes int `json:"time_limit_minutes,omitempty,case:strict"`
 	// SharedRun is true when qory sends the next-session request before session 1 and
 	// after each workflow session that did not pause, and runs the session that the answer
@@ -167,24 +167,24 @@ type Documents struct {
 	// TargetVersion is set and the read returned a harness file of the target whose
 	// harness section is absent, or has no extends and lists no module; TargetVersion is
 	// set and the read returned found: false; or TargetVersion is empty, because the run
-	// has no target or the control plane read no harness file of the target. It is the
-	// harness document of the workspace, in the form of qory.yaml, which the control
-	// plane takes from the settings of the workspace. If TargetVersion is set and the
-	// read returned a file whose harness section has extends or lists at least one
-	// module, Harness is nil. For a target that is a repository, the machine composes
-	// that file at TargetVersion, as described under [Documents.TargetVersion]. When
-	// Harness is set, the machine composes Harness instead of the harness section of the
-	// harness file of the target. Of that file, the machine applies the qory version that
-	// the file requires, the worktree section, and the tiers of the harness section, as
-	// described under [RunSettings.Tiers]. If the machine's qory version does not meet
-	// that requirement, the run stops. It reads none of the other machine harness
-	// settings of that file and none of its git and env sections, so the harness file of
-	// the target does not set how the run starts.
+	// has no target or Qory Apiary read no harness file of the target. It is the harness
+	// document of the workspace, in the form of qory.yaml, which Qory Apiary takes from
+	// the settings of the workspace. If TargetVersion is set and the read returned a file
+	// whose harness section has extends or lists at least one module, Harness is nil. For
+	// a target that is a repository, the machine composes that file at TargetVersion, as
+	// described under [Documents.TargetVersion]. When Harness is set, the machine
+	// composes Harness instead of the harness section of the harness file of the target.
+	// Of that file, the machine applies the qory version that the file requires, the
+	// worktree section, and the tiers of the harness section, as described under
+	// [RunSettings.Tiers]. If the machine's qory version does not meet that requirement,
+	// the run stops. It reads none of the other machine harness settings of that file and
+	// none of its git and env sections, so the harness file of the target does not set
+	// how the run starts.
 	Harness *HarnessDocument `json:"harness,omitempty,case:strict"`
 	// Build is set only with Target, when the run builds the environment image of its
-	// target: see [Build]. The control plane lists "/build" in MustUnderstand whenever it
-	// sends Build, so a qory that does not know Build refuses the documents instead of
-	// starting without a build. The schema cannot check that.
+	// target: see [Build]. Qory Apiary lists "/build" in MustUnderstand whenever it sends
+	// Build, so a qory that does not know Build refuses the documents instead of starting
+	// without a build. The schema cannot check that.
 	Build *Build `json:"build,omitempty,case:strict"`
 	// Deliver is set only with Workflow and with Access "write": the artifacts that the
 	// run delivers, 1 to [MaxDeliver] entries with different types, which Qory Apiary
@@ -233,7 +233,7 @@ type Build struct {
 	// environment image, in the form of ImageDestination. The environment image is built
 	// from the environment definition alone. One workspace shares one image per CPU
 	// architecture among all of its targets with the same environment definition, and a
-	// pool of that architecture uses it: the control plane keys the image by organisation,
+	// pool of that architecture uses it: Qory Apiary keys the image by organisation,
 	// workspace, environment_ref and architecture. The build uses neither
 	// EnvironmentDestination nor EnvironmentImage when the environment definition alone
 	// does not determine the environment image, or when the definition at the commit that
@@ -486,7 +486,7 @@ type HarnessWorkflow struct {
 	// is "write" has a Plan.
 	Plan string `json:"plan,omitempty,case:strict"`
 	// Tier is the tier of the model and effort of the main session of a run of the
-	// workflow, "light", "balanced" or "thinking", and empty for none. The control plane
+	// workflow, "light", "balanced" or "thinking", and empty for none. Qory Apiary
 	// resolves the model and effort from the tier.
 	Tier string `json:"tier,omitempty,case:strict"`
 	// Judges is whether a run of the workflow must push a verdict. With false, a run of
@@ -667,7 +667,7 @@ type Deliver struct {
 	// joined by single hyphens, 1 to 64 bytes. The schema cannot check that
 	// artifact_types has that entry.
 	Type string `json:"type,case:strict"`
-	// Send is when the control plane writes the change_request entry to the change feed. With
+	// Send is when Qory Apiary writes the change_request entry to the change feed. With
 	// "end_of_run", it writes the entry at the end of the run. With "after_gate", it stores
 	// the artifact and writes the entry after the gate of the stage passes.
 	Send string `json:"send,case:strict"`
@@ -803,8 +803,8 @@ func (p *HarnessPart) UnmarshalJSON(b []byte) error {
 }
 
 // Subject is what a run is for, the run's subject, documents.schema.json. Kind is
-// snake_case, and work_item is its first value, a work item of the control plane, whose
-// ID starts with wi_. URL and Title are empty when the control plane has none.
+// snake_case, and work_item is its first value, a work item of Qory Apiary, whose ID
+// starts with wi_. URL and Title are empty when Qory Apiary has none.
 type Subject struct {
 	Kind  string `json:"kind,case:strict"`
 	ID    string `json:"id,case:strict"`
@@ -820,7 +820,7 @@ type Subject struct {
 // uses the run's default model provider credential, a local model provider credential
 // when the run configuration has none, and the runtime's default model. Effort and
 // Tiers are set only with Model, and ProviderModels is set exactly when Model is.
-// The control plane guarantees four rules that the schema cannot check: the ids in
+// Qory Apiary guarantees four rules that the schema cannot check: the ids in
 // ProviderModels are unique; Effort is listed for Model in ProviderModels; each tier's
 // model is in ProviderModels; and a tier's effort is listed for that tier's model in
 // ProviderModels. The job writes the values as given, and maps no model or effort
@@ -841,7 +841,7 @@ type RunSettings struct {
 	// the run's target applies only when its model id is listed in ProviderModels, and
 	// its effort only when that effort is listed for that model.
 	ProviderModels []ProviderModel `json:"provider_models,omitempty,case:strict"`
-	// Tiers is the tier map the control plane resolved for the run.
+	// Tiers is the tier map Qory Apiary resolved for the run.
 	Tiers *Tiers `json:"tiers,omitempty,case:strict"`
 }
 
@@ -855,13 +855,14 @@ type RunSettings struct {
 // ProviderModels and Tiers are empty: the session uses the default model of its
 // runtime, with the key of the credential whose name is in
 // ModelProviderCredentialName or, without one, the key of the run's default model
-// provider credential (the active key of its group when it has a group). The four rules that [RunSettings] lists for the control plane
-// apply to those four members that are set. For a session whose ModelChoice has Runtime, the control plane sets a
-// ModelProviderCredentialName only for a credential of an API whose runtimes, when
-// present, list that runtime and whose format that runtime sends. A session with
-// Runtime and no ModelProviderCredentialName joins with the run's default model
-// provider credential (the active key of its group when it has a group), which that
-// runtime must be able to use. The model members suit that runtime.
+// provider credential (the active key of its group when it has a group). The four rules
+// that [RunSettings] lists for Qory Apiary apply to those four members that are set. For
+// a session whose ModelChoice has Runtime, Qory Apiary sets a ModelProviderCredentialName
+// only for a credential of an API whose runtimes, when present, list that runtime and
+// whose format that runtime sends. A session with Runtime and no
+// ModelProviderCredentialName joins with the run's default model provider credential (the
+// active key of its group when it has a group), which that runtime must be able to use.
+// The model members suit that runtime.
 type ModelChoice struct {
 	// Runtime is the runtime's name in Forager's runtime descriptor, such as claude. It
 	// is the runtime the session runs on; empty, the runtime of [RunSettings].
@@ -873,29 +874,29 @@ type ModelChoice struct {
 	// ProviderModels are the models of the session's provider, as [RunSettings] has
 	// them. It is set exactly when Model is.
 	ProviderModels []ProviderModel `json:"provider_models,omitempty,case:strict"`
-	// Tiers is the tier map the control plane resolved for the session. It is set only
-	// with Model.
+	// Tiers is the tier map Qory Apiary resolved for the session. It is set only with
+	// Model.
 	Tiers *Tiers `json:"tiers,omitempty,case:strict"`
 }
 
 // NextSessionRequest is the body of the next-session request, run/v1
-// next-session-request.schema.json: the request that qory sends to the control plane to
-// ask which session runs next. It has no verdict: the control plane reads the newest
-// verdict that the run stored after the previous step. qory sends it first with Session
-// 0, before session 1: it asks which session runs first, and no session has ended yet.
-// State and Reason are nil, written as null, exactly when Session is 0. After that, qory
-// sends it after each workflow session that did not pause, with the number of that
-// session. It sends it only for a run whose documents have SharedRun. When the session's
+// next-session-request.schema.json: the request that qory sends to Qory Apiary to ask
+// which session runs next. It has no verdict: Qory Apiary reads the newest verdict that
+// the run stored after the previous step. qory sends it first with Session 0, before
+// session 1: it asks which session runs first, and no session has ended yet. State and
+// Reason are nil, written as null, exactly when Session is 0. After that, qory sends it
+// after each workflow session that did not pause, with the number of that session. It
+// sends it only for a run whose documents have SharedRun. When the session's
 // type_settings turn on a check that runs after the session, and it fails, qory stores
-// that check's result before it sends the request. So the control plane reads the newest verdict after that result. For a session
-// that ended, State and Reason follow the rules of the session's dev.qory.session.exited
-// that do not depend on its exit_code: a cancelled session has a reason; the reasons
-// timeout and interrupted are for a cancelled session only; and the reason gateway_lost
-// is for a failed session only. qory sends the request through Forager's link, and the
-// gateway forwards it to the control plane. A container cannot send it. For a target that
-// is not a repository, qory leaves out DraftVersion, Base and BaseVersion, and the same
-// members of each entry of ChangeRequests. The answer is [NextSessionAnswer], also for
-// Session 0.
+// that check's result before it sends the request. So Qory Apiary reads the newest
+// verdict after that result. For a session that ended, State and Reason follow the rules
+// of the session's dev.qory.session.exited that do not depend on its exit_code: a
+// cancelled session has a reason; the reasons timeout and interrupted are for a cancelled
+// session only; and the reason gateway_lost is for a failed session only. qory sends the
+// request through Forager's link, and the gateway forwards it to Qory Apiary. A container
+// cannot send it. For a target that is not a repository, qory leaves out DraftVersion,
+// Base and BaseVersion, and the same members of each entry of ChangeRequests. The answer
+// is [NextSessionAnswer], also for Session 0.
 type NextSessionRequest struct {
 	// Session is Forager's number of the session that ended, from 1, as in its
 	// dev.qory.session.exited, or 0 before the first session. qory can run an agent hook
@@ -924,10 +925,10 @@ type NextSessionRequest struct {
 	// DraftVersion stays for a session that ended. It is left out when empty.
 	Base string `json:"base,omitempty,case:strict"`
 	// BaseVersion is the version of the base that qory merged, or tried to merge, 1 to 256
-	// characters with no line feed. When Base is [NextSessionBaseMerged], the control plane
+	// characters with no line feed. When Base is [NextSessionBaseMerged], Qory Apiary
 	// replaces the stored base of the findings with it. When Base is merged and BaseVersion
-	// is empty, the control plane replaces nothing. The control plane refuses a BaseVersion
-	// that does not fit the stored base of the target's kind with 400 invalid_request: for a
+	// is empty, Qory Apiary replaces nothing. Qory Apiary refuses a BaseVersion that does
+	// not fit the stored base of the target's kind with 400 invalid_request: for a
 	// repository, the base follows the grammar of [Documents.TargetVersion]. It is left out
 	// when empty, and with Base when qory made no merge.
 	BaseVersion string `json:"base_version,omitempty,case:strict"`
@@ -940,12 +941,12 @@ type NextSessionRequest struct {
 	// refused, so there is one way to say none. No two entries have the same Name. The
 	// schema cannot check that: a reader refuses a request that breaks it. qory lists
 	// /change_requests in MustUnderstand whenever it sends ChangeRequests, because a
-	// control plane that dropped the list would not see what the merge did in the other
-	// folders. A control plane that does not define the list refuses the request, 400
-	// invalid_request. The schema cannot check that qory lists it.
+	// version of Qory Apiary that dropped the list would not see what the merge did in
+	// the other folders. A version of Qory Apiary that does not define the list refuses
+	// the request, 400 invalid_request. The schema cannot check that qory lists it.
 	ChangeRequests []NextSessionChangeRequest `json:"change_requests,omitempty,case:strict"`
-	// MustUnderstand lists the members of the request that the control plane must
-	// understand, as JSON Pointers counted from the request: see [CheckMustUnderstand].
+	// MustUnderstand lists the members of the request that Qory Apiary must understand,
+	// as JSON Pointers counted from the request: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
@@ -959,8 +960,8 @@ type NextSessionRequest struct {
 type NextSessionChangeRequest struct {
 	// Name is the name of the folder, as qory gives it in the qory.change_requests member
 	// of the run's inputs: 1 to 64 characters, lower-case letters, digits and "-", not
-	// starting with "-". The folder is .qory/change-requests/<name>. The control plane
-	// reads no meaning into it beyond telling the folders apart.
+	// starting with "-". The folder is .qory/change-requests/<name>. Qory Apiary reads no
+	// meaning into it beyond telling the folders apart.
 	Name string `json:"name,omitempty,case:strict"`
 	// DraftVersion is the version of the change request in this folder that the session
 	// that ended worked on, 1 to 256 characters with no line feed. It is left out when empty.
@@ -1000,9 +1001,9 @@ const (
 type NextSessionAnswer struct {
 	// Next is the kind of the answer: "session" or "end".
 	Next string `json:"next,case:strict"`
-	// Session is the control plane's sequence number of the session in the run, from 1.
-	// It is not Forager's number, which Forager assigns at the join. Forager's numbers of
-	// the sessions can have gaps; see Session of [NextSessionRequest].
+	// Session is Qory Apiary's sequence number of the session in the run, from 1. It is
+	// not Forager's number, which Forager assigns at the join. Forager's numbers of the
+	// sessions can have gaps; see Session of [NextSessionRequest].
 	Session int `json:"session,omitempty,case:strict"`
 	// Workflow is the workflow that the session starts, as [Documents.Workflow].
 	Workflow string `json:"workflow,omitempty,case:strict"`
@@ -1016,10 +1017,9 @@ type NextSessionAnswer struct {
 	// session joins with, such as <the provider's public id>-<its place from 1>. The
 	// schema checks only the grammar of a credential's name in Forager's run
 	// configuration. When empty, the session joins with the run's default model provider
-	// credential, with the active key of its group when it has a group. The control plane
-	// sets it for every later session whose key is a credential of the run configuration
-	// other than the run's default model provider credential and the active key of its
-	// group.
+	// credential, with the active key of its group when it has a group. Qory Apiary sets
+	// it for every later session whose key is a credential of the run configuration other
+	// than the run's default model provider credential and the active key of its group.
 	ModelProviderCredentialName string `json:"model_provider_credential_name,omitempty,case:strict"`
 	// TimeLimitMinutes is the time limit of the session, in minutes, from 1 to 1440.
 	TimeLimitMinutes int `json:"time_limit_minutes,omitempty,case:strict"`
@@ -1036,8 +1036,8 @@ type NextSessionAnswer struct {
 	// whether or not its Workflow is the Workflow of the documents. The merge after a session
 	// is also the merge before the next session, because qory sends the request after it.
 	// False and absent in the JSON are the same: qory merges the base after the session.
-	// BaseHeld is the fact when the control plane answered: qory does not ask again at the
-	// end of the session. It is a member of the session shape: an answer with Next
+	// BaseHeld is the fact when Qory Apiary answered: qory does not ask again at the end
+	// of the session. It is a member of the session shape: an answer with Next
 	// [NextSessionKindEnd] does not write it.
 	BaseHeld bool `json:"base_held,omitempty,case:strict"`
 	// Process is the process and the stage of the session, equal to [Documents.Process],
@@ -1120,8 +1120,8 @@ type RunOutcome struct {
 	// Outputs lists the name of each output that does not meet its type, only with
 	// Reason [EndCodeOutputsInvalid], and nil for none.
 	Outputs []string `json:"outputs,omitempty,case:strict"`
-	// MustUnderstand lists the members of the outcome that the control plane must
-	// understand, as JSON Pointers counted from the outcome: see [CheckMustUnderstand].
+	// MustUnderstand lists the members of the outcome that Qory Apiary must understand,
+	// as JSON Pointers counted from the outcome: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
@@ -1141,8 +1141,8 @@ const (
 	// EndCodePrebuiltImageTooLarge: repository side. The image that the build in the run made
 	// from the target is larger than [Build.LargestPrebuiltImageBytes].
 	EndCodePrebuiltImageTooLarge EndCode = "prebuilt_image_too_large"
-	// EndCodePushNotRecorded: qory pushed the run's commits, and the control plane has
-	// no record of the push.
+	// EndCodePushNotRecorded: qory pushed the run's commits, and Qory Apiary has no
+	// record of the push.
 	EndCodePushNotRecorded EndCode = "push_not_recorded"
 	// EndCodeEnvironmentImageMissing: Qory side. The environment image of the build in the
 	// run ([Build.EnvironmentImage]) is not in the registry.
@@ -1225,11 +1225,10 @@ type ProviderModel struct {
 }
 
 // Tiers is run_settings.tiers: a model, and optionally an effort value, for each tier
-// the control plane maps. A tier the control plane does not map is nil. For a run with
-// a target, a tier the control plane maps applies instead of the entry for that tier in
-// the tier map set at the run's target, and the tier map set at the run's target fills
-// only the tiers left nil. A run with no target has no such tier map: only the tiers the
-// control plane maps apply.
+// Qory Apiary maps. A tier Qory Apiary does not map is nil. For a run with a target, a
+// tier Qory Apiary maps applies instead of the entry for that tier in the tier map set at
+// the run's target, and the tier map set at the run's target fills only the tiers left
+// nil. A run with no target has no such tier map: only the tiers Qory Apiary maps apply.
 type Tiers struct {
 	Light    *Tier `json:"light,omitempty,case:strict"`
 	Balanced *Tier `json:"balanced,omitempty,case:strict"`
