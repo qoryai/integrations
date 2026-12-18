@@ -40,7 +40,7 @@ var endCodes = map[contracts.EndCode]string{
 	contracts.EndCodeBuildCommandsFailed:     "the build that the configuration describes failed",
 	contracts.EndCodeBuildPlatformFailed:     "a step that Qory runs failed",
 	contracts.EndCodeNextSessionFailed:       "refused the request for the next session, or did not answer it",
-	contracts.EndCodeOutputsInvalid:          "an output does not match its output type",
+	contracts.EndCodeOutputsInvalid:          "an output does not meet its output type",
 }
 
 // schemaEndCodes reads $defs end_codes of outcome.schema.json: the definition, and the
