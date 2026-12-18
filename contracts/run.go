@@ -1117,7 +1117,7 @@ type RunOutcome struct {
 	// ExitCode is the run's exit code, from -1, and nil for none. A nil ExitCode is left
 	// out, and a pointer to 0 is written as 0.
 	ExitCode *int `json:"exit_code,omitempty,case:strict"`
-	// Outputs lists the name of each output that is missing or does not match its type,
+	// Outputs lists the name of each output that is missing or does not meet its type,
 	// only with Reason [EndCodeOutputsInvalid], and nil for none.
 	Outputs []string `json:"outputs,omitempty,case:strict"`
 	// MustUnderstand lists the members of the outcome that the control plane must
@@ -1211,9 +1211,8 @@ const (
 	// did not answer it. qory sends that request before the first session and after each
 	// session.
 	EndCodeNextSessionFailed EndCode = "next_session_failed"
-	// EndCodeOutputsInvalid: qory's output check stopped the run before the push: an
-	// output does not match its output type. qory lists the failed outputs in
-	// [RunOutcome.Outputs].
+	// EndCodeOutputsInvalid: qory's output check stopped the run: an output does not
+	// meet its output type. qory lists the failed outputs in [RunOutcome.Outputs].
 	EndCodeOutputsInvalid EndCode = "outputs_invalid"
 )
 

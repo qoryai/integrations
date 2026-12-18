@@ -459,7 +459,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - `run` of the run diagnostics has `qory_version` and `forager_version`: the versions the run
   reported, as in Forager's `dev.qory.run.started`, or null when the run reported none.
 - The run outcome may have `outputs`, Forager's member of `dev.qory.run.exited`: the name
-  of each output that is missing or does not match its type, 1 to 32, each once. The
+  of each output that is missing or does not meet its type, 1 to 32, each once. The
   outcome schema accepts `outputs` only with the reason `outputs_invalid`, and
   `must_understand` may list `/outputs`. In Go, `RunOutcome.Outputs`.
 - The machines log answer may have `truncated`: true when `log` is not the whole console
@@ -1105,8 +1105,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
   API failed), `prebuild_failed` (the build in the run failed: its build, the pull of its base image,
   or the push or verification of the image it built), `next_session_failed` (the
   next-session request after a session failed: Qory Apiary refused it or did not
-  answer) and `outputs_invalid` (qory's output check stopped the run before the push: an
-  output does not match its output type). A `reason` that is not in
+  answer) and `outputs_invalid` (qory's output check stopped the run: an output does not
+  meet its output type). A `reason` that is not in
   the list passes the schema, as a newer qory may send a code that an older reader does
   not know. One of the end codes with a `state` other than `failed` fails, and so does a
   member the schema does not define, such as `message` or `action`. None of them is one
