@@ -80,6 +80,7 @@ var closedDescriptionFixtures = map[string]closedFixture{
 	"description-links-undefined-member.json":                        {"description", "/links/0 additionalProperties"},
 	"description-model-provider-api-undefined-member.json":           {"description", "/roles/model_provider/apis/0 additionalProperties"},
 	"description-model-provider-endpoint-setting-and-path.json":      {"description", "/roles/model_provider/apis/0/endpoint additionalProperties"},
+	"description-model-provider-key-help-undefined-member.json":      {"description", "/roles/model_provider/key_help additionalProperties"},
 	"description-model-provider-model-undefined-member.json":         {"description", "/roles/model_provider/models/0 additionalProperties"},
 	"description-model-provider-oauth-device-undefined-member.json":  {"description", "/roles/model_provider/apis/0/oauth_device additionalProperties"},
 	"description-model-provider-oauth-refresh-undefined-member.json": {"description", "/roles/model_provider/apis/0/oauth_refresh additionalProperties"},

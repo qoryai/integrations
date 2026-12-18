@@ -365,6 +365,7 @@ var closedSites = map[string][]string{
 		"/$defs/api/properties/oauth_refresh", "/$defs/apply", "/$defs/guide_part", "/$defs/link",
 		"/properties/egress_hosts/items/else", "/properties/roles/properties/credential",
 		"/properties/roles/properties/model_provider",
+		"/properties/roles/properties/model_provider/properties/key_help",
 		"/properties/roles/properties/model_provider/properties/models/items",
 		"/properties/roles/properties/source",
 		"/properties/roles/properties/source/properties/change_nouns/additionalProperties",

@@ -116,17 +116,23 @@ Each returns an error that shows which rule the output breaks.
 
 ## Release rule
 
-Every integration publishes releases the same way, so any of them installs by one rule:
+Every integration publishes releases the same way, so any of them installs by one rule.
+For version X.Y.Z, tag `vX.Y.Z` and put these files in one release location, each at
+`<base>/<file>`, where `<base>` is the address the release location serves its files
+from:
 
-- Tag `vX.Y.Z` and publish a GitHub release for it.
-- Attach `<program>_X.Y.Z_<os>_<arch>.tar.gz` for `linux` and `darwin`, `amd64` and
-  `arm64`, with the program at the archive's root.
-- Attach `checksums.txt` with the SHA-256 of each archive.
-- Attach `description.json`, what `<program> describe` prints, and list its SHA-256 in
-  `checksums.txt` too.
-- `<program> describe` reports `"program_version": "X.Y.Z"`.
+- `<program>_X.Y.Z_<os>_<arch>.tar.gz` for `linux` and `darwin`, `amd64` and `arm64`,
+  with the program at the archive's root.
+- `description.json`, what `<program> describe` prints.
+- `checksums.txt`, with the SHA-256 of each archive and of `description.json`.
 
-`release.yml` does all of this for a Go integration.
+`<program> describe` reports `"program_version": "X.Y.Z"`.
+
+A release location is a GitHub release, a GitLab release, a Forgejo release or a plain
+https directory. Qory Apiary installs from a plain https directory only where the
+instance admin allows https sources.
+
+`release.yml` publishes a GitHub release by this rule for a Go integration.
 
 ## Use the workflows
 
