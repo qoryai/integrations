@@ -253,9 +253,9 @@ type Build struct {
 	// target as one image. A build has exactly one of EnvironmentDestination and
 	// EnvironmentImage.
 	EnvironmentImage string `json:"environment_image,omitempty,case:strict"`
-	// LargestPrebuiltImageBytes is the largest size, in decimal bytes, that the target
-	// image of the build may have, at least 1 and within int64. When it is nil, the image
-	// has no size limit.
+	// LargestPrebuiltImageBytes is the largest size, in decimal bytes, of the target's
+	// image before qory adds its layer, at least 1 and within int64. When it is nil, the
+	// image has no size limit.
 	LargestPrebuiltImageBytes *int64 `json:"largest_prebuilt_image_bytes,omitempty,case:strict"`
 }
 
@@ -497,13 +497,13 @@ type HarnessWorkflow struct {
 	// ReviewGroup is the name of the group role whose members' reports a review session
 	// of the workflow needs, such as "reviewers", and empty for none.
 	ReviewGroup string `json:"review_group,omitempty,case:strict"`
-	// RunsLockedChecks is true for a Verify workflow: before the agent of a session of
-	// the workflow starts, qory runs the locked checks that a module declares. It is
-	// false when left out, and a false value is left out of the document.
-	RunsLockedChecks bool `json:"runs_locked_checks,omitempty,case:strict"`
 	// BeforeSession is the step manifest of the workflow's steps before its session,
 	// and nil for none.
 	BeforeSession *HarnessBeforeSession `json:"before_session,omitempty,case:strict"`
+	// Docker is whether each session of a run of the workflow that writes gets a Docker
+	// daemon, in a run whose image allows Docker. Only a workflow whose Access is
+	// "write-no-push" or "write" sets it. A false value is left out of the document.
+	Docker bool `json:"docker,omitempty,case:strict"`
 }
 
 // HarnessBeforeSession is the before_session of a [HarnessWorkflow]: the step manifest
