@@ -466,6 +466,13 @@ change what an existing reader or program relies on, and notes it under Upgradin
   waits for, and `continues`, the run that the run continues.
 - `run.target` of the run diagnostics may have `scope`, the run's target as the `scope` of
   `GET /v1/variables`, such as `example-org/example/tg_0123456789abcdef`.
+- The run diagnostics may have `outputs`, the versions that the run stored, oldest first,
+  with withdrawn versions left out. Each has its `id`, its artifact `type`, and `delivery`:
+  `sent`, `delivered` or `failed`. `delivery` is absent when Qory Apiary has not tried to
+  send the version, as for a kind that the target's adapter does not list. A failed
+  delivery has a `reason`, and may have a `detail`.
+- `run.target` of the run diagnostics may have `change_kinds`, the kinds of change that the
+  target's adapter lists.
 - A description may have `product`, the name of the vendor's product that a person signs
   in with, such as ChatGPT. The `model_provider` role may have `key_help`, the help that Qory
   Apiary shows where a person adds a key: `text`, and optional `command` and `after`. Qory
