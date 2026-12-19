@@ -168,7 +168,7 @@ func TestAnEndCodeIsOnlyWithStateFailed(t *testing.T) {
 }
 
 // TestTheOutcomeHasNoAdviceMember pins that the outcome has the members state, reason,
-// exit_code, outputs and must_understand and no other, in the schema and in [contracts.RunOutcome],
+// exit_code, outputs, fault and must_understand and no other, in the schema and in [contracts.RunOutcome],
 // and that the schema ignores any other member, advice and action texts and end_code among
 // them, and the closed copy refuses it.
 func TestTheOutcomeHasNoAdviceMember(t *testing.T) {
@@ -177,7 +177,7 @@ func TestTheOutcomeHasNoAdviceMember(t *testing.T) {
 		t.Fatal(err)
 	}
 	schemaDoc := doc.(map[string]any)
-	want := []string{"exit_code", "must_understand", "outputs", "reason", "state"}
+	want := []string{"exit_code", "fault", "must_understand", "outputs", "reason", "state"}
 	if got := slices.Sorted(maps.Keys(schemaDoc["properties"].(map[string]any))); !slices.Equal(got, want) {
 		t.Errorf("the schema has the members %v, want %v", got, want)
 	}
@@ -387,6 +387,7 @@ func TestAnInvalidOutcomeFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 		"outcome-exit-code-below-minus-1.json":             func(m map[string]any) { m["exit_code"] = json.Number("-1") },
 		"outcome-outputs-other-reason.json":                func(m map[string]any) { delete(m, "outputs") },
 		"outcome-outputs-no-reason.json":                   func(m map[string]any) { m["reason"] = "outputs_invalid" },
+		"outcome-fault-from-unknown.json":                  func(m map[string]any) { m["fault"].(map[string]any)["from"] = "qory" },
 	}
 	schema := compileRun(t, runSchema("outcome"))
 	n := 0

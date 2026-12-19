@@ -417,7 +417,7 @@ var closedSites = map[string][]string{
 	"run/findings.schema.json":             {"", "/$defs/actor", "/$defs/base_entry", "/$defs/event", "/$defs/finding", "/$defs/place", "/$defs/source"},
 	"run/findings-post.schema.json":        {"", "/$defs/event"},
 	"run/findings-post-answer.schema.json": {"", "/properties/created/items", "/properties/open_blocking/items"},
-	"run/outcome.schema.json":              {""},
+	"run/outcome.schema.json":              {"", "/properties/fault"},
 	"provisioner/claim.schema.json":        {""},
 	"provisioner/claim-answer.schema.json": {""},
 	"provisioner/dispatched.schema.json":   {"", "/properties/external"},
