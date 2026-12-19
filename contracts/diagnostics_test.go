@@ -124,7 +124,7 @@ func TestInvalidDiagnosticsFixturesAreRefused(t *testing.T) {
 		"variable-set-variable-line-feed.json":                {"variable-set", "/value pattern"},
 		"variables-refusal-not-saved-without-field.json":      {"variables-refusal", "/ required field"},
 		"waits-for-variables-empty.json":                      {"diagnostics", "/queue/waits_for_variables minItems"},
-		"waits-for-variables-33-names.json":                   {"diagnostics", "/queue/waits_for_variables maxItems"},
+		"waits-for-variables-64-names.json":                   {"diagnostics", "/queue/waits_for_variables maxItems"},
 	}
 	got := treeFiles(t, contracts.DiagnosticsFS, "fixtures/invalid")
 	if len(got) != len(want) {
