@@ -1131,7 +1131,7 @@ func (a NextSessionAnswer) MarshalJSON() ([]byte, error) {
 }
 
 // RunOutcome is a run's end, run/v1 outcome.schema.json, titled Run end: how the run
-// ended. State, Reason, ExitCode and Outputs are the members of Forager's
+// ended. State, Reason, ExitCode, Outputs and Fault are the members of Forager's
 // dev.qory.run.exited.
 // It is not the body of Forager's run-outcome.schema.json.
 type RunOutcome struct {
@@ -1146,9 +1146,23 @@ type RunOutcome struct {
 	// Outputs lists the name of each output that does not meet its type, only with
 	// Reason [EndCodeOutputsInvalid], and nil for none.
 	Outputs []string `json:"outputs,omitempty,case:strict"`
+	// Fault is the harness module that wrote the fault on which qory closed the run, and
+	// nil for none.
+	Fault *RunFault `json:"fault,omitempty,case:strict"`
 	// MustUnderstand lists the members of the outcome that Qory Apiary must understand,
 	// as JSON Pointers counted from the outcome: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
+}
+
+// RunFault is fault of run/v1 outcome.schema.json: the harness module that wrote the
+// fault on which qory closed the run, and where that module comes from.
+type RunFault struct {
+	// Module is the name of the module, the module of the harness's fault.json.
+	Module string `json:"module,case:strict"`
+	// From is "qory" for a module of the Qory harness, the core module and a module that
+	// qory cannot place included, and "workspace" for a module that the checkout or the
+	// workspace adds.
+	From string `json:"from,case:strict"`
 }
 
 // EndCode is a code that qory sets in [RunOutcome.Reason] to say why a run failed: a code
