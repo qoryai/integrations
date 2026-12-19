@@ -15,6 +15,10 @@
     "workspace": {
       "id": "ws_0123456789abcdef"
     },
+    "target": {
+      "collection": "R_1001",
+      "scope": "example-org/example/tg_0123456789abcdef"
+    },
     "variables": []
   },
   "queue": {

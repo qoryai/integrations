@@ -464,6 +464,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `VariableInvalidRequest`, `VariableNotSaved` and `VariableInUse`.
 - `queue` of the run diagnostics has `waits_for_variables`, the names that the run still
   waits for, and `continues`, the run that the run continues.
+- `run.target` of the run diagnostics may have `scope`, the run's target as the `scope` of
+  `GET /v1/variables`, such as `example-org/example/tg_0123456789abcdef`.
 - A description may have `product`, the name of the vendor's product that a person signs
   in with, such as ChatGPT. The `model_provider` role may have `key_help`, the help that Qory
   Apiary shows where a person adds a key: `text`, and optional `command` and `after`. Qory

@@ -85,6 +85,7 @@ func TestInvalidDiagnosticsFixturesAreRefused(t *testing.T) {
 		"run-model-key-credential-empty.json":                 {"diagnostics", "/run/model_keys/0/credential minLength"},
 		"run-model-key-provider-empty.json":                   {"diagnostics", "/run/model_keys/0/provider minLength"},
 		"run-versions-wrong-type.json":                        {"diagnostics", "/run/qory_version type"},
+		"run-target-scope-without-target-id.json":             {"diagnostics", "/run/target/scope pattern"},
 		"version-2.json":                                      {"diagnostics", "/version const"},
 		"events-without-events-omitted.json":                  {"diagnostics", "/ dependentRequired/events"},
 		"step-without-step-failed.json":                       {"diagnostics", "/preparation/stopped "},
