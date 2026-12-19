@@ -1162,7 +1162,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   newest one the run reported; and `503` `unavailable`, a request that Qory Apiary could
   not complete and that stored nothing, so the same request can be sent again. Another
   code, or `from` `gateway`, fails the schema. A signing header sent twice gets a `400`
-  `bad_request` that is not signed: the gateway returns `502` `control_plane_unavailable`
+  `bad_request` that is not signed: the gateway returns `502` `apiary_unavailable`
   with `from` `gateway` for it, and this schema does not describe it.
 - The gateway sets `retry_after` in a refusal of the next-session request when the
   `Retry-After` header of Qory Apiary's response is whole seconds of at least 1, sent
