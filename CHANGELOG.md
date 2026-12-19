@@ -451,6 +451,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The explore inputs may have `highlight`: Qory Apiary's highlight colour, one CSS colour
+  of 1 to 64 characters, such as `oklch(62% 0.15 70)`. A demo film that the run records
+  draws its click rings in this colour. Without `highlight`, the harness uses its default
+  colour.
 - `run_settings` of the run documents may have `forges`: the forges that the instance
   admin added, 1 to 16, keyed by host, such as `forge.example.com`. Each forge has the
   members of an entry of qory's forge list, all required: `kind`, `name`, `cli`,
