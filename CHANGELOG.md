@@ -469,7 +469,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The run diagnostics may have `outputs`, the versions that the run stored, oldest first,
   with withdrawn versions left out. Each has its `id`, its artifact `type`, and `delivery`:
   `sent`, `delivered` or `failed`, absent when Qory Apiary has not sent it. A failed
-  delivery has the `reason` of the adapter's failure report, and may have its `detail`.
+  delivery has a `reason`, and may have a `detail`.
   `run.target` may have `change_kinds`, the kinds of change that the target's adapter
   lists.
 - A description may have `product`, the name of the vendor's product that a person signs

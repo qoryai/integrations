@@ -936,7 +936,7 @@
           "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/change_kind"
         },
         "delivery": {
-          "description": "How far the delivery went. sent: Qory Apiary sent the version to the target's adapter, which has not replied. delivered: the adapter replied that the target has the version. failed: the adapter reported that it stopped trying, changes-failed.schema.json. Absent when Qory Apiary has not sent the version.",
+          "description": "How far the delivery went. sent: Qory Apiary put the version in the change feed of the target's adapter, which has not replied. delivered: the adapter replied, changes-submitted.schema.json. failed: the adapter reported that it stopped trying, changes-failed.schema.json, or Qory Apiary could not send the version. Absent when Qory Apiary has not sent the version.",
           "type": "string",
           "enum": [
             "delivered",
@@ -945,11 +945,11 @@
           ]
         },
         "reason": {
-          "description": "The reason of the adapter's failure report, such as refused.",
+          "description": "Why the delivery failed, such as refused or target_removed: the reason of the adapter's failure report, or Qory Apiary's reason when it could not send the version.",
           "$ref": "#/$defs/code"
         },
         "detail": {
-          "description": "The detail of the adapter's failure report, the target's words as Qory Apiary stored them; absent when the report has none.",
+          "description": "What failed, as Qory Apiary stored it, such as the detail of the adapter's failure report; absent when there is none.",
           "type": "string",
           "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/text"
         }
