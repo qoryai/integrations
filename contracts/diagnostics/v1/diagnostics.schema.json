@@ -152,6 +152,11 @@
               "description": "The collection's ref, as the adapter's source-collections.schema.json listed it.",
               "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/ref"
             },
+            "scope": {
+              "description": "The run's target as the scope of GET /v1/variables, variables.schema.json, such as example-org/example/tg_0123456789abcdef.",
+              "type": "string",
+              "pattern": "^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?/tg_[0-9a-hjkmnp-tv-z]{16}$"
+            },
             "address": {
               "description": "The address of the place on a system: the host name and the path. Absent when the place has no address.",
               "type": "object",
