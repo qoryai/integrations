@@ -130,6 +130,7 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"documents-run-settings-provider-models-without-model.json":          {"documents", "/run_settings dependentRequired/provider_models"},
 		"documents-run-settings-tier-without-model.json":                     {"documents", "/run_settings/tiers/thinking required model"},
 		"documents-run-settings-effort-empty.json":                           {"documents", "/run_settings/provider_models/0/effort minItems"},
+		"documents-run-settings-forges-without-download-url.json":            {"documents", "/run_settings/forges/forge.example.com required download_url"},
 		"documents-time-limit-minutes-0.json":                                {"documents", "/time_limit_minutes minimum"},
 		"documents-time-limit-minutes-1441.json":                             {"documents", "/time_limit_minutes maximum"},
 		"documents-time-limit-minutes-string.json":                           {"documents", "/time_limit_minutes type"},

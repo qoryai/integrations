@@ -843,6 +843,32 @@ type RunSettings struct {
 	ProviderModels []ProviderModel `json:"provider_models,omitempty,case:strict"`
 	// Tiers is the tier map Qory Apiary resolved for the run.
 	Tiers *Tiers `json:"tiers,omitempty,case:strict"`
+	// Forges are the forges that the instance admin added, 1 to 16, keyed by host, such
+	// as forge.example.com. They are empty when the admin added none. Forges apply to
+	// every session of the run.
+	Forges map[string]Forge `json:"forges,omitempty,case:strict"`
+}
+
+// Forge is one forge of [RunSettings], with the members of an entry of qory's forge
+// list, all required. The host is the key of Forges, not a member.
+type Forge struct {
+	// Kind is the forge's software, a snake_case id such as github, gitlab or forgejo.
+	Kind string `json:"kind,case:strict"`
+	// Name is the forge's name for a person, such as Example Forge.
+	Name string `json:"name,case:strict"`
+	// CLI is the forge's command line program, such as gh; "" for none.
+	CLI string `json:"cli,case:strict"`
+	// CaseFold is true when two repository paths that differ only in case are one
+	// repository.
+	CaseFold bool `json:"case_fold,case:strict"`
+	// SameOwnerReads is true when each read target must have the owner of the run's
+	// first repository.
+	SameOwnerReads bool `json:"same_owner_reads,case:strict"`
+	// PathRule is a regular expression that a repository path matches.
+	PathRule string `json:"path_rule,case:strict"`
+	// DownloadURL is the address of a release file, with the placeholders {host},
+	// {path}, {path_escaped} (the path with each / as %2F), {version} and {file}.
+	DownloadURL string `json:"download_url,case:strict"`
 }
 
 // ModelChoice is a model_choice of the next-session answer, run/v1

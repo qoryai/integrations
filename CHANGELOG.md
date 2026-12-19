@@ -451,6 +451,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- `run_settings` of the run documents may have `forges`: the forges that the instance
+  admin added, 1 to 16, keyed by host, such as `forge.example.com`. Each forge has the
+  members of an entry of qory's forge list, all required: `kind`, `name`, `cli`,
+  `case_fold`, `same_owner_reads`, `path_rule` and `download_url`. qory reads a forge
+  there as it reads its forge list, so a run can use a forge that qory does not list. In
+  Go, `RunSettings.Forges` and `Forge`.
 - The diagnostics contract has the variables and secrets of a scope: an organisation, a
   workspace or a target, as `scope=example-org/example`. `variables.schema.json` is the
   answer to `GET /v1/variables`, signed with a diagnostics key: each name in force, where

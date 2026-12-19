@@ -45,6 +45,7 @@ var closedRunFixtures = map[string]closedFixture{
 	"documents-run-settings-tier-fast.json":                     {"documents", "/run_settings/tiers additionalProperties"},
 	"documents-run-settings-time-limit-minutes.json":            {"documents", "/run_settings additionalProperties"},
 	"documents-run-settings-undefined-member.json":              {"documents", "/run_settings additionalProperties"},
+	"documents-run-settings-forge-undefined-member.json":        {"documents", "/run_settings/forges/forge.example.com additionalProperties"},
 	"documents-run-settings-unknown-tier.json":                  {"documents", "/run_settings/tiers additionalProperties"},
 	"documents-subject-undefined-member.json":                   {"documents", "/subject additionalProperties"},
 	"documents-submit-undefined-member.json":                    {"documents", "/ additionalProperties"},
