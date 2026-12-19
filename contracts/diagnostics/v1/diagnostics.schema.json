@@ -928,7 +928,7 @@
       ],
       "properties": {
         "id": {
-          "description": "The version's id, av_ and 16 lower-case Crockford base32 characters, the change_request_id of its entry in the change feed.",
+          "description": "The version's id, av_ and 16 lower-case Crockford base32 characters, the change_request_id of its entries in the change feed when it is sent.",
           "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/change_request_id"
         },
         "type": {
@@ -936,7 +936,7 @@
           "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/change_kind"
         },
         "delivery": {
-          "description": "How far the delivery went. sent: Qory Apiary put the version in the change feed of the target's adapter, which has not replied. delivered: the adapter replied, changes-submitted.schema.json. failed: the adapter reported that it stopped trying, changes-failed.schema.json, or Qory Apiary could not send the version. Absent when Qory Apiary has not sent the version.",
+          "description": "How far the delivery went. sent: Qory Apiary put the version in the change feed of the target's adapter, which has not replied. delivered: the adapter replied, changes-submitted.schema.json. failed: the adapter reported that it stopped trying, changes-failed.schema.json, or Qory Apiary could not send the version. Absent when Qory Apiary has not tried to send the version, as for a kind that the target's adapter does not list.",
           "type": "string",
           "enum": [
             "delivered",
