@@ -451,6 +451,19 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The diagnostics contract has the variables and secrets of a scope: an organisation, a
+  workspace or a target, as `scope=example-org/example`. `variables.schema.json` is the
+  answer to `GET /v1/variables`, signed with a diagnostics key: each name in force, where
+  it is set, whether it is a secret or locked, and a variable's value, never a secret's.
+  The set, the signed `POST /v1/variables/<name>` with `variable-set.schema.json`, and the
+  unset, the signed `POST /v1/variables/<name>/unset` with `variable-unset.schema.json`,
+  are signed with a member key. `variables-refusal.schema.json` is the refusal of all
+  three. In Go, `VariableList`, `VariableEntry`, `VariableSet`, `VariableUnset`,
+  `VariableRefusal`, `VariablesQueryScope`, the scope values `VariableScopeOrganisation`,
+  `VariableScopeWorkspace` and `VariableScopeTarget`, and the codes
+  `VariableInvalidRequest`, `VariableNotSaved` and `VariableInUse`.
+- `queue` of the run diagnostics has `waits_for_variables`, the names that the run still
+  waits for, and `continues`, the run that the run continues.
 - A description may have `product`, the name of the vendor's product that a person signs
   in with, such as ChatGPT. The `model_provider` role may have `key_help`, the help that Qory
   Apiary shows where a person adds a key: `text`, and optional `command` and `after`. Qory

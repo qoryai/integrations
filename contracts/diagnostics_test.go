@@ -24,6 +24,10 @@ var diagnosticsSchemas = []string{
 	"diagnostics.schema.json",
 	"runs.schema.json",
 	"runs-refusal.schema.json",
+	"variables.schema.json",
+	"variable-set.schema.json",
+	"variable-unset.schema.json",
+	"variables-refusal.schema.json",
 }
 
 // compileDiagnostics compiles a schema of the diagnostics contract, or fails the test.
@@ -112,6 +116,14 @@ func TestInvalidDiagnosticsFixturesAreRefused(t *testing.T) {
 		"runs-refusal-invalid-request-without-parameter.json": {"runs-refusal", "/ required parameter"},
 		"runs-refusal-parameter-with-unauthorized.json":       {"runs-refusal", "/ "},
 		"runs-refusal-parameter-65-characters.json":           {"runs-refusal", "/parameter pattern"},
+		"variables-secret-with-value.json":                    {"variables", "/variables/0 "},
+		"variables-variable-without-value.json":               {"variables", "/variables/0 required value"},
+		"variables-scope-unknown.json":                        {"variables", "/variables/0/scope enum"},
+		"variable-set-secret-empty.json":                      {"variable-set", "/value minLength; /value pattern"},
+		"variable-set-variable-line-feed.json":                {"variable-set", "/value pattern"},
+		"variables-refusal-not-saved-without-field.json":      {"variables-refusal", "/ required field"},
+		"waits-for-variables-empty.json":                      {"diagnostics", "/queue/waits_for_variables minItems"},
+		"waits-for-variables-33-names.json":                   {"diagnostics", "/queue/waits_for_variables maxItems"},
 	}
 	got := treeFiles(t, contracts.DiagnosticsFS, "fixtures/invalid")
 	if len(got) != len(want) {
@@ -202,12 +214,16 @@ func TestDiagnosticsAcceptMembersTheSchemaDoesNotDefine(t *testing.T) {
 // diagnosticsTypes are the Go types of the schemas of the diagnostics contract that
 // have one, each by the name of its fixture folder.
 var diagnosticsTypes = map[string]func() any{
-	"runs":         func() any { return &contracts.RunList{} },
-	"runs-refusal": func() any { return &contracts.RunListRefusal{} },
+	"runs":              func() any { return &contracts.RunList{} },
+	"runs-refusal":      func() any { return &contracts.RunListRefusal{} },
+	"variables":         func() any { return &contracts.VariableList{} },
+	"variable-set":      func() any { return &contracts.VariableSet{} },
+	"variable-unset":    func() any { return &contracts.VariableUnset{} },
+	"variables-refusal": func() any { return &contracts.VariableRefusal{} },
 }
 
-// TestRunListTypesRoundTripTheirFixtures pins that each valid fixture of the run list
-// and its refusal reads into its Go type and is written back as the fixture's bytes,
+// TestRunListTypesRoundTripTheirFixtures pins that each valid fixture of a schema in
+// diagnosticsTypes reads into its Go type and is written back as the fixture's bytes,
 // compacted.
 func TestRunListTypesRoundTripTheirFixtures(t *testing.T) {
 	for dir, newValue := range diagnosticsTypes {
@@ -236,9 +252,9 @@ func TestRunListTypesRoundTripTheirFixtures(t *testing.T) {
 	}
 }
 
-// TestRunListTypesMarshalToTheirSchemas marshals values of the run list's types built
-// in Go, a list with a nil Runs and a refusal for an empty parameter name among them,
-// and validates each against its schema.
+// TestRunListTypesMarshalToTheirSchemas marshals values of the types in diagnosticsTypes
+// built in Go, lists with a nil Runs or Variables and a refusal for an empty parameter
+// name among them, and validates each against its schema.
 func TestRunListTypesMarshalToTheirSchemas(t *testing.T) {
 	next := "rn_0123456789abcdeg"
 	empty := ""
@@ -266,6 +282,17 @@ func TestRunListTypesMarshalToTheirSchemas(t *testing.T) {
 		{"runs-refusal", contracts.RunListRefusal{Error: contracts.RunListInvalidRequest, Parameter: &empty},
 			`{"error":"invalid_request","parameter":""}`},
 		{"runs-refusal", contracts.RunListRefusal{Error: "unauthorized"}, `{"error":"unauthorized"}`},
+		{"variables", contracts.VariableList{}, `{"variables":[]}`},
+		{"variables", contracts.VariableList{Variables: []contracts.VariableEntry{
+			{Name: "TEST_PASSWORD", Scope: contracts.VariableScopeWorkspace, Secret: true},
+			{Name: "TEST_USER", Scope: contracts.VariableScopeTarget, Value: &empty},
+		}},
+			`{"variables":[{"name":"TEST_PASSWORD","scope":"workspace","secret":true,"locked":false},` +
+				`{"name":"TEST_USER","scope":"target","secret":false,"locked":false,"value":""}]}`},
+		{"variable-set", contracts.VariableSet{Version: contracts.Version, Time: "2026-12-01T10:00:00Z"},
+			`{"version":1,"time":"2026-12-01T10:00:00Z","secret":false,"value":""}`},
+		{"variables-refusal", contracts.VariableRefusal{Error: contracts.VariableInvalidRequest},
+			`{"error":"invalid_request"}`},
 	}
 	for _, c := range values {
 		b, err := json.Marshal(c.v)
