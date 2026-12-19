@@ -191,9 +191,15 @@
 // answer to GET /v1/runs, one page of the runs of the instance, the last one created
 // first, and its refusal, runs-refusal.schema.json, [RunListRefusal]. GET /v1/runs and
 // GET /v1/runs/<run id>/diagnostics both take a request signed with a diagnostics key.
-// Version 1 changes only by adding members and row states. Every contract ignores a member
-// that its schema does not define, and the schemas of the diagnostics contract have always
-// done so.
+// It also contains the variables and secrets in force at one scope, variables.schema.json,
+// [VariableList], the body of the 200 answer to GET /v1/variables, signed with a
+// diagnostics key; the body of the set, the POST /v1/variables/<name>,
+// variable-set.schema.json, [VariableSet], and of the unset, the POST
+// /v1/variables/<name>/unset, variable-unset.schema.json, [VariableUnset], both signed with
+// a member key; and their refusal, variables-refusal.schema.json, [VariableRefusal].
+// Version 1 changes only by adding members, codes and row states. Every contract ignores
+// a member that its schema does not define, and the schemas of the diagnostics contract
+// have always done so.
 //
 // Each schema's $id is [Base] followed by the file's path under integration/v1,
 // [ProvisionerBase] followed by its path under provisioner/v1, [RunBase] followed by
