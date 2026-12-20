@@ -1159,9 +1159,9 @@ type RunOutcome struct {
 type RunFault struct {
 	// Module is the name of the module, the module of the harness's fault.json.
 	Module string `json:"module,case:strict"`
-	// From is "qory" for a module of the Qory harness, the core module and a module that
-	// qory cannot place included, and "workspace" for a module that the checkout or the
-	// workspace adds.
+	// From is "qory" when the module, or for core and the modules of a base stack, the
+	// base stack, comes from github.com/qoryai/harness, or when qory's compose does not
+	// list the module, and "workspace" otherwise.
 	From string `json:"from,case:strict"`
 }
 
