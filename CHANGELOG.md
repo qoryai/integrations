@@ -453,10 +453,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 - The run outcome may have `fault`, Forager's member of `dev.qory.run.exited`, when a
   harness module wrote a fault and qory closed the run on it. `fault` has `module`, the
-  name of that module, 1 to 64 characters, and `from`: `qory` for a module of the Qory
-  harness, or `workspace` for a module that the checkout or the workspace adds. Both are
-  required. `must_understand` may list `/fault`, `/fault/module` and `/fault/from`. In Go,
-  `RunOutcome.Fault` and `RunFault`.
+  name of that module, 1 to 64 characters, and `from`: `qory` when the module, or for
+  `core` and a base stack's modules, the base stack, comes from
+  `github.com/qoryai/harness`, or when qory's compose does not list the module;
+  `workspace` otherwise. Both are required. `must_understand` may list `/fault`,
+  `/fault/module` and `/fault/from`. In Go, `RunOutcome.Fault` and `RunFault`.
 - The explore inputs may have `highlight`: Qory Apiary's highlight colour, one CSS colour
   of 1 to 64 characters, such as `oklch(62% 0.15 70)`. A demo film that the run records
   draws its click rings in this colour. Without `highlight`, the harness uses its default
