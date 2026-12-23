@@ -451,6 +451,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- `descriptions/anthropic.json` and `descriptions/claude-subscription.json` list Claude
+  Opus 5.6 and Claude Sonnet 5.6, each with the `effort` values `low`, `medium`, `high`,
+  `xhigh` and `max`. Claude Opus 5.5 stays the default model of a new provider.
 - The run outcome may have `fault`, Forager's member of `dev.qory.run.exited`, when a
   harness module wrote a fault and qory closed the run on it. `fault` has `module`, the
   name of that module, 1 to 64 characters, and `from`: `qory` when the module, or for
