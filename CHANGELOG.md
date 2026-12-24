@@ -1141,7 +1141,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `.qory/` when the session has no plan, unless the scope check that the harness module
   declares in `scope_checks` allows it), `push_key_found` (a commit of the session adds
   a key or a value of the run's secrets, or the commits are too large to verify, so qory
-  pushed nothing),
+  did not push all of them),
   `run_documents_invalid` (the run's documents, or the response to the run code, fail
   qory's validation), `harness_invalid` (the harness that the run composes cannot be
   used), `machine_setup_invalid` (the machine cannot run the step, or has no registry),
