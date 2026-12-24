@@ -1197,7 +1197,7 @@ const (
 	// harness module declares in `scope_checks` allows it.
 	EndCodePushScopeRefused EndCode = "push_scope_refused"
 	// EndCodePushKeyFound: a commit of the session adds a key or a value of the run's
-	// secrets, or the commits are too large to verify, so qory pushed nothing.
+	// secrets, or the commits are too large to verify, so qory did not push all of them.
 	EndCodePushKeyFound EndCode = "push_key_found"
 	// EndCodeRunDocumentsInvalid: the run's documents, or the response to the run code, fail
 	// qory's validation.
