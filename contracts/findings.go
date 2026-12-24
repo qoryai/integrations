@@ -65,7 +65,8 @@ type Finding struct {
 	Target Target `json:"target,case:strict"`
 	// Stage is the id of the stage that owns the finding, such as st_8w3k0q9t2v, as
 	// [RunProcess.Stage] has it: its re-check closes the finding, and an open blocking
-	// finding of the stage refuses the verdict "passed" of the stage.
+	// finding of the stage refuses the verdict "passed" of the stage while no later entry
+	// of the stage's sequence would run.
 	Stage    string        `json:"stage,case:strict"`
 	Source   FindingSource `json:"source,case:strict"`
 	Severity string        `json:"severity,case:strict"`
@@ -282,9 +283,10 @@ type FindingsOpenBlocking struct {
 // refusal, with From "apiary". Error is "invalid_request" (400, with Names),
 // "not_found" (404), "base_changed" (409) or "open_blocking_findings" (409). The code
 // open_blocking_findings answers a verdict "passed" of a stage while the stage owns an open
-// blocking finding: Stage is the stage id, Findings are the ids of up to 50 such findings,
-// and Message is set. The first line of Message has the stage id, then the name of the
-// stage in brackets, which Qory Apiary adds from the process file.
+// blocking finding and no later entry of its sequence would run: Stage is the stage id,
+// Findings are the ids of up to 50 such findings, and Message is set. The first line of
+// Message has the stage id, then the name of the stage in brackets, which Qory Apiary
+// adds from the process file.
 type FindingsRefusal struct {
 	Error    string   `json:"error,case:strict"`
 	Names    []string `json:"names,omitempty,case:strict"`

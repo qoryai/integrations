@@ -954,9 +954,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   in Qory Apiary) and each target. The answer has the
   id of each raise and the open blocking count of each stage. Qory Apiary refuses a verdict
   `passed` with `open_blocking_findings` (409, with `stage`, up to 50 `findings` and `message`) while
-  the stage owns an open blocking finding. In Go: `Findings`, `Finding`, `FindingEvent`,
-  `FindingsPost`, `FindingsPostAnswer` and `FindingsRefusal`, with `Check` methods.
-  `findings`, `findings-post` and `findings-post-answer` have a closed copy.
+  the stage owns an open blocking finding and no later entry of its sequence would run. In
+  Go: `Findings`, `Finding`, `FindingEvent`, `FindingsPost`, `FindingsPostAnswer` and
+  `FindingsRefusal`, with `Check` methods. `findings`, `findings-post` and
+  `findings-post-answer` have a closed copy.
 - `$defs/harness_workflow` of `documents.schema.json` has `review_group`, optional, as a
   workflow has it in `qory-stack.yaml`: the name of the group role whose members' reports
   a review session of the workflow needs, one path segment with no slash, backslash, `@`
