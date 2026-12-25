@@ -498,17 +498,18 @@ const (
 // ChangeRequestID, ChangeKind, Target, Ref (the item's ref, empty when the work item came
 // from no item), Title, Text, Previous (nil on the first entry of the first version, and
 // on an entry that follows a change request that was accepted or closed), Data, the part
-// that the artifact type of ChangeKind defines, which marshals as {} when nil, and
-// HandedOver. HandedOver is false when the change request is still being worked on and
+// that the artifact type of ChangeKind defines, which marshals as {} when nil,
+// Verification (nil when Qory Apiary has no outcome to report), and HandedOver.
+// HandedOver is false when the change request is still being worked on and
 // true when it is handed over for people to review, and it marshals when it is false.
 //
 // Qory Apiary may write the entry of a version again, later in the feed, when only
-// HandedOver changed, and only after it has the reply or the failure report of the entry
-// before it. While it waits, a fact that changes more than once is written once, with its
-// newest value, and not at all when that value equals the last one written. The entry
-// written again has the same ChangeRequestID, Target, Title, Text and Data, and its
-// Previous has the Title of the entry before it and the newest Address that the adapter
-// reported for this change request, from any earlier entry.
+// HandedOver or Verification changed, and only after it has the reply or the failure
+// report of the entry before it. While it waits, a fact that changes more than once is
+// written once, with its newest value, and not at all when that value equals the last one
+// written. The entry written again has the same ChangeRequestID, Target, Title, Text and
+// Data, and its Previous has the Title of the entry before it and the newest Address that
+// the adapter reported for this change request, from any earlier entry.
 //
 // A change_request entry marshals with the members of its kind alone. A reader skips
 // and acknowledges an entry whose Kind its revision does not define, and applies nothing
@@ -552,6 +553,11 @@ type Change struct {
 	// too, because the schema requires it.
 	HandedOver bool `json:"handed_over,case:strict"`
 
+	// Verification is a member of a change_request entry only. It is nil when Qory Apiary
+	// has no outcome to report, and the adapter then leaves the outcome in its comment as
+	// it is.
+	Verification *ChangeVerification `json:"verification,omitempty,case:strict"`
+
 	// MustUnderstand lists the members of the entry that the adapter must understand, as
 	// JSON Pointers counted from the entry: see [CheckChangeMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
@@ -576,6 +582,54 @@ type ChangeAddress struct {
 type ChangePrevious struct {
 	Title   string         `json:"title,omitempty,case:strict"`
 	Address *ChangeAddress `json:"address,omitempty,case:strict"`
+}
+
+// The states of a [VerifiedCriterion].
+const (
+	CriterionMet    = "met"
+	CriterionNotMet = "not_met"
+)
+
+// The kinds of a [CriterionProof]. ProofRecord is any proof other than a picture or a film,
+// such as the page of the verification in Qory Apiary.
+const (
+	ProofPicture = "picture"
+	ProofFilm    = "film"
+	ProofRecord  = "record"
+)
+
+// ChangeVerification is the outcome of checking a change request against the acceptance
+// criteria of its work item. Version is the exact version of the target that was checked,
+// such as a commit for a repository. URL is the work item's page in Qory Apiary, https, or
+// http to a loopback address only. Criteria has at least one entry. LookAt is what a person
+// looks at before they accept the work, at most 6 sentences on one line each; it is left out
+// when nil and marshals as [] when empty.
+//
+// The adapter keeps one comment with the outcome in Verification on the change request at
+// the target, and edits that comment when the outcome changes. An entry without Verification
+// leaves the outcome in the comment as it is. When the change request at the target has
+// changed since Version, also by a person, the comment says that newer changes have not been
+// verified. The adapter never reports this comment back as a work item event.
+type ChangeVerification struct {
+	Version  string              `json:"version,case:strict"`
+	URL      string              `json:"url,case:strict"`
+	Criteria []VerifiedCriterion `json:"criteria,case:strict"`
+	LookAt   []string            `json:"look_at,omitzero,case:strict"`
+}
+
+// VerifiedCriterion is one acceptance criterion: its Text, plain text that may have line
+// breaks, its State, [CriterionMet] or [CriterionNotMet], and at least one Proof.
+type VerifiedCriterion struct {
+	Text  string           `json:"text,case:strict"`
+	State string           `json:"state,case:strict"`
+	Proof []CriterionProof `json:"proof,case:strict"`
+}
+
+// CriterionProof is the address of what shows the result of a criterion, by the rule of the
+// URL of a [ChangeVerification], and its Kind, [ProofPicture], [ProofFilm] or [ProofRecord].
+type CriterionProof struct {
+	URL  string `json:"url,case:strict"`
+	Kind string `json:"kind,case:strict"`
 }
 
 // The members of each kind of entry, as the schema defines them. MarshalJSON writes them,
@@ -622,17 +676,18 @@ type (
 		MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 	}
 	changeRequestEntry struct {
-		Kind            string          `json:"kind,case:strict"`
-		ChangeRequestID string          `json:"change_request_id,case:strict"`
-		ChangeKind      string          `json:"change_kind,case:strict"`
-		Target          *Target         `json:"target,case:strict"`
-		Ref             string          `json:"ref,omitempty,case:strict"`
-		Title           string          `json:"title,case:strict"`
-		Text            string          `json:"text,case:strict"`
-		HandedOver      bool            `json:"handed_over,case:strict"`
-		Previous        *ChangePrevious `json:"previous,omitempty,case:strict"`
-		Data            json.RawMessage `json:"data,case:strict"`
-		MustUnderstand  []string        `json:"must_understand,omitempty,case:strict"`
+		Kind            string              `json:"kind,case:strict"`
+		ChangeRequestID string              `json:"change_request_id,case:strict"`
+		ChangeKind      string              `json:"change_kind,case:strict"`
+		Target          *Target             `json:"target,case:strict"`
+		Ref             string              `json:"ref,omitempty,case:strict"`
+		Title           string              `json:"title,case:strict"`
+		Text            string              `json:"text,case:strict"`
+		HandedOver      bool                `json:"handed_over,case:strict"`
+		Previous        *ChangePrevious     `json:"previous,omitempty,case:strict"`
+		Verification    *ChangeVerification `json:"verification,omitempty,case:strict"`
+		Data            json.RawMessage     `json:"data,case:strict"`
+		MustUnderstand  []string            `json:"must_understand,omitempty,case:strict"`
 	}
 )
 
@@ -708,7 +763,7 @@ func (c Change) MarshalJSON() ([]byte, error) {
 		if data == nil {
 			data = json.RawMessage("{}")
 		}
-		return json.Marshal(changeRequestEntry{c.Kind, c.ChangeRequestID, c.ChangeKind, c.Target, c.Ref, c.Title, c.Text, c.HandedOver, c.Previous, data, c.MustUnderstand})
+		return json.Marshal(changeRequestEntry{c.Kind, c.ChangeRequestID, c.ChangeKind, c.Target, c.Ref, c.Title, c.Text, c.HandedOver, c.Previous, c.Verification, data, c.MustUnderstand})
 	}
 	return nil, fmt.Errorf("the change feed defines no kind %q", c.Kind)
 }
@@ -847,9 +902,10 @@ const (
 // both left out when the entry asks for no change at the target. ChangeRequestID with
 // Target.Collection identifies a version, and an entry written again has the same pair, so a
 // reply belongs to the newest entry written with that pair. A reply repeated for the same
-// entry changes nothing. For an entry that differs from the one before only in HandedOver,
-// the Action is [ChangeUpdated] when the adapter changed the state of the change request at
-// the target, and [ChangeKept] when nothing changed. Data is the result that the kind
+// entry changes nothing. For an entry that differs from the one before only in HandedOver
+// or Verification, the Action is [ChangeUpdated] when the adapter changed the state of the
+// change request at the target or its comment with the outcome of the verification, and
+// [ChangeKept] when nothing changed. Data is the result that the kind
 // defines, which this contract does not describe, and is left out when nil. Applied lists
 // what the adapter changed at the target, 1 to 100 items in the order the kind defines, and
 // is left out when nil. A reply with Applied has Action [ChangeCreated] or [ChangeUpdated].
