@@ -451,6 +451,13 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- A `change_request` entry may have `verification`, the outcome of checking the change
+  request against the acceptance criteria. It has the `version` that was checked, the `url`
+  of the work item, `criteria`, each with `text`, `state` and `proof`, and an optional
+  `look_at`. The adapter keeps one comment with the outcome on the change request. Qory
+  Apiary may write the entry of a version again when only `handed_over` or `verification`
+  changed. `must_understand` takes `/verification` and the members below it. In Go,
+  `Change.Verification`, `ChangeVerification`, `VerifiedCriterion` and `CriterionProof`.
 - `descriptions/anthropic.json` and `descriptions/claude-subscription.json` list Claude
   Opus 5.6 and Claude Sonnet 5.6, each with the `effort` values `low`, `medium`, `high`,
   `xhigh` and `max`. Claude Opus 5.5 stays the default model of a new provider.
@@ -705,12 +712,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
     worked on, and `true` means it is handed over for people to review. The adapter applies
     the fact by the rules of its system, and the schema gives an example. `must_understand`
     takes `/handed_over`.
-  - Qory Apiary may write the entry of a version again when only `handed_over` changed,
-    and only after it has the reply or the failure report of the entry before it. While it
-    waits, a fact that changes more than once is written once, with its newest value, and
-    not at all when that value equals the last one written. The entry has the same
-    `change_request_id`, `target`, `title`, `text` and `data`, and its `previous` has the
-    `title` and the `address` of the entry before it.
+  - Qory Apiary may write the entry of a version again when only `handed_over` or
+    `verification` changed, and only after it has the reply or the failure report of the
+    entry before it. While it waits, a fact that changes more than once is written once,
+    with its newest value, and not at all when that value equals the last one written. The
+    entry has the same `change_request_id`, `target`, `title`, `text` and `data`, and its
+    `previous` has the `title` and the `address` of the entry before it.
   - `change_request_id` with `target.collection` identifies a version, and an entry written
     again has the same pair. A reply or a failure report belongs to the newest entry written,
     and the adapter sends it before it takes the next entry of that `target.collection`.
@@ -1014,7 +1021,7 @@ change what an existing reader or program relies on, and notes it under Upgradin
   through a sign-in that Qory Apiary makes with OpenAI's device code."
 - The change feed has the entry kind `change_request` (`changes.schema.json`). Qory Apiary
   writes one for each target of each change request version that a run
-  stores, and may write it again when only `handed_over` changed. It writes it in the feed of the adapter of the target's collection, and the
+  stores, and may write it again when only `handed_over` or `verification` changed. It writes it in the feed of the adapter of the target's collection, and the
   adapter applies the change there. The entry is the same for every type of workspace and
   every kind of change. Examples are a reply to a customer, a bid change for a campaign,
   and a pull request for a repository. It has these members:
@@ -1833,8 +1840,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
   version ids and those of the entries after it for the same `target.collection`, up to the next
   entry with no `previous`, name that change request. An entry of a version is not written again
   while its change request is accepted or closed. When the change request is opened again, the
-  entry of its newest version is written again if `handed_over` now differs from the value last
-  written.
+  entry of its newest version is written again if `handed_over` or `verification` now differs
+  from the value last written.
 
 ### Removed
 
