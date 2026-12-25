@@ -379,7 +379,7 @@ var closedSites = map[string][]string{
 	"integration/changes.schema.json":                   {"", "/$defs/change_request", "/$defs/change_request/properties/previous", "/$defs/change_request/properties/verification", "/$defs/change_request/properties/verification/properties/criteria/items", "/$defs/change_request/properties/verification/properties/criteria/items/properties/proof/items", "/$defs/collection", "/$defs/comment", "/$defs/grant", "/$defs/sync", "/$defs/watch", "/$defs/work_item"},
 	"integration/changes-submitted.schema.json":         {"", "/properties/applied/items"},
 	"integration/changes-failed.schema.json":            {""},
-	"integration/work-item-events.schema.json":          {"", "/properties/change_ref", "/properties/comment"},
+	"integration/work-item-events.schema.json":          {"", "/properties/change_ref", "/properties/comment", "/properties/failed_checks/items"},
 	"integration/source-items.schema.json":              {"", "/$defs/item"},
 	"integration/changes-seen.schema.json":              {"", "/$defs/change"},
 	"integration/adapter-secrets.schema.json":           {"", "/properties/sealed"},
