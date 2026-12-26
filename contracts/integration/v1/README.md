@@ -331,8 +331,9 @@ An adapter that receives webhooks from its system runs as a server. It takes the
 setting `webhook_url`, in the environment `QORY_<ADAPTER>_WEBHOOK_URL`, such as
 `QORY_GITHUB_WEBHOOK_URL`: the full `https` address, with no query, to which the system
 sends them. The adapter receives at the path of that address. It refuses a `webhook_url`
-whose path it uses for something else, such as `/setup`. Left out or empty, the address is
-the adapter's public address followed by its webhook path.
+whose path it uses for something else, such as `/setup`. Left out, or with an empty
+environment variable, the address is the adapter's public address followed by its webhook
+path.
 
 An install can then have one public address for the webhooks of all adapters, with a path
 for each, such as `https://hooks.example.com/webhooks/github` and
