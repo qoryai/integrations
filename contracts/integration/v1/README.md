@@ -325,15 +325,30 @@ Examples, with example hosts. In each, the reference is on the system of its ent
   links to `https://ads.example.com/console/profile-5521/campaign-9/keywords/30417`, the
   keyword in the advertising console.
 
+## Settings of an adapter that runs as a server
+
+An install, not a reader, starts an adapter that runs as a server. The adapter reads
+each setting `<setting>` from the environment variable `QORY_<ADAPTER>_<SETTING>`, with both
+names in upper case, such as `QORY_GITHUB_LISTEN`. An empty variable counts as left out.
+
+| Setting | Required | Meaning |
+|---|---|---|
+| `listen` | yes | the address and port on which the adapter listens with plain HTTP, such as `:8080` |
+| `state_dir` | yes | the folder in which the adapter keeps its state |
+| `public_url` | yes | the adapter's public address, `https` with no path, such as `https://github.example.com` |
+| `apiary_url` | yes | Qory Apiary's address, `https` with no path, to which the adapter sends its requests |
+| `call_url` | no | the address at which Qory Apiary calls the adapter: `<public_url>/v1/calls/`. Left out, Qory Apiary makes no calls to the adapter |
+| `enrolment_code_file` | no | a file with the adapter's enrolment code on one line. An adapter that is not enrolled yet enrols with this code when it starts. Leave it out only for an adapter that has an enrolment |
+| `webhook_url` | no | the address to which the system sends webhooks, see [Webhooks](#webhooks) |
+| `state_copy_dir` | no | an existing folder, not `state_dir`, to which the adapter copies its state for a backup. Left out, the adapter makes no copy |
+
 ## Webhooks
 
 An adapter that receives webhooks from its system runs as a server. It takes the optional
-setting `webhook_url`, in the environment `QORY_<ADAPTER>_WEBHOOK_URL`, such as
-`QORY_GITHUB_WEBHOOK_URL`: the full `https` address, with no query, to which the system
-sends them. The adapter receives at the path of that address. It refuses a `webhook_url`
-whose path it uses for something else, such as `/setup`. Left out, or with an empty
-environment variable, the address is the adapter's public address followed by its webhook
-path.
+setting `webhook_url`: the full `https` address, with no query, to which the system sends
+them. The adapter receives at the path of that address. It refuses a `webhook_url` whose
+path it uses for something else, such as `/setup`. Left out, the address is `public_url`
+followed by the adapter's webhook path.
 
 An install can then have one public address for the webhooks of all adapters, with a path
 for each, such as `https://hooks.example.com/webhooks/github` and
