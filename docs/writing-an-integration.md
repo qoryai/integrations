@@ -39,7 +39,7 @@ The integration contract defines `credential`. A reader expands the roles it kno
   - the domains it works with,
   - its settings, as a JSON Schema,
   - the roles it plays.
-- Every role is started the same way:
+- Every role that a reader starts is started the same way:
 
   ```sh
   # <json>: the settings, one word of the command line
