@@ -202,7 +202,6 @@ func TestInvalidAdapterFixturesAreRefused(t *testing.T) {
 		"changes-change-request-verification-criterion-without-state.json":      {"changes", "/changes/0/verification/criteria/0 required state"},
 		"changes-change-request-verification-criterion-state-person.json":       {"changes", "/changes/0/verification/criteria/0/state enum"},
 		"changes-change-request-verification-criterion-without-proof.json":      {"changes", "/changes/0/verification/criteria/0 required proof"},
-		"changes-change-request-verification-proof-empty.json":                  {"changes", "/changes/0/verification/criteria/0/proof minItems"},
 		"changes-change-request-verification-proof-without-url.json":            {"changes", "/changes/0/verification/criteria/0/proof/0 required url"},
 		"changes-change-request-verification-proof-without-kind.json":           {"changes", "/changes/0/verification/criteria/0/proof/0 required kind"},
 		"changes-change-request-verification-proof-kind-file.json":              {"changes", "/changes/0/verification/criteria/0/proof/0/kind enum"},

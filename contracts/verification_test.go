@@ -51,3 +51,15 @@ func TestAVerificationReadsAndWritesBack(t *testing.T) {
 		}
 	}
 }
+
+// TestANilProofIsWrittenAsAnEmptyList pins that a criterion with a nil Proof is written
+// with proof as [], which the schema accepts, and not as null.
+func TestANilProofIsWrittenAsAnEmptyList(t *testing.T) {
+	b, err := json.Marshal(contracts.VerifiedCriterion{Text: "The page loads.", State: contracts.CriterionMet})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"text":"The page loads.","state":"met","proof":[]}`; string(b) != want {
+		t.Errorf("the criterion is written as %s, want %s", b, want)
+	}
+}
