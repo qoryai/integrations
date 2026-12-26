@@ -618,11 +618,21 @@ type ChangeVerification struct {
 }
 
 // VerifiedCriterion is one acceptance criterion: its Text, plain text that may have line
-// breaks, its State, [CriterionMet] or [CriterionNotMet], and at least one Proof.
+// breaks, its State, [CriterionMet] or [CriterionNotMet], and its Proof, possibly none:
+// the adapter then writes no link for the criterion. A nil Proof marshals as an empty list.
 type VerifiedCriterion struct {
 	Text  string           `json:"text,case:strict"`
 	State string           `json:"state,case:strict"`
 	Proof []CriterionProof `json:"proof,case:strict"`
+}
+
+// MarshalJSON writes the criterion, a nil Proof as an empty list.
+func (c VerifiedCriterion) MarshalJSON() ([]byte, error) {
+	type plain VerifiedCriterion
+	if c.Proof == nil {
+		c.Proof = []CriterionProof{}
+	}
+	return json.Marshal(plain(c))
 }
 
 // CriterionProof is the address of what shows the result of a criterion, by the rule of the

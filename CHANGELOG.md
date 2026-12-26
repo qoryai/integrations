@@ -453,8 +453,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 - A `change_request` entry may have `verification`, the outcome of checking the change
   request against the acceptance criteria. It has the `version` that was checked, the `url`
-  of the work item, `criteria`, each with `text`, `state` and `proof`, and an optional
-  `look_at`. The adapter keeps one comment with the outcome on the change request. Qory
+  of the work item, `criteria`, each with `text`, `state` and a `proof` list, possibly
+  empty, and an optional `look_at`.
+  The adapter keeps one comment with the outcome on the change request. Qory
   Apiary may write the entry of a version again when only `handed_over` or `verification`
   changed. `must_understand` takes `/verification` and the members below it. In Go,
   `Change.Verification`, `ChangeVerification`, `VerifiedCriterion` and `CriterionProof`.
