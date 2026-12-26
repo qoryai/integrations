@@ -451,6 +451,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- An adapter that receives webhooks takes the optional setting `webhook_url`, in the
+  environment `QORY_<ADAPTER>_WEBHOOK_URL`: the full `https` address to which its system
+  sends them. One public address can then receive the webhooks of all adapters.
 - A `change.checks_failed` work item event with `state` `open` may have `failed_checks`, 1 to
   5 of the checks that failed, for the run that repairs them. Each has its `name` and an
   optional `log`, the end of the output of the step that failed, at most 65536 characters.
