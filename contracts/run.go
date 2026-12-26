@@ -40,11 +40,11 @@ const MaxInputs = 768 << 10
 // Workflow, and runs the workflow named in Workflow. Build is optional and set only with
 // Target: a run with Build builds the environment image of its target, as [Build]
 // describes. The documents are the documents of session 1: its Workflow, RunSettings,
-// TimeLimitMinutes, TypeSettings and Inputs. Qory Apiary sets SharedRun for every run with
-// Access "write" at a stage (a run whose documents have Process), for a run of a stage
-// that its process marks for it, for a run of a work item that has a change request, and
-// for every run whose ChangeRequests lists one, an Explore run included, and not for any
-// other run. StartedBy is set only with Trigger.
+// TimeLimitMinutes, SessionAccess, TypeSettings and Inputs. Qory Apiary sets SharedRun
+// for every run with Access "write" at a stage (a run whose documents have Process), for
+// a run of a stage that its process marks for it, for a run of a work item that has a
+// change request, and for every run whose ChangeRequests lists one, an Explore run
+// included, and not for any other run. StartedBy is set only with Trigger.
 // With SharedRun, qory first sends the session-0 request. When the answer to it sets a
 // first session whose workflow is not the Workflow of the documents, the Workflow of the
 // documents does not run, and the answer's session is session 1. With SharedRun, qory
@@ -67,7 +67,8 @@ type Documents struct {
 	// a write credential for each collection that it writes, the run sends the agent's
 	// changes to the target, and only a run with "write" may have Deliver. On a target
 	// that is a repository, the copy is a checkout and a change is a commit. The
-	// machine's credential integration narrows the run's access to it.
+	// machine's credential integration narrows the run's access to it. Access is the
+	// level of the run, and SessionAccess can lower one session of the run below it.
 	Access string  `json:"access,omitempty,case:strict"`
 	Target *Target `json:"target,omitempty,case:strict"`
 	// ReadTargets are the places that the run only reads, 0 to [MaxReadTargets] of them.
@@ -145,6 +146,9 @@ type Documents struct {
 	// the session decides it. To hold the merge before session 1 and after it, the
 	// documents and the answer to the session-0 request both set BaseHeld.
 	BaseHeld bool `json:"base_held,omitempty,case:strict"`
+	// SessionAccess is the most that session 1 may do on the target, "read" or
+	// "write-no-push": see documents.schema.json.
+	SessionAccess string `json:"session_access,omitempty,case:strict"`
 	// TypeSettings is the type_settings object of session 1, the settings that belong to
 	// the type of the workspace. It is a JSON object whose members this contract does not
 	// list: the process of the workspace type registers its schema, and the schema of
@@ -1017,10 +1021,10 @@ const (
 // [NextSessionKindSession], or the end of the run, with Next [NextSessionKindEnd] and no
 // member of the session shape. The session shape has Session, Workflow, TimeLimitMinutes
 // and Inputs, and optionally TypeSettings, ModelChoice, ModelProviderCredentialName,
-// BaseHeld, Process, Subject, Trigger and StartedBy. A session that the answer starts is
-// for the same process and subject as the run, so Qory Apiary sends Process, Subject,
-// Trigger and StartedBy equal to those of the run's [Documents]. Each one that is empty is
-// that member of the run's documents.
+// BaseHeld, SessionAccess, Process, Subject, Trigger and StartedBy. A session that the
+// answer starts is for the same process and subject as the run, so Qory Apiary sends
+// Process, Subject, Trigger and StartedBy equal to those of the run's [Documents]. Each one
+// that is empty is that member of the run's documents.
 // MarshalJSON writes the members of the shape that Next selects, and no member of the
 // other shape. Reading takes the members of either shape and leaves the others at their
 // zero values.
@@ -1066,6 +1070,10 @@ type NextSessionAnswer struct {
 	// of the session. It is a member of the session shape: an answer with Next
 	// [NextSessionKindEnd] does not write it.
 	BaseHeld bool `json:"base_held,omitempty,case:strict"`
+	// SessionAccess is the most that the session may do on the target, "read" or
+	// "write-no-push", as [Documents.SessionAccess]. An answer in which it is empty clears
+	// the one before.
+	SessionAccess string `json:"session_access,omitempty,case:strict"`
 	// Process is the process and the stage of the session, equal to [Documents.Process],
 	// and nil for that of the documents.
 	Process *RunProcess `json:"process,omitempty,case:strict"`
@@ -1093,9 +1101,10 @@ const (
 // MarshalJSON writes a. For Next "end" it writes {"next":"end"}, and MustUnderstand when
 // it is not empty, and nothing else. For Next "session" it writes the members of the
 // session shape, and MustUnderstand when it is not empty, writes type_settings,
-// process, subject, trigger and started_by when each is set, and writes base_held only
-// when it is true. It returns an error for any other Next, the empty Next included, and
-// for a session answer whose Inputs is empty, which would be written as null.
+// session_access, process, subject, trigger and started_by when each is set, and
+// writes base_held only when it is true. It returns an error for any other Next, the empty
+// Next included, and for a session answer whose Inputs is empty, which would be written as
+// null.
 func (a NextSessionAnswer) MarshalJSON() ([]byte, error) {
 	switch a.Next {
 	case NextSessionKindEnd:
@@ -1120,13 +1129,14 @@ func (a NextSessionAnswer) MarshalJSON() ([]byte, error) {
 		TypeSettings                json.RawMessage `json:"type_settings,omitempty,case:strict"`
 		Inputs                      json.RawMessage `json:"inputs,case:strict"`
 		BaseHeld                    bool            `json:"base_held,omitempty,case:strict"`
+		SessionAccess               string          `json:"session_access,omitempty,case:strict"`
 		Process                     *RunProcess     `json:"process,omitempty,case:strict"`
 		Subject                     *Subject        `json:"subject,omitempty,case:strict"`
 		Trigger                     string          `json:"trigger,omitempty,case:strict"`
 		StartedBy                   *StartedBy      `json:"started_by,omitempty,case:strict"`
 		MustUnderstand              []string        `json:"must_understand,omitempty,case:strict"`
 	}{a.Next, a.Session, a.Workflow, a.ModelChoice, a.ModelProviderCredentialName,
-		a.TimeLimitMinutes, a.TypeSettings, a.Inputs, a.BaseHeld, a.Process, a.Subject,
+		a.TimeLimitMinutes, a.TypeSettings, a.Inputs, a.BaseHeld, a.SessionAccess, a.Process, a.Subject,
 		a.Trigger, a.StartedBy, a.MustUnderstand})
 }
 

@@ -451,6 +451,16 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The run documents and the next-session answer may have `session_access`, `read` or
+  `write-no-push`: the most that one session may do on the target. `access` stays the level of
+  the run. One session of a run can then change the target, and the next only check the
+  change. In the run documents, `session_access` is for session 1, and needs `access` and
+  `shared_run` `true`. Without `session_access`, only the level of its workflow in the harness
+  can lower the session below `access`, and an answer without it clears the one before. An
+  answer with `next` `end` and `session_access` is refused. Qory Apiary lists
+  `/session_access` in `must_understand` whenever it sends the member, so a qory that does not
+  define it refuses the session. In Go, `Documents.SessionAccess` and
+  `NextSessionAnswer.SessionAccess`.
 - An adapter that receives webhooks takes the optional setting `webhook_url`, in the
   environment `QORY_<ADAPTER>_WEBHOOK_URL`: the full `https` address to which its system
   sends them. One public address can then receive the webhooks of all adapters.

@@ -138,12 +138,17 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"documents-base-held-string.json":                                    {"documents", "/base_held type"},
 		"documents-base-held-null.json":                                      {"documents", "/base_held type"},
 		"documents-must-understand-base-hel.json":                            {"documents", "/must_understand/0 pattern"},
+		"documents-session-access-write.json":                                {"documents", "/session_access enum"},
+		"documents-session-access-without-access.json":                       {"documents", "/ dependentRequired/session_access"},
+		"documents-session-access-without-shared-run.json":                   {"documents", "/ dependentRequired/session_access"},
 		"documents-type-settings-string.json":                                {"documents", "/type_settings type"},
 		"next-session-answer-both-shapes.json":                               {"next-session-answer", "/next const; / "},
 		"next-session-answer-base-held-string.json":                          {"next-session-answer", "/base_held type; /next const; / "},
 		"next-session-answer-base-held-null.json":                            {"next-session-answer", "/base_held type; /next const; / "},
 		"next-session-answer-end-with-base-held.json":                        {"next-session-answer", "/ required session,workflow,time_limit_minutes,inputs; /next const; / "},
 		"next-session-answer-must-understand-base-hel.json":                  {"next-session-answer", "/must_understand/0 pattern; /must_understand/0 pattern; /next const; / "},
+		"next-session-answer-session-access-write.json":                      {"next-session-answer", "/session_access enum; /next const; / "},
+		"next-session-answer-end-with-session-access.json":                   {"next-session-answer", "/ required session,workflow,time_limit_minutes,inputs; /next const; / "},
 		"next-session-answer-end-with-workflow.json":                         {"next-session-answer", "/ required session,time_limit_minutes,inputs; /next const; / "},
 		"next-session-answer-inputs-without-version.json":                    {"next-session-answer", "/inputs required version; /next const; / "},
 		"next-session-answer-model-choice-effort-without-model.json":         {"next-session-answer", "/model_choice dependentRequired/provider_models; /model_choice dependentRequired/effort; /model_choice dependentRequired/tiers; /next const; / "},
@@ -604,6 +609,35 @@ func TestADeliverIsRefusedForOneRuleAlone(t *testing.T) {
 		if err := schema.Validate(doc); err != nil {
 			t.Errorf("%s, corrected, is refused: %v", c.fixture, err)
 		}
+	}
+}
+
+// TestASessionAccessIsRefusedForOneRuleAlone pins that run documents with session_access are
+// refused with the value write, without access and without shared_run true, and for that
+// alone: the same documents with the rule met are accepted.
+func TestASessionAccessIsRefusedForOneRuleAlone(t *testing.T) {
+	schema := compileRun(t, runSchema("documents"))
+	for name, fix := range map[string]func(map[string]any){
+		"documents-session-access-write.json": func(doc map[string]any) { doc["session_access"] = "read" },
+		"documents-session-access-without-access.json": func(doc map[string]any) {
+			doc["access"] = "write"
+			doc["target"] = map[string]any{"collection": "AP_1234"}
+		},
+		"documents-session-access-without-shared-run.json": func(doc map[string]any) { doc["shared_run"] = true },
+	} {
+		doc := fixture(t, "invalid/"+name)
+		if schema.Validate(doc) == nil {
+			t.Errorf("%s is accepted", name)
+		}
+		fix(doc)
+		if err := schema.Validate(doc); err != nil {
+			t.Errorf("%s with its defect repaired is refused: %v", name, err)
+		}
+	}
+	doc := fixture(t, "documents/session-access-read.json")
+	doc["shared_run"] = false
+	if got := runRefusal(schema.Validate(doc)); got != "/shared_run const" {
+		t.Errorf("session_access with shared_run false is refused for %q, want %q", got, "/shared_run const")
 	}
 }
 
