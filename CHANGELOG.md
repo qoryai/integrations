@@ -464,6 +464,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - An adapter that receives webhooks takes the optional setting `webhook_url`, in the
   environment `QORY_<ADAPTER>_WEBHOOK_URL`: the full `https` address to which its system
   sends them. One public address can then receive the webhooks of all adapters.
+- The contract defines the settings of an adapter that runs as a server, each in the
+  environment variable `QORY_<ADAPTER>_<SETTING>`: `listen`, `state_dir`, `public_url` and
+  `apiary_url`, and the optional `call_url`, `enrolment_code_file`, `webhook_url` and
+  `state_copy_dir`. `call_url` is `<public_url>/v1/calls/`. An install can then start every
+  adapter with the same variables, with only the adapter's name different.
 - A `change.checks_failed` work item event with `state` `open` may have `failed_checks`, 1 to
   5 of the checks that failed, for the run that repairs them. Each has its `name` and an
   optional `log`, the end of the output of the step that failed, at most 65536 characters.
