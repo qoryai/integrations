@@ -327,9 +327,10 @@ Examples, with example hosts. In each, the reference is on the system of its ent
 
 ## Settings of an adapter that runs as a server
 
-An install, not a reader, starts an adapter that runs as a server. The adapter reads
-each setting `<setting>` from the environment variable `QORY_<ADAPTER>_<SETTING>`, with both
-names in upper case and each hyphen as `_`, such as `QORY_GITHUB_LISTEN`, or
+An install, not a reader, starts an adapter that runs as a server. It starts the adapter's
+image, whose entrypoint is the adapter's program, with the one argument `serve`. The adapter
+reads each setting `<setting>` from the environment variable `QORY_<ADAPTER>_<SETTING>`, with
+both names in upper case and each hyphen as `_`, such as `QORY_GITHUB_LISTEN`, or
 `QORY_HELP_DESK_LISTEN` for the adapter `help-desk`. An empty variable counts as left out.
 
 | Setting | Required | Meaning |

@@ -468,7 +468,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
   environment variable `QORY_<ADAPTER>_<SETTING>`: `listen`, `state_dir`, `public_url` and
   `apiary_url`, and the optional `call_url`, `enrolment_code_file`, `webhook_url` and
   `state_copy_dir`. `call_url` is `<public_url>/v1/calls/`. An install can then start every
-  adapter with the same variables, with only the adapter's name different.
+  adapter with the same variables, with only the adapter's name different. The install starts
+  the adapter's image with the one argument `serve`.
 - A `change.checks_failed` work item event with `state` `open` may have `failed_checks`, 1 to
   5 of the checks that failed, for the run that repairs them. Each has its `name` and an
   optional `log`, the end of the output of the step that failed, at most 65536 characters.
