@@ -451,6 +451,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- A `change.checks_failed` work item event with `state` `open` may have `failed_checks`, 1 to
+  5 of the checks that failed, for the run that repairs them. Each has its `name` and an
+  optional `log`, the end of the output of the step that failed, at most 65536 characters.
+  The event is valid without it. When another check of the same version fails, the adapter
+  sends another `open` event with the same `key`, a later `time` and the whole list. It
+  replaces the stored `summary` and `failed_checks`, and starts no run. `must_understand`
+  takes `/failed_checks` and the members below it. In Go, `WorkItemEvent.FailedChecks` and
+  `EventFailedCheck`.
 - A `change_request` entry may have `verification`, the outcome of checking the change
   request against the acceptance criteria. It has the `version` that was checked, the `url`
   of the work item, `criteria`, each with `text`, `state` and a `proof` list, possibly

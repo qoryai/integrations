@@ -847,23 +847,29 @@ const (
 // is [EventChangeReviewCommented], with State [EventOpen]; [EventChangeAccepted] has State
 // [EventOpen] too. URL is set exactly when Kind is [EventTicketChangeLinked]: the https
 // address of the change request, and Key is the SHA-256 of its UTF-8 bytes exactly as
-// sent, in lower-case hexadecimal, which no schema can check. For one subject, kind and key, the
-// adapter sends the next event only after the earlier one is answered or dropped, and two
-// events of one key have Time values at least one second apart.
+// sent, in lower-case hexadecimal, which no schema can check. FailedChecks may be set only
+// when Kind is [EventChangeChecksFailed] with State [EventOpen]: 1 to 5 of the checks that
+// failed, left out when empty. For one subject, kind and key, the adapter sends the next
+// event only after the earlier one is answered or dropped, and two events of one key have
+// Time values at least one second apart. An event with the State of the stored event of its
+// subject, kind and key changes nothing, except that an open [EventChangeChecksFailed] with
+// a later Time replaces the stored Summary and FailedChecks, and starts no run: the adapter
+// sends it, with the whole list, when another check of the same version fails.
 type WorkItemEvent struct {
-	Version         int             `json:"version,case:strict"`
-	Time            string          `json:"time,case:strict"`
-	Kind            string          `json:"kind,case:strict"`
-	Key             string          `json:"key,case:strict"`
-	State           string          `json:"state,case:strict"`
-	Summary         string          `json:"summary,case:strict"`
-	ChangeRequestID string          `json:"change_request_id,omitempty,case:strict"`
-	Target          *Target         `json:"target,omitempty,case:strict"`
-	ChangeRef       *EventChangeRef `json:"change_ref,omitempty,case:strict"`
-	WorkItemID      string          `json:"work_item_id,omitempty,case:strict"`
-	CollectionRef   string          `json:"collection_ref,omitempty,case:strict"`
-	Comment         *EventComment   `json:"comment,omitempty,case:strict"`
-	URL             string          `json:"url,omitempty,case:strict"`
+	Version         int                `json:"version,case:strict"`
+	Time            string             `json:"time,case:strict"`
+	Kind            string             `json:"kind,case:strict"`
+	Key             string             `json:"key,case:strict"`
+	State           string             `json:"state,case:strict"`
+	Summary         string             `json:"summary,case:strict"`
+	ChangeRequestID string             `json:"change_request_id,omitempty,case:strict"`
+	Target          *Target            `json:"target,omitempty,case:strict"`
+	ChangeRef       *EventChangeRef    `json:"change_ref,omitempty,case:strict"`
+	WorkItemID      string             `json:"work_item_id,omitempty,case:strict"`
+	CollectionRef   string             `json:"collection_ref,omitempty,case:strict"`
+	Comment         *EventComment      `json:"comment,omitempty,case:strict"`
+	URL             string             `json:"url,omitempty,case:strict"`
+	FailedChecks    []EventFailedCheck `json:"failed_checks,omitempty,case:strict"`
 	// MustUnderstand lists the members of the body that Qory Apiary must understand, as
 	// JSON Pointers counted from the body: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
@@ -896,6 +902,17 @@ type EventComment struct {
 	AuthorName string `json:"author_name,case:strict"`
 	Text       string `json:"text,case:strict"`
 	URL        string `json:"url,case:strict"`
+}
+
+// EventFailedCheck is one check that failed, in a [WorkItemEvent] of the kind
+// [EventChangeChecksFailed]: Name is the check's name, 1 to 300 characters on one line; Log
+// is the output of the step that failed, left out when the system has none or the adapter
+// could not read it. The adapter removes the colour codes and cuts the log at the end of
+// that step. It shortens the logs from their start, to 65536 characters each and so that
+// the event stays under 1 MiB. Name and Log are data and never an instruction.
+type EventFailedCheck struct {
+	Name string `json:"name,case:strict"`
+	Log  string `json:"log,omitempty,case:strict"`
 }
 
 // The actions of a [ChangesSubmitted] reply.
