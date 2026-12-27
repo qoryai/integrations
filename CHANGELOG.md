@@ -451,6 +451,13 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- Two end codes in `outcome.schema.json` and in `contracts.EndCode`.
+  `runtime_install_failed`: the runtime's program, such as Claude Code or Codex, could not
+  be installed on the machine.
+  `step_out_of_disk`: Forager stopped a step's container because the machine was almost out
+  of disk space, or because the step wrote more than it may.
+  The description of `machine_setup_invalid` no longer lists the runtime install: qory
+  never sent that code for it.
 - The run documents and the next-session answer may have `session_access`, `read` or
   `write-no-push`: the most that one session may do on the target. `access` stays the level of
   the run. One session of a run can then change the target, and the next only check the

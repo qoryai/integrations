@@ -41,6 +41,8 @@ var endCodes = map[contracts.EndCode]string{
 	contracts.EndCodeBuildPlatformFailed:     "a step that Qory runs failed",
 	contracts.EndCodeNextSessionFailed:       "refused the request for the next session, or did not answer it",
 	contracts.EndCodeOutputsInvalid:          "an output does not meet its output type",
+	contracts.EndCodeRuntimeInstallFailed:    "could not be installed on the machine",
+	contracts.EndCodeStepOutOfDisk:           "the machine was almost out of disk space",
 }
 
 // schemaEndCodes reads $defs end_codes of outcome.schema.json: the definition, and the
@@ -380,6 +382,10 @@ func TestAnInvalidOutcomeFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 		"outcome-next-session-failed-cancelled.json":       failed,
 		"outcome-outputs-invalid-succeeded.json":           failed,
 		"outcome-outputs-invalid-cancelled.json":           failed,
+		"outcome-runtime-install-failed-succeeded.json":    failed,
+		"outcome-runtime-install-failed-cancelled.json":    failed,
+		"outcome-step-out-of-disk-succeeded.json":          failed,
+		"outcome-step-out-of-disk-cancelled.json":          failed,
 		"outcome-reason-empty.json":                        func(m map[string]any) { delete(m, "reason") },
 		"outcome-reason-upper-case.json":                   func(m map[string]any) { m["reason"] = "push_exploded" },
 		"outcome-without-state.json":                       failed,
