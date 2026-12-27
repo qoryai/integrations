@@ -1218,8 +1218,8 @@ const (
 	// for the workflow.
 	EndCodeHarnessInvalid EndCode = "harness_invalid"
 	// EndCodeMachineSetupInvalid: the machine cannot run the step: its forager.yaml,
-	// folders, home, proxies, image fit, runtime install, push verification or setup
-	// container fail, or this machine has no registry.
+	// folders, home, proxies, image fit, push verification or setup container fail, or
+	// this machine has no registry.
 	EndCodeMachineSetupInvalid EndCode = "machine_setup_invalid"
 	// EndCodeTargetFetchFailed: qory could not fetch the target of the run.
 	EndCodeTargetFetchFailed EndCode = "target_fetch_failed"
@@ -1264,6 +1264,12 @@ const (
 	// EndCodeOutputsInvalid: qory's output check stopped the run: an output does not
 	// meet its output type. qory lists the failed outputs in [RunOutcome.Outputs].
 	EndCodeOutputsInvalid EndCode = "outputs_invalid"
+	// EndCodeRuntimeInstallFailed: the runtime's program, such as Claude Code or Codex,
+	// could not be installed on the machine.
+	EndCodeRuntimeInstallFailed EndCode = "runtime_install_failed"
+	// EndCodeStepOutOfDisk: Forager stopped a step's container because the machine was
+	// almost out of disk space, or because the step wrote more than it may.
+	EndCodeStepOutOfDisk EndCode = "step_out_of_disk"
 )
 
 // ProviderModel is one model of the run's provider, an entry of
