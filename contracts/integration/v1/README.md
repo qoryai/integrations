@@ -410,10 +410,6 @@ for an adapter whose `source` role lists the change's kind in `change_kinds`. An
 without `change_kinds`, or without that kind in it, never receives a `change_request`
 entry.
 
-Qory Apiary writes no `watch` entry. The kind `watch`, with `work_item_id` and `url`, and
-its rules are defined in `changes.schema.json`. An adapter that reads a `watch` entry
-treats it as an entry of a defined kind.
-
 ## Change requests
 
 Qory Apiary writes an entry for what a run wrote for a place outside Qory Apiary. Examples

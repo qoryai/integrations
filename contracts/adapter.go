@@ -481,7 +481,6 @@ const (
 	ChangeCollection = "collection"
 	ChangeGrant      = "grant"
 	ChangeSync       = "sync"
-	ChangeWatch      = "watch"
 	// ChangeRequest is the kind of an entry for a change request that a run stored, for
 	// one target.
 	ChangeRequest = "change_request"
@@ -492,13 +491,12 @@ const (
 // comment a person wrote in Qory Apiary, which the adapter posts on the item Ref, and has
 // CommentID, Ref, AuthorName and Body; a collection entry has CollectionRef and Status
 // "linked" or "unlinked"; a grant entry has ConnectionID, GrantRef and Status "linked" or
-// "unlinked"; a sync entry has Interval, nil for the adapter's declared default; a watch
-// entry has WorkItemID and URL, and Qory Apiary writes none; a change_request entry,
-// written for each target of each change request version that a run stores, has
-// ChangeRequestID, ChangeKind, Target, Ref (the item's ref, empty when the work item came
-// from no item), Title, Text, Previous (nil on the first entry of the first version, and
-// on an entry that follows a change request that was accepted or closed), Data, the part
-// that the artifact type of ChangeKind defines, which marshals as {} when nil,
+// "unlinked"; a sync entry has Interval, nil for the adapter's declared default; a
+// change_request entry, written for each target of each change request version that a run
+// stores, has ChangeRequestID, ChangeKind, Target, Ref (the item's ref, empty when the work
+// item came from no item), Title, Text, Previous (nil on the first entry of the first
+// version, and on an entry that follows a change request that was accepted or closed), Data,
+// the part that the artifact type of ChangeKind defines, which marshals as {} when nil,
 // Verification (nil when Qory Apiary has no outcome to report), and HandedOver.
 // HandedOver is false when the change request is still being worked on and
 // true when it is handed over for people to review, and it marshals when it is false.
@@ -679,12 +677,6 @@ type (
 		Interval       *int     `json:"interval,case:strict"`
 		MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 	}
-	watchEntry struct {
-		Kind           string   `json:"kind,case:strict"`
-		WorkItemID     string   `json:"work_item_id,case:strict"`
-		URL            string   `json:"url,case:strict"`
-		MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
-	}
 	changeRequestEntry struct {
 		Kind            string              `json:"kind,case:strict"`
 		ChangeRequestID string              `json:"change_request_id,case:strict"`
@@ -708,7 +700,6 @@ var entryTypes = map[string]reflect.Type{
 	ChangeCollection: reflect.TypeFor[collectionEntry](),
 	ChangeGrant:      reflect.TypeFor[grantEntry](),
 	ChangeSync:       reflect.TypeFor[syncEntry](),
-	ChangeWatch:      reflect.TypeFor[watchEntry](),
 	ChangeRequest:    reflect.TypeFor[changeRequestEntry](),
 }
 
@@ -766,8 +757,6 @@ func (c Change) MarshalJSON() ([]byte, error) {
 		return json.Marshal(grantEntry{c.Kind, c.ConnectionID, c.GrantRef, c.Status, c.MustUnderstand})
 	case ChangeSync:
 		return json.Marshal(syncEntry{c.Kind, c.Interval, c.MustUnderstand})
-	case ChangeWatch:
-		return json.Marshal(watchEntry{c.Kind, c.WorkItemID, c.URL, c.MustUnderstand})
 	case ChangeRequest:
 		data := c.Data
 		if data == nil {

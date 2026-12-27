@@ -376,7 +376,7 @@ var closedSites = map[string][]string{
 		"/properties/roles/properties/source/properties/setup",
 	},
 	"integration/adapter.schema.json":                   {"", "/properties/sync"},
-	"integration/changes.schema.json":                   {"", "/$defs/change_request", "/$defs/change_request/properties/previous", "/$defs/change_request/properties/verification", "/$defs/change_request/properties/verification/properties/criteria/items", "/$defs/change_request/properties/verification/properties/criteria/items/properties/proof/items", "/$defs/collection", "/$defs/comment", "/$defs/grant", "/$defs/sync", "/$defs/watch", "/$defs/work_item"},
+	"integration/changes.schema.json":                   {"", "/$defs/change_request", "/$defs/change_request/properties/previous", "/$defs/change_request/properties/verification", "/$defs/change_request/properties/verification/properties/criteria/items", "/$defs/change_request/properties/verification/properties/criteria/items/properties/proof/items", "/$defs/collection", "/$defs/comment", "/$defs/grant", "/$defs/sync", "/$defs/work_item"},
 	"integration/changes-submitted.schema.json":         {"", "/properties/applied/items"},
 	"integration/changes-failed.schema.json":            {""},
 	"integration/work-item-events.schema.json":          {"", "/properties/change_ref", "/properties/comment", "/properties/failed_checks/items"},
@@ -671,7 +671,7 @@ func TestAReaderIgnoresAMemberItDoesNotDefine(t *testing.T) {
 }
 
 // feedKinds are the kinds of entry that changes.schema.json defines.
-var feedKinds = []string{"work_item", "comment", "collection", "grant", "sync", "watch", "change_request"}
+var feedKinds = []string{"work_item", "comment", "collection", "grant", "sync", "change_request"}
 
 // TestMustUnderstandListsThePointersOfItsSchema pins that the pattern of each pointer that
 // must_understand accepts is the one built from the schema: the members that the schema
@@ -805,7 +805,7 @@ func TestAnEntryListsThePointersOfItsKind(t *testing.T) {
 			}
 		}
 		other := "/work_item_id"
-		if kind == "work_item" || kind == "watch" {
+		if kind == "work_item" {
 			other = "/comment_id"
 		}
 		if regexp.MustCompile(pattern).MatchString(other) {
@@ -939,7 +939,7 @@ func TestMustUnderstandIsWrittenBack(t *testing.T) {
 	}
 	feed := contracts.Changes{Version: 1, Revision: 1, Cursor: "c_1", Changes: []contracts.Change{
 		{Kind: contracts.ChangeSync, MustUnderstand: []string{"/interval"}},
-		{Kind: contracts.ChangeWatch, WorkItemID: "wi_1", URL: "https://x.example"},
+		{Kind: contracts.ChangeSync},
 	}}
 	out, err = json.Marshal(feed)
 	if err != nil {
