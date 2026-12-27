@@ -272,7 +272,7 @@
       }
     },
     "links": {
-      "description": "Where a person opens a reference of this integration, one entry for each system. A reference on the system of an entry gets the link that the template of the entry makes. A reference with no address, or on a system with no entry, has no link. List each system once, and use the system of an entry as the host of its template. A schema cannot check either rule, so a reader calls contracts.CheckLinks after the schema accepts the description. A reader ignores an entry whose template has another host than its system. Absent means no link. See the section Links of the README for how a reader fills a template.",
+      "description": "Where a person opens a reference of this integration, one entry for each system. A reference on the system of an entry gets the link that the template of the entry makes. A reference has no link when it has no address, when its system has no entry, or when it is its collection itself. List each system once, and use the system of an entry as the host of its template. A schema cannot check either rule, so a reader calls contracts.CheckLinks after the schema accepts the description. A reader ignores an entry whose template has another host than its system. Absent means no link. See the section Links of the README for how a reader fills a template.",
       "type": "array",
       "minItems": 1,
       "maxItems": 16,
