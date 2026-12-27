@@ -1874,6 +1874,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   while its change request is accepted or closed. When the change request is opened again, the
   entry of its newest version is written again if `handed_over` or `verification` now differs
   from the value last written.
+- The integration README and `description.schema.json` say that a reader also refuses a
+  `must_understand` that lists a member it does not read. Their example pointer is
+  `/roles/source/apply`, in place of `/roles/source/program`.
 
 ### Removed
 

@@ -30,10 +30,11 @@ A writer may add a member, and an older reader reads the rest.
 
 - `must_understand` lists the members that the reader must understand. Each is a JSON
   Pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901)) counted from the object
-  that has the list, such as `/roles/source/program` in a description. Write a pointer
+  that has the list, such as `/roles/source/apply` in a description. Write a pointer
   once. A document root may have the list, and each entry of the change feed may have one.
 - A reader refuses a document whose `must_understand` lists a pointer to a member that
-  it does not define. The schema accepts a pointer to a member that the schema defines.
+  it does not define or does not read. The schema accepts a pointer to a member that the
+  schema defines.
 - A reader refuses a pointer that has a line break, a `~` that is not `~0` or `~1`, or an
   empty name of a map key. The schema leaves some places open, such as `data` of a change
   and the `settings` of a description. Below such a place the schema accepts an empty name.
@@ -1305,7 +1306,7 @@ An example:
   "key": "3e2d1c0b9a8f",
   "state": "open",
   "summary": "2 checks failed on the change request.",
-  "change_ref": {"collection": "R_1001", "ref": "34"},
+  "change_ref": {"collection": "R_1001", "ref": "#34"},
   "failed_checks": [
     {"name": "test", "log": "prices_test: the total is 1250, want 1200\n1 of 212 tests failed\n"},
     {"name": "links"}
