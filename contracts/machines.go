@@ -162,6 +162,10 @@ type MachinesLogAnswer struct {
 	// Truncated is true when Log is not the whole console text: the source or the adapter
 	// kept only its last part. Absent means false.
 	Truncated bool `json:"truncated,omitempty,case:strict"`
+	// Final is true when the machine has ended and no later read returns more. The
+	// provisioner then uploads this log, unless it is empty, in place of an earlier read.
+	// Absent means false.
+	Final bool `json:"final,omitempty,case:strict"`
 	// MustUnderstand lists the members of the answer that the provisioner must understand, as
 	// JSON Pointers counted from the answer: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`

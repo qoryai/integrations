@@ -554,6 +554,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   text, because the source or the adapter kept only its last part. In Go,
   `MachinesLogAnswer.Truncated`. The starter sets `truncated` of the machine log when the
   log answer had it.
+- The machines log answer may have `final`: true when the machine has ended and no later
+  read returns more. The provisioner then uploads this log, unless it is empty, in place of
+  an earlier read. In Go, `MachinesLogAnswer.Final`.
 - The run documents may have `process`, `started_by` and `write_place`. `process` has `id`,
   the process id, `pr_` and 10 characters, and `stage`, the stage id, `st_` and 10
   characters. `started_by` has `event` with `trigger` `event`, and `run` and `process` with
