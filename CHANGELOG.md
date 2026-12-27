@@ -1367,12 +1367,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `POST /v1/sources/disconnect`, `POST /v1/connections/disconnect`, `POST /v1/grants/end`
   and `POST /v1/work-items/changes/failed`, and the change feed `GET
   /v1/work-items/changes`, with the entry kinds `work_item`, `comment`, `collection`,
-  `grant`, `sync` and `watch`. The adapter signs each request with its access key as
+  `grant` and `sync`. The adapter signs each request with its access key as
   `github.com/qoryai/forager/accesskey` signs one, sends the revision in
   `X-Qory-Contract-Version`, and checks each signed answer under a server key it pinned at
   enrolment. `refusal.schema.json` lists the refusals.
-- The change feed entry kind `watch`, with `work_item_id` and `url`, the work item's
-  page in Qory Apiary. Qory Apiary writes no `watch` entry. In Go, `ChangeWatch` is added.
 - In the change feed, entries for one item, the `work_item` and `comment` entries with
   the same `ref`, apply in cursor order. While the adapter retries an entry that failed,
   it may apply a later entry first when neither entry changes what the other depends on,
@@ -1674,6 +1672,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- The `fixer` `instance_admin` of the run diagnostics also stands for a build that failed on
+  Qory's side: `exit_reason` `build_platform_failed` or `environment_image_missing`. No value
+  changed.
 - The release rule in the README is a file layout at a release location: the tag
   `vX.Y.Z`, and the archives, `description.json` and `checksums.txt` at `<base>/<file>`. A
   GitHub release is one release location; a GitLab release, a Forgejo release and a plain
@@ -1843,15 +1844,6 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The module requires Forager at its main commit 42f0a41
   (`v0.7.1-0.20261203104452-42f0a413d231`), in place of 3a8876d. From that commit, an
   apply item of Forager's run configuration and credential answer has `methods`.
-- Qory Apiary writes no `watch` entry in the change feed. Four texts described a `watch`
-  entry that it writes whenever a run stores a change request version:
-  `changes.schema.json`, the `targets` text of `description.schema.json`, the README of
-  the integration contract, and the comment of `contracts.Change`. The `targets` text has
-  no sentence on the `watch` entry, and the other three state that Qory Apiary writes
-  none. The kind `watch`, its members `work_item_id` and `url`, and its rules stay
-  defined, and `ChangeWatch` stays. An adapter that reads a `watch` entry checks it
-  against `$defs/watch` and applies the `must_understand` rules, as for any entry of a
-  defined kind. No member changed.
 - The run contract describes the numbers of workflow sessions. A workflow session after
   session 1 starts only after a next-session answer. qory can run an agent hook as a
   session between two workflow sessions. The hook session takes the next Forager session
@@ -1890,6 +1882,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   `SubmitModule`, `Adapter.SubmitModule` and `Documents.SubmitModule` are removed.
 - The `severity` `needs-approval` of the run contract. A finding is `blocking` or
   `non-blocking`; a reader refuses `needs-approval`.
+- The entry kind `watch` of the change feed (`changes.schema.json`), which this module had
+  after 0.3.0 and before this release. Qory Apiary writes no such entry. In Go,
+  `ChangeWatch` is removed.
 
 ### Fixed
 
