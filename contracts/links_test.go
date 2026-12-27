@@ -205,12 +205,12 @@ func keptByTheReadme(c byte) bool {
 	return false
 }
 
-// fillLinkByTheReadme fills template by steps 3 and 4 of the README, section Links, and
-// reports false for no link. Step 3: the value of each placeholder is split at each /;
+// fillLinkByTheReadme fills template by steps 4 and 5 of the README, section Links, and
+// reports false for no link. Step 4: the value of each placeholder is split at each /;
 // with a segment that is empty, . or .. there is no link; each segment is written with
-// every byte except A-Z a-z 0-9 - . _ ~ as %XX; the segments are joined with /. Step 4:
-// each written value goes into the template in one pass. It does not do steps 1, 2 and
-// 5, which need a reference and its target. It exists only in this test, to pin the
+// every byte except A-Z a-z 0-9 - . _ ~ as %XX; the segments are joined with /. Step 5:
+// each written value goes into the template in one pass. It does not do steps 1, 2, 3 and
+// 6, which need a reference and its target. It exists only in this test, to pin the
 // vectors and the examples of the README; no reader of the contract calls it.
 func fillLinkByTheReadme(template, collectionPath, path string) (string, bool) {
 	ok := true

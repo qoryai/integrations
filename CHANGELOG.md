@@ -1007,8 +1007,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   the host, then a path. The host is the `system` of the entry, with no port. The path
   has no `?` or `#`, and only it has placeholders, `{collection_path}` and `{path}`. The
   section Links of the integration README describes how a reader fills a template.
-  `contracts.CheckLinks` refuses a system listed twice and a host that is not the
-  `system`. Before this release a description had no member for a link.
+  A reference that is its collection itself, such as the `target` of a change request,
+  gets no link. `contracts.CheckLinks` refuses a system listed twice and a host that is
+  not the `system`. Before this release a description had no member for a link.
 - `contracts.CompileClosed`, `contracts.CompileRunClosed`,
   `contracts.CompileProvisionerClosed`, `contracts.CompileMachinesClosed` and
   `contracts.CompileExploreClosed` compile the closed copy of a schema, and return an
