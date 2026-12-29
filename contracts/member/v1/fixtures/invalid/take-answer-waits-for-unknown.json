@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "workspace": "example-org/example",
+  "work_item": {
+    "id": "wi_8Kx2mQ4vT9",
+    "number": 341,
+    "url": "https://control.example.com/work-items/wi_8Kx2mQ4vT9"
+  },
+  "since": "2026-12-01T10:00:00Z",
+  "stage": {
+    "id": "st_8w3k0q9t2v",
+    "name": "Build",
+    "slug": "build",
+    "round": 1,
+    "rounds": 3,
+    "state": "running",
+    "criteria_locked": true
+  },
+  "waits_for": "machine"
+}

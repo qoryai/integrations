@@ -1,0 +1,7 @@
+{
+  "error": "several_tickets",
+  "tickets": [
+    "https://tracker.example.com/items/1231",
+    "https://tracker.example.com/other/1231"
+  ]
+}

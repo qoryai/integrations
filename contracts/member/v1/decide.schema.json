@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/member/v1/decide.schema.json",
+  "title": "Decide",
+  "description": "The body of the signed POST /v1/work-items/<work_item_id>/decide, application/json: the act that the member picked from acts of the decision of take-answer.schema.json. What lets work pass a stage, such as an approval, is not in acts: the member does it on the work item's page. <work_item_id> is id of work_item there. The act comes from the member in the program's dialog, which shows the words of Qory Apiary, and never from a file or the agent; Qory Apiary cannot check it. Qory Apiary compares seen with the state of the work item, does the act with the rights and the checks of the work item's page, and answers a signed 204 with no body: qory then sends take again. Otherwise it answers with the body of refusal.schema.json, and nothing is done. When answers and comment of the act are both optional, a request with neither gets 400 invalid_request. The request is signed with a member key, as https://qory.dev/contracts/integration/v1/definitions.schema.json describes for a POST. Version 1 changes only by adding members, so Qory Apiary ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "time",
+    "runtime",
+    "seen",
+    "act"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. Qory Apiary refuses a version it does not read.",
+      "const": 1
+    },
+    "time": {
+      "description": "When qory built the body, RFC 3339 in UTC with whole seconds. Qory Apiary refuses a time more than 300 seconds from its clock, either way, with an unsigned 401. A request sent again needs a new time. When the first request worked, the second one gets 409 changed, or 409 work_item_closed when the act closed the work item: qory sends take again.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/time"
+    },
+    "runtime": {
+      "description": "The program that the member works in, in the form of runtime of the run documents, such as claude.",
+      "$ref": "https://qory.dev/contracts/forager/v1/descriptor.schema.json#/properties/runtime"
+    },
+    "seen": {
+      "description": "seen of the decision that the member saw.",
+      "$ref": "take-answer.schema.json#/$defs/opaque"
+    },
+    "act": {
+      "description": "id of the act that the member picked.",
+      "$ref": "take-answer.schema.json#/$defs/opaque"
+    },
+    "answers": {
+      "description": "The member's answers, one for each question that the member answered. A question without an answer stays open. Absent when there is none. When answers of the act is required, a request without them gets 400 invalid_request.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/answer"
+      }
+    },
+    "comment": {
+      "description": "The member's text for the whole round, 1 to 4000 characters, possibly on several lines. For an act that answers a question about something that a run changed, such as Answer AC-1: Undo this change, it has at most 2000 characters, as note of an answer, and a longer one gets 400 invalid_request. Absent when there is none. When comment of the act is required, a request without it gets 400 invalid_request.",
+      "$ref": "https://qory.dev/contracts/run/v1/findings.schema.json#/$defs/report_text"
+    }
+  },
+  "$defs": {
+    "answer": {
+      "description": "The answer to one question: an option that the member picked, or null and a note.",
+      "type": "object",
+      "required": [
+        "id",
+        "option"
+      ],
+      "if": {
+        "required": [
+          "option"
+        ],
+        "properties": {
+          "option": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "note"
+        ]
+      },
+      "properties": {
+        "id": {
+          "description": "id of the question.",
+          "$ref": "take-answer.schema.json#/$defs/question_id"
+        },
+        "option": {
+          "description": "The title of the option that the member picked, or null when the member wrote the answer in note.",
+          "anyOf": [
+            {
+              "$ref": "take-answer.schema.json#/$defs/option_title"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "description": "More detail on the option, or the answer itself when option is null, as Markdown, 1 to 2000 characters. Required when option is null.",
+          "$ref": "take-answer.schema.json#/$defs/short_text"
+        }
+      }
+    }
+  }
+}

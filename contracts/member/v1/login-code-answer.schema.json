@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/member/v1/login-code-answer.schema.json",
+  "title": "Log-in code answer",
+  "description": "The body of the 200 answer to POST /v1/login/code (login-code.schema.json), application/json, unsigned, with Cache-Control: no-store. Version 1 changes only by adding members, so a reader ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "attempt"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. qory refuses a version it does not read.",
+      "const": 1
+    },
+    "attempt": {
+      "description": "32 random bytes in base64url without padding. The emailed code works only together with the attempt of the same answer, so qory keeps it in memory and sends both to POST /v1/login.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+    }
+  }
+}

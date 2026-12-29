@@ -1,0 +1,785 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/member/v1/take-answer.schema.json",
+  "title": "Take answer",
+  "description": "The body of the signed 200 answer to POST /v1/work-items/take (take.schema.json), application/json: the work item that the member has, and its run or the decision that waits for the member. With run, qory starts work on the run. With waits_for, the member has the work item and its run cannot start yet: qory sends take again until the answer has no waits_for, because Qory Apiary does not start the run without it. With decision, the stage waits for a person and no run is live: qory shows the decision to the member and sends the act that the member picks in the program (decide.schema.json). What lets work pass a stage, such as an approval, the member does only on the work item's page. With none of them, nothing is due, and state of stage says why. Version 1 changes only by adding members, so a reader ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "workspace",
+    "work_item",
+    "since",
+    "stage"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. qory refuses a version it does not read.",
+      "const": 1
+    },
+    "workspace": {
+      "description": "The workspace of the work item, as <organisation>/<workspace>.",
+      "$ref": "take.schema.json#/properties/workspace"
+    },
+    "work_item": {
+      "description": "The work item.",
+      "type": "object",
+      "required": [
+        "id",
+        "number",
+        "url"
+      ],
+      "properties": {
+        "id": {
+          "description": "The work item's public id, wi_ and 1 to 64 letters, digits, hyphens and underscores.",
+          "$ref": "https://qory.dev/contracts/integration/v1/changes.schema.json#/$defs/work_item/properties/work_item_id"
+        },
+        "number": {
+          "description": "The number of the work item in its workspace, from 1.",
+          "$ref": "take.schema.json#/properties/work_item_number"
+        },
+        "url": {
+          "description": "The work item's page in Qory Apiary.",
+          "$ref": "https://qory.dev/contracts/integration/v1/changes.schema.json#/$defs/work_item/properties/url"
+        }
+      }
+    },
+    "since": {
+      "description": "When the member took the work item, RFC 3339 in UTC with whole seconds.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/time"
+    },
+    "stage": {
+      "description": "The stage of the work item, with the members of stage in the answer to GET /v1/runs/<run_id>/work-item. For a work item in no stage, each member but criteria_locked is null.",
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "round",
+        "rounds",
+        "state",
+        "criteria_locked"
+      ],
+      "properties": {
+        "id": {
+          "description": "The id of the stage, such as st_8w3k0q9t2v.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^st_[0-9a-hjkmnp-tv-z]{10}$"
+        },
+        "name": {
+          "description": "The name of the stage in the process of the workspace, such as Build.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "slug": {
+          "description": "The short name of the stage, such as build.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 64
+        },
+        "round": {
+          "description": "The round that the stage is in, from 1.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "rounds": {
+          "description": "The most rounds of the loop that the work item is in, or null when there is none.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "state": {
+          "description": "The state of the work item in its stage: running, waiting_inputs, waiting_answers, waiting_workflow, escalated, at_gate or done. A reader accepts a state that is not in this list.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z_]{1,32}$"
+        },
+        "criteria_locked": {
+          "description": "Whether the acceptance criteria can no longer change in this stage.",
+          "type": "boolean"
+        }
+      }
+    },
+    "waits_for": {
+      "description": "What the run waits for. run: the run on a machine that the member cancelled is still stopping. harness: Qory Apiary is still reading the harness. base: the checks of the base fail. write_place: a run of another work item holds the place that the run writes to. Absent when run or decision is present, and when nothing is due.",
+      "type": "string",
+      "enum": [
+        "run",
+        "harness",
+        "base",
+        "write_place"
+      ]
+    },
+    "run": {
+      "description": "The live run that the member has, a run as README.md of the run contract describes it, https://qory.dev/contracts/run/v1/documents.schema.json. Absent when waits_for or decision is present, and when nothing is due.",
+      "type": "object",
+      "required": [
+        "run_id",
+        "documents",
+        "session",
+        "pushed_commits"
+      ],
+      "properties": {
+        "run_id": {
+          "description": "The run's id, a UUID in the canonical lower-case form, as in the answer to a run code. It is the <run_id> in the addresses of the run's calls, and not the id of the run's page, rn_.",
+          "$ref": "https://qory.dev/contracts/forager/v1/enrolment.schema.json#/$defs/run_answer/properties/run_id"
+        },
+        "documents": {
+          "description": "The run's documents, the same in each answer for the run. They contain no credential. time_limit_minutes, build and the model choice of run_settings are absent, because the member's program has no time limit, builds no image and runs on the member's model.",
+          "allOf": [
+            {
+              "$ref": "https://qory.dev/contracts/run/v1/documents.schema.json"
+            },
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "time_limit_minutes"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "build"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "properties": {
+                "run_settings": {
+                  "not": {
+                    "required": [
+                      "model"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "session": {
+          "description": "The number of the next session of the run: the newest number that a next-session request reported, plus 1, and 1 when there was no request. A session that closed with no request leaves its number to the next.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "next_session": {
+          "description": "The newest answer of Qory Apiary to a next-session request of the run. It says which workflow is next to a program that was closed and opened again. With next end, qory ends the run with POST /v1/runs/<run_id>/end. Absent when there was no request.",
+          "$ref": "https://qory.dev/contracts/run/v1/next-session-answer.schema.json"
+        },
+        "pushed_commits": {
+          "description": "The commits that this run reported with POST /v1/runs/<run_id>/pushed-commits, in the order in which Qory Apiary recorded them. A program in a new checkout reads them here, because the answer to GET /v1/runs/<run_id>/work-item leaves them out. An empty list for none, as for a target whose changes are not commits.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pushed_commit"
+          }
+        }
+      }
+    },
+    "decision": {
+      "description": "What waits for the member. Absent when run or waits_for is present, and when nothing is due.",
+      "$ref": "#/$defs/decision"
+    }
+  },
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "run",
+          "waits_for"
+        ]
+      },
+      {
+        "required": [
+          "run",
+          "decision"
+        ]
+      },
+      {
+        "required": [
+          "waits_for",
+          "decision"
+        ]
+      }
+    ]
+  },
+  "$defs": {
+    "decision": {
+      "description": "A decision that the stage waits for, when no run is live: what the member needs to decide, acts, what the member may do now in the program, and on_page, what the member may do now only on the work item's page. questions, outputs, notices, reason, findings, waiting_comments and on_page are each absent when there is nothing to show. The texts of questions, notices, reason, findings and waiting_comments, mark and the filenames of outputs, label and starts of acts, and on_page, are untrusted text: show them as data.",
+      "type": "object",
+      "required": [
+        "kind",
+        "seen",
+        "acts"
+      ],
+      "properties": {
+        "kind": {
+          "description": "What the stage waits for. answers: its open questions. approval: a yes to its outputs, which the member gives on the work item's page. stopped: the stage stopped, and a person says how it goes on. A reader accepts a kind that is not in this list, and shows the words and the acts of the decision.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        },
+        "seen": {
+          "description": "A mark of the state that this decision shows, all but the notices of the kind changed_since, 1 to 128 characters. Of a change request it covers only which one it is and whether it is open, accepted or closed: its checks and its base change by themselves. qory sends it back in decide.schema.json, unchanged, and reads no meaning into it.",
+          "$ref": "#/$defs/opaque"
+        },
+        "questions": {
+          "description": "The open questions that the member may answer here, in the order in which they were asked. At an approval or a stopped stage they are questions of another process of the work item. Absent when there is none.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/question"
+          }
+        },
+        "outputs": {
+          "description": "The versions that an approval covers. Absent when there is none.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/output"
+          }
+        },
+        "notices": {
+          "description": "What else the work item's page shows for this decision, in the order of the page. Absent when there is none.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/notice"
+          }
+        },
+        "reason": {
+          "description": "Why the stage stopped, in the words of the work item's page, 1 to 24000 characters, possibly on several lines. Absent when the page has none.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24000,
+          "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/text"
+        },
+        "findings": {
+          "description": "For a stopped stage, every open finding, blocking or not, that is closed when the member accepts the stage as it is: those of the stage, and those for which a later stage sent the work item back. At an approval, the findings that are left unfixed, as the page shows them before Approve. Each is as GET /v1/runs/<run_id>/findings has it. Absent when there is none.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": {
+            "$ref": "https://qory.dev/contracts/run/v1/findings.schema.json#/$defs/finding"
+          }
+        },
+        "waiting_comments": {
+          "description": "The comments from outside Qory Apiary, such as on a pull request, that no run works on until the member runs the stage again. Absent when there is none.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/waiting_comment"
+          }
+        },
+        "acts": {
+          "description": "What this member may do now in the program, in the order of the page: what asks for more work or ends it, such as answers, a comment, run again, move back, undo a change or close the work item. An empty list when there is nothing.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/act"
+          }
+        },
+        "on_page": {
+          "description": "The labels of the acts that this member may do now only on the work item's page, in the order of the page, 1 to 50: what lets work pass a stage, such as Approve. qory shows them with url of work_item. Absent when there is none.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/act/properties/label"
+          }
+        }
+      }
+    },
+    "question": {
+      "description": "An open question. An option has proposal only when about is an output.",
+      "type": "object",
+      "required": [
+        "id",
+        "question",
+        "about",
+        "options"
+      ],
+      "if": {
+        "required": [
+          "options"
+        ],
+        "properties": {
+          "options": {
+            "contains": {
+              "required": [
+                "proposal"
+              ]
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "about": {
+            "required": [
+              "type"
+            ]
+          }
+        }
+      },
+      "properties": {
+        "id": {
+          "description": "The question's id, unique in the work item: 1 to 32 lower-case letters, digits and hyphens, such as q1.",
+          "$ref": "#/$defs/question_id"
+        },
+        "question": {
+          "description": "The question, plain text on one line, 1 to 500 characters.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890\u0891\u08e2\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\ud804\udcbd\ud804\udccd\ud80d\udc30-\ud80d\udc3f\ud82f\udca0-\ud82f\udca3\ud834\udd73-\ud834\udd7a\udb40\udc01\udb40\udc20-\udb40\udc7f]*$"
+        },
+        "context": {
+          "description": "What a person needs to know to answer, as Markdown, 1 to 20000 characters. Absent when the question needs none.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000,
+          "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-\\x9f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890\u0891\u08e2\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\ud804\udcbd\ud804\udccd\ud80d\udc30-\ud80d\udc3f\ud82f\udca0-\ud82f\udca3\ud834\udd73-\ud834\udd7a\udb40\udc01\udb40\udc20-\udb40\udc7f]*$"
+        },
+        "about": {
+          "description": "What the question is about: the work item itself, or one output of it.",
+          "$ref": "#/$defs/about"
+        },
+        "options": {
+          "description": "The answers that the member can pick, 0 to 4, and at most one with recommended true. An empty list when the member writes the answer.",
+          "type": "array",
+          "maxItems": 4,
+          "contains": {
+            "required": [
+              "recommended"
+            ],
+            "properties": {
+              "recommended": {
+                "const": true
+              }
+            }
+          },
+          "minContains": 0,
+          "maxContains": 1,
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "follows": {
+          "description": "The ids of earlier questions of the work item that this question follows from. Absent or empty when it follows from none.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/question_id"
+          }
+        }
+      }
+    },
+    "question_id": {
+      "description": "A question's id: 1 to 32 lower-case letters, digits and hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,32}$"
+    },
+    "about": {
+      "description": "What a question is about: {\"work_item\": true} for the work item itself, or type and name for one output of it, with item when the question is about one entry of that output. With no item, a proposal is the wording of a new entry.",
+      "type": "object",
+      "oneOf": [
+        {
+          "required": [
+            "work_item"
+          ]
+        },
+        {
+          "required": [
+            "type",
+            "name"
+          ]
+        }
+      ],
+      "properties": {
+        "work_item": {
+          "description": "Always true.",
+          "const": true
+        },
+        "type": {
+          "description": "The output's type, such as proposal.",
+          "$ref": "#/$defs/output_type"
+        },
+        "name": {
+          "description": "The output's name, such as main.",
+          "$ref": "#/$defs/output_name"
+        },
+        "item": {
+          "description": "The id of the entry of the output, 1 to 32 characters on one line. For the type acceptance-criteria it is a criterion id, such as ac-3.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890\u0891\u08e2\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\ud804\udcbd\ud804\udccd\ud80d\udc30-\ud80d\udc3f\ud82f\udca0-\ud82f\udca3\ud834\udd73-\ud834\udd7a\udb40\udc01\udb40\udc20-\udb40\udc7f]*$"
+        }
+      },
+      "if": {
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "acceptance-criteria"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "item": {
+            "pattern": "^ac-[1-9][0-9]{0,3}$"
+          }
+        }
+      }
+    },
+    "option": {
+      "description": "An answer that the member can pick.",
+      "type": "object",
+      "required": [
+        "title",
+        "explanation"
+      ],
+      "properties": {
+        "title": {
+          "description": "The option's title, 1 to 200 characters. An answer in decide.schema.json has it as option.",
+          "$ref": "#/$defs/option_title"
+        },
+        "explanation": {
+          "description": "A short explanation, plain text, 1 to 2000 characters.",
+          "$ref": "#/$defs/short_text"
+        },
+        "recommended": {
+          "description": "true when the run that asked recommends this option. Absent or false otherwise.",
+          "type": "boolean"
+        },
+        "proposal": {
+          "description": "The wording that the run proposes, 1 to 2000 characters: the new wording of the entry item of about, or the wording of a new entry when about has no item. The member can edit it and send it as note.",
+          "$ref": "#/$defs/short_text"
+        }
+      }
+    },
+    "option_title": {
+      "description": "An option's title, plain text on one line, 1 to 200 characters.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890\u0891\u08e2\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\ud804\udcbd\ud804\udccd\ud80d\udc30-\ud80d\udc3f\ud82f\udca0-\ud82f\udca3\ud834\udd73-\ud834\udd7a\udb40\udc01\udb40\udc20-\udb40\udc7f]*$"
+    },
+    "short_text": {
+      "description": "A text that may span lines, 1 to 2000 characters.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-\\x9f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890\u0891\u08e2\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\ud804\udcbd\ud804\udccd\ud80d\udc30-\ud80d\udc3f\ud82f\udca0-\ud82f\udca3\ud834\udd73-\ud834\udd7a\udb40\udc01\udb40\udc20-\udb40\udc7f]*$"
+    },
+    "output_type": {
+      "description": "The type of an output: lower-case letters and digits in groups joined by single hyphens, starting with a letter, 1 to 64 characters.",
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "output_name": {
+      "description": "The name of an output, 1 to 64 characters on one line.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890\u0891\u08e2\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\ud804\udcbd\ud804\udccd\ud80d\udc30-\ud80d\udc3f\ud82f\udca0-\ud82f\udca3\ud834\udd73-\ud834\udd7a\udb40\udc01\udb40\udc20-\udb40\udc7f]*$"
+    },
+    "output": {
+      "description": "One version of an output of the stage.",
+      "type": "object",
+      "required": [
+        "title",
+        "name",
+        "type",
+        "version_id",
+        "files"
+      ],
+      "properties": {
+        "title": {
+          "description": "The output's name for people, in the words of the page, 1 to 300 characters on one line, such as Acceptance criteria.",
+          "$ref": "https://qory.dev/contracts/integration/v1/description.schema.json#/$defs/line"
+        },
+        "name": {
+          "description": "The output's name, such as main. It is not for people: show title.",
+          "$ref": "#/$defs/output_name"
+        },
+        "type": {
+          "description": "The output's type, such as build-plan. It is not for people: show title.",
+          "$ref": "#/$defs/output_type"
+        },
+        "version_id": {
+          "description": "The id of the version, av_ and 16 lower-case Crockford base32 characters. It is the <version_id> in GET /v1/work-items/<work_item_id>/artifacts/<version_id>/files/<filename>.",
+          "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/change_request_id"
+        },
+        "files": {
+          "description": "The files of the version.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/output_file"
+          }
+        },
+        "change": {
+          "description": "What happened to the output since the last approval by a person. new: that approval did not have it. changed: that approval had another version of it. Absent when nothing changed, and when no person approved before. A version that is only linked to a member's answer or to a record of a run does not count as approved.",
+          "type": "string",
+          "enum": [
+            "new",
+            "changed"
+          ]
+        },
+        "mark": {
+          "description": "The page's words when a person asked for the change, 1 to 300 characters on one line, such as Changed on your request. Absent when the page has none, also for an output that changed: change says whether it did.",
+          "$ref": "https://qory.dev/contracts/integration/v1/description.schema.json#/$defs/line"
+        },
+        "earlier": {
+          "description": "The version that a person approved before, for the member to compare. Present exactly when change is changed.",
+          "$ref": "#/$defs/earlier_version"
+        }
+      },
+      "if": {
+        "required": [
+          "change"
+        ],
+        "properties": {
+          "change": {
+            "const": "changed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "earlier"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "earlier"
+          ]
+        }
+      }
+    },
+    "earlier_version": {
+      "description": "The version of an output that a person approved before. The call that reads a file of the output serves it too.",
+      "type": "object",
+      "required": [
+        "version_id",
+        "files"
+      ],
+      "properties": {
+        "version_id": {
+          "description": "The id of the version, in the form of version_id of the output.",
+          "$ref": "#/$defs/output/properties/version_id"
+        },
+        "files": {
+          "description": "The files of the version.",
+          "$ref": "#/$defs/output/properties/files"
+        }
+      }
+    },
+    "output_file": {
+      "description": "One file of a version.",
+      "type": "object",
+      "required": [
+        "filename",
+        "size"
+      ],
+      "properties": {
+        "filename": {
+          "description": "The file's name, 1 to 255 bytes with no slash and no backslash, and neither . nor .., such as plan.md. It is the <filename> in the address of the file, percent-encoded there.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[^/\\\\\\x00]*$",
+          "not": {
+            "enum": [
+              ".",
+              ".."
+            ]
+          }
+        },
+        "size": {
+          "description": "The size of the file in bytes.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        }
+      }
+    },
+    "notice": {
+      "description": "One line that the page shows for the decision.",
+      "type": "object",
+      "required": [
+        "kind",
+        "text"
+      ],
+      "properties": {
+        "kind": {
+          "description": "What the line is about. qory_changed: one thing that a run changed by itself since the last approval by a person, with its reason, one entry for each thing. missing_output: an output that is missing. unread_comments: comments that an approval leaves unread. approval_blocked: why the page does not offer Approve, such as an open blocking finding, or who can approve. change_request: a change request of the stage, with its state; where change requests can pass the stage, it passes without an approval by a person once all of them are accepted, such as merged, unless a blocking finding is open, a required output is missing or a run is still going. proposed: the track that a run proposed, with its reason when it gave one; a track sets which stages the work item goes through after the approval. look_at: a point to look at before the work is accepted, one entry for each, and the sensitive areas that the work touches together as one entry. changed_since: what changed since the member last looked at the work item's page; seen does not cover it, because it can change while the decision stays the same. A reader accepts a kind that is not in this list, and shows its text.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        },
+        "text": {
+          "description": "The words of the page, 1 to 4000 characters, possibly on several lines.",
+          "$ref": "https://qory.dev/contracts/run/v1/findings.schema.json#/$defs/report_text"
+        }
+      }
+    },
+    "waiting_comment": {
+      "description": "A comment that a person wrote outside Qory Apiary.",
+      "type": "object",
+      "required": [
+        "author_name",
+        "text",
+        "url"
+      ],
+      "dependentRequired": {
+        "line": [
+          "file"
+        ]
+      },
+      "properties": {
+        "author_name": {
+          "description": "The name of the person who wrote the comment, as the source shows it, 1 to 100 characters on one line.",
+          "$ref": "https://qory.dev/contracts/integration/v1/work-item-events.schema.json#/properties/comment/properties/author_name"
+        },
+        "text": {
+          "description": "The comment, at most 65536 characters, possibly empty.",
+          "$ref": "https://qory.dev/contracts/integration/v1/work-item-events.schema.json#/properties/comment/properties/text"
+        },
+        "url": {
+          "description": "The comment's page at the source.",
+          "$ref": "https://qory.dev/contracts/integration/v1/work-item-events.schema.json#/properties/comment/properties/url"
+        },
+        "file": {
+          "description": "The path of the file that the comment is on, 1 to 300 characters on one line. Absent when the comment is on no file.",
+          "$ref": "https://qory.dev/contracts/run/v1/findings.schema.json#/$defs/place/properties/file"
+        },
+        "line": {
+          "description": "The line in file, from 1. Present only with file.",
+          "$ref": "https://qory.dev/contracts/run/v1/findings.schema.json#/$defs/place/properties/line"
+        }
+      }
+    },
+    "act": {
+      "description": "One act that the member may do now in the program. It takes both answers and comment only where one run reads both: otherwise there are two acts, each with its starts. When answers and comment are both optional, decide needs at least one of the two.",
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "answers",
+        "comment"
+      ],
+      "properties": {
+        "id": {
+          "description": "The id of the act, 1 to 128 characters. qory sends it as act in decide.schema.json, and reads no meaning into it.",
+          "$ref": "#/$defs/opaque"
+        },
+        "label": {
+          "description": "The words of the act's button on the work item's page, 1 to 300 characters on one line, such as Run again. The words of Qory Apiary come first, before words from outside, such as the title of an option.",
+          "$ref": "https://qory.dev/contracts/integration/v1/description.schema.json#/$defs/line"
+        },
+        "starts": {
+          "description": "What the act starts, in the words of the page, 1 to 300 characters on one line. Absent when it starts nothing.",
+          "$ref": "https://qory.dev/contracts/integration/v1/description.schema.json#/$defs/line"
+        },
+        "answers": {
+          "description": "Whether the act takes answers to questions: none, optional, or required, which means at least one answer. A question without an answer stays open.",
+          "type": "string",
+          "enum": [
+            "none",
+            "optional",
+            "required"
+          ]
+        },
+        "comment": {
+          "description": "Whether the act takes comment, one text for the whole round: none, optional or required.",
+          "type": "string",
+          "enum": [
+            "none",
+            "optional",
+            "required"
+          ]
+        }
+      }
+    },
+    "opaque": {
+      "description": "A value that only Qory Apiary reads: 1 to 128 characters with no control character.",
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+    },
+    "pushed_commit": {
+      "description": "A commit that the run pushed, with the members of an entry of pushed_commits in the answer to GET /v1/runs/<run_id>/work-item.",
+      "type": "object",
+      "required": [
+        "collection",
+        "write_path",
+        "system",
+        "path",
+        "commit",
+        "run_id",
+        "cancelled",
+        "at"
+      ],
+      "properties": {
+        "collection": {
+          "description": "The collection of the place that the commit moved, as the run reported it.",
+          "$ref": "#/$defs/text"
+        },
+        "write_path": {
+          "description": "The path of the place in the collection, as the run reported it.",
+          "$ref": "#/$defs/text"
+        },
+        "system": {
+          "description": "The host of the repository that the commit went to.",
+          "$ref": "#/$defs/text"
+        },
+        "path": {
+          "description": "The path of the repository on that host.",
+          "$ref": "#/$defs/text"
+        },
+        "commit": {
+          "description": "The full id of the commit.",
+          "$ref": "#/$defs/text"
+        },
+        "run_id": {
+          "description": "The id of the run that reported the commit: this run.",
+          "$ref": "https://qory.dev/contracts/forager/v1/enrolment.schema.json#/$defs/run_answer/properties/run_id"
+        },
+        "cancelled": {
+          "description": "Whether a member cancelled that run.",
+          "type": "boolean"
+        },
+        "at": {
+          "description": "When Qory Apiary recorded the commit, RFC 3339 in UTC with whole seconds.",
+          "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/time"
+        }
+      }
+    },
+    "text": {
+      "description": "1 to 256 characters with no control character.",
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+    }
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "workspace": "example-org/example",
+  "work_item": {
+    "id": "wi_8Kx2mQ4vT9",
+    "number": 341,
+    "url": "https://control.example.com/work-items/wi_8Kx2mQ4vT9"
+  },
+  "since": "2026-12-01T10:00:00Z",
+  "stage": {
+    "id": "st_8w3k0q9t2v",
+    "name": "Build",
+    "slug": "build",
+    "round": 3,
+    "rounds": 3,
+    "state": "escalated",
+    "criteria_locked": true
+  },
+  "decision": {
+    "kind": "stopped",
+    "seen": "s1.c03d55ab18",
+    "questions": [
+      {
+        "id": "q4",
+        "question": "Does the export keep the old price field?",
+        "about": {
+          "work_item": true
+        },
+        "options": [
+          {
+            "title": "Keep it",
+            "explanation": "The export reads the field once a month.",
+            "recommended": true
+          },
+          {
+            "title": "Remove it",
+            "explanation": "The export reads the new field."
+          }
+        ]
+      }
+    ],
+    "reason": "A finding is still open after 3 rounds.",
+    "findings": [
+      {
+        "id": "f1",
+        "target": {
+          "collection": "R_1001",
+          "address": {
+            "system": "code.example.com",
+            "path": "acme/shop"
+          }
+        },
+        "stage": "st_4r6x0m2k7p",
+        "source": {
+          "kind": "scenario",
+          "name": "empty-cart"
+        },
+        "severity": "blocking",
+        "place": {
+          "quote": "Total 0.00"
+        },
+        "point": "The empty cart page shows a total",
+        "problem": "The page of an empty cart shows a total of 0.00 and no message.",
+        "fix": "Show the empty cart message and no total when the cart has no lines.",
+        "proof": "Open the shop with an empty cart: the page shows Total 0.00.",
+        "state": "open",
+        "disputed": false,
+        "events": [
+          {
+            "kind": "raised",
+            "round": 1,
+            "stage": "st_4r6x0m2k7p",
+            "actor": {
+              "kind": "qory",
+              "name": "demo-evidence"
+            }
+          },
+          {
+            "kind": "replied_fixed",
+            "round": 2,
+            "stage": "st_8w3k0q9t2v",
+            "actor": {
+              "kind": "qory",
+              "name": "implement-plan"
+            },
+            "reason": "Added the empty cart message."
+          },
+          {
+            "kind": "closed_fixed",
+            "round": 2,
+            "stage": "st_4r6x0m2k7p",
+            "actor": {
+              "kind": "qory",
+              "name": "demo-evidence"
+            },
+            "reason": "The scenario passes on the new version."
+          },
+          {
+            "kind": "reopened",
+            "round": 2,
+            "stage": "st_4r6x0m2k7p",
+            "actor": {
+              "kind": "person"
+            }
+          }
+        ]
+      }
+    ],
+    "acts": [
+      {
+        "id": "a1",
+        "label": "Run again",
+        "starts": "Build, round 4",
+        "answers": "none",
+        "comment": "optional"
+      },
+      {
+        "id": "a3",
+        "label": "Send answers",
+        "starts": "Change request feedback, round 2",
+        "answers": "required",
+        "comment": "none"
+      },
+      {
+        "id": "a4",
+        "label": "Move back to Shape",
+        "starts": "Shape, round 2",
+        "answers": "none",
+        "comment": "optional"
+      },
+      {
+        "id": "a2",
+        "label": "Close work item",
+        "answers": "none",
+        "comment": "none"
+      }
+    ],
+    "on_page": [
+      "Accept as it is"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "time": "2026-12-01T11:00:00Z",
+  "runtime": "claude",
+  "seen": "s1.4f8c2a90d1",
+  "act": "a1",
+  "answers": [
+    {
+      "id": "q2",
+      "option": null
+    }
+  ]
+}

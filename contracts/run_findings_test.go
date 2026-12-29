@@ -261,8 +261,9 @@ func TestAnInvalidFindingsFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 			object(t, m, "events", 2)["reason"] = "Changed the order of the two steps."
 		},
 
-		"findings-refusal-51-findings.json":  func(t *testing.T, m map[string]any) { m["findings"] = m["findings"].([]any)[:50] },
-		"findings-refusal-from-gateway.json": func(t *testing.T, m map[string]any) { m["from"] = "apiary" },
+		"findings-refusal-51-findings.json":                func(t *testing.T, m map[string]any) { m["findings"] = m["findings"].([]any)[:50] },
+		"findings-refusal-from-gateway.json":               func(t *testing.T, m map[string]any) { m["from"] = "apiary" },
+		"findings-refusal-message-empty-without-from.json": func(t *testing.T, m map[string]any) { delete(m, "message") },
 		"findings-refusal-stage-with-other-code.json": func(t *testing.T, m map[string]any) {
 			delete(m, "stage")
 		},

@@ -126,6 +126,10 @@ func TestInvalidDiagnosticsFixturesAreRefused(t *testing.T) {
 		"waits-for-variables-empty.json":                      {"diagnostics", "/queue/waits_for_variables minItems"},
 		"waits-for-variables-64-names.json":                   {"diagnostics", "/queue/waits_for_variables maxItems"},
 		"output-failed-without-reason.json":                   {"diagnostics", "/outputs/0 required reason"},
+		"member-session-without-since.json":                   {"diagnostics", "/run/member_session required since"},
+		"member-session-with-gateway.json":                    {"diagnostics", "/run "},
+		"member-session-with-log.json":                        {"diagnostics", "/ "},
+		"member-session-with-step.json":                       {"diagnostics", "/preparation/steps maxItems"},
 		"output-delivery-unknown.json":                        {"diagnostics", "/outputs/0/delivery enum"},
 	}
 	got := treeFiles(t, contracts.DiagnosticsFS, "fixtures/invalid")

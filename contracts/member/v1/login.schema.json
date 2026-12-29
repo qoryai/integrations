@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/member/v1/login.schema.json",
+  "title": "Log-in",
+  "description": "The body of POST /v1/login, application/json, at most 8192 bytes, unsigned: a member logs in from the terminal with either password, or attempt and code. Qory Apiary answers 201 with the body of login-answer.schema.json, and otherwise with the body of refusal.schema.json. password and code are secret: no log and no error contains them. Version 1 changes only by adding members, so Qory Apiary ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "email",
+    "computer"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. Qory Apiary refuses a version it does not read.",
+      "const": 1
+    },
+    "email": {
+      "description": "The email address of the member's account. With code, the address that the code was sent to.",
+      "$ref": "login-code.schema.json#/properties/email"
+    },
+    "computer": {
+      "description": "The name of the computer, such as dana-macbook, in the form of name in the enrolment request. Qory Apiary gives this name to the member key. When the member already has a member key of that name, the name gets -2, or the next free number.",
+      "$ref": "https://qory.dev/contracts/forager/v1/enrolment.schema.json#/$defs/request/properties/name"
+    },
+    "password": {
+      "description": "The password as the member typed it, 1 to 1024 characters. Present exactly when attempt and code are absent.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "attempt": {
+      "description": "The attempt of the answer to POST /v1/login/code that the code belongs to. Present exactly when code is.",
+      "$ref": "login-code-answer.schema.json#/properties/attempt"
+    },
+    "code": {
+      "description": "The emailed code as the member typed it, 1 to 64 characters. A code is 8 letters and digits with a hyphen in the middle, such as K7QM-2XVD. Qory Apiary reads it in either case, with or without the hyphen, I and L as 1, and O as 0. Any other text is a wrong code, 401 unauthorized. The code works once, for 10 minutes. After 5 tries with one attempt, Qory Apiary refuses the right code too.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    }
+  },
+  "if": {
+    "required": [
+      "password"
+    ]
+  },
+  "then": {
+    "not": {
+      "anyOf": [
+        {
+          "required": [
+            "attempt"
+          ]
+        },
+        {
+          "required": [
+            "code"
+          ]
+        }
+      ]
+    }
+  },
+  "else": {
+    "required": [
+      "attempt",
+      "code"
+    ]
+  }
+}

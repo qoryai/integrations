@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "workspace": "example-org/example",
+  "work_item": {
+    "id": "wi_8Kx2mQ4vT9",
+    "number": 341,
+    "url": "https://control.example.com/work-items/wi_8Kx2mQ4vT9"
+  },
+  "since": "2026-12-01T10:00:00Z",
+  "stage": {
+    "id": "st_8w3k0q9t2v",
+    "name": "Build",
+    "slug": "build",
+    "round": 1,
+    "rounds": 3,
+    "state": "waiting_answers",
+    "criteria_locked": true
+  },
+  "decision": {
+    "kind": "answers",
+    "seen": "s1.4f8c2a90d1",
+    "questions": [
+      {
+        "id": "q1",
+        "question": "Which price does an empty cart show?",
+        "context": "The cart page shows a total today.\n\nThe export reads the same field.",
+        "about": {
+          "type": "acceptance-criteria",
+          "name": "main",
+          "item": "ac-3"
+        },
+        "options": [
+          {
+            "title": "No price",
+            "explanation": "The page shows only the empty cart message.",
+            "recommended": true,
+            "proposal": "An empty cart shows a message and no price."
+          },
+          {
+            "title": "Zero",
+            "explanation": "The page keeps the total of 0.00.",
+            "recommended": true
+          }
+        ]
+      },
+      {
+        "id": "q2",
+        "question": "Who reads the export?",
+        "about": {
+          "work_item": true
+        },
+        "options": [],
+        "follows": [
+          "q1"
+        ]
+      }
+    ],
+    "acts": [
+      {
+        "id": "a1",
+        "label": "Send answers",
+        "starts": "Build, round 2",
+        "answers": "required",
+        "comment": "optional"
+      }
+    ]
+  }
+}

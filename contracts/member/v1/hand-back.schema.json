@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/member/v1/hand-back.schema.json",
+  "title": "Hand back",
+  "description": "The body of the signed POST /v1/work-items/<work_item_id>/hand-back, application/json: the member gives the work item back. <work_item_id> is id of work_item in take-answer.schema.json. The live run ends as released, not as cancelled, and the same stage waits for a machine again. The exception: while the run on a machine that take cancelled is still stopping, the stage waits for a person once that run has stopped, as after any cancel. On success Qory Apiary answers a signed 204 with no body, also when nobody has the work item, so qory can send the request again. Otherwise it answers with the body of refusal.schema.json. The request is signed with a member key, as https://qory.dev/contracts/integration/v1/definitions.schema.json describes for a POST. Version 1 changes only by adding members, so Qory Apiary ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "time"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. Qory Apiary refuses a version it does not read.",
+      "const": 1
+    },
+    "time": {
+      "description": "When qory built the body, RFC 3339 in UTC with whole seconds. Qory Apiary refuses a time more than 300 seconds from its clock, either way, with an unsigned 401. A request sent again needs a new time.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/time"
+    }
+  }
+}

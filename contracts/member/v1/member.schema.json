@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/member/v1/member.schema.json",
+  "title": "Member",
+  "description": "The body of the signed 200 answer to GET /v1/member, application/json: whose member key signed the request. qory calls it to check that the key works. The request is signed with a member key, as https://qory.dev/contracts/integration/v1/definitions.schema.json describes for a GET, and takes no query parameter. When this Qory Apiary has no log-in from the terminal, the request, signed or not, gets 404, the answer for any address that it does not serve, whose body this contract does not define. Otherwise Qory Apiary refuses it with the body of refusal.schema.json; a request without a signature gets 401 unauthorized. Version 1 changes only by adding members, so a reader ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "member",
+    "computer"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. qory refuses a version it does not read.",
+      "const": 1
+    },
+    "member": {
+      "description": "The member's name, as in the log-in answer. It is untrusted text: show it as data.",
+      "$ref": "login-answer.schema.json#/properties/member"
+    },
+    "computer": {
+      "description": "The name of the member key: computer of the log-in, with the number that Qory Apiary added when the name was taken, such as dana-macbook-2. 1 to 80 characters.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
+    }
+  }
+}

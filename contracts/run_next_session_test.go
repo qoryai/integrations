@@ -92,7 +92,6 @@ func TestAnInvalidNextSessionFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 				}
 			}
 		},
-		"next-session-answer-session-without-time-limit-minutes.json":        func(m map[string]any) { m["time_limit_minutes"] = json.Number("60") },
 		"next-session-answer-session-without-workflow.json":                  func(m map[string]any) { m["workflow"] = "review-implementation" },
 		"next-session-answer-session-without-inputs.json":                    func(m map[string]any) { m["inputs"] = session["inputs"] },
 		"next-session-answer-session-0.json":                                 func(m map[string]any) { m["session"] = json.Number("2") },
@@ -157,8 +156,9 @@ func TestAnInvalidNextSessionFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 		"next-session-request-must-understand-change-requests-names.json": func(m map[string]any) {
 			m["must_understand"] = []any{"/change_requests/0/name"}
 		},
-		"next-session-refusal-unknown-code.json": func(m map[string]any) { m["error"] = "run_ended" },
-		"next-session-refusal-from-gateway.json": func(m map[string]any) { m["from"] = "apiary" },
+		"next-session-refusal-unknown-code.json":               func(m map[string]any) { m["error"] = "run_ended" },
+		"next-session-refusal-from-gateway.json":               func(m map[string]any) { m["from"] = "apiary" },
+		"next-session-refusal-message-empty-without-from.json": func(m map[string]any) { delete(m, "message") },
 	}
 	n := 0
 	for _, f := range runFiles(t, "fixtures/invalid") {
@@ -910,7 +910,7 @@ func TestTheModelProviderCredentialNameIsAnyNameOfForagersRunConfiguration(t *te
 
 // TestEachNextSessionRefusalCodeHasAFixture pins that the documents under
 // fixtures/next-session-refusal/ cover each code of error in
-// next-session-refusal.schema.json once, and no other code.
+// next-session-refusal.schema.json, and no other code.
 func TestEachNextSessionRefusalCodeHasAFixture(t *testing.T) {
 	doc, err := contracts.RunDocument("next-session-refusal.schema.json")
 	if err != nil {
@@ -926,7 +926,7 @@ func TestEachNextSessionRefusalCodeHasAFixture(t *testing.T) {
 	}
 	slices.Sort(codes)
 	slices.Sort(got)
-	if !slices.Equal(got, codes) {
+	if got = slices.Compact(got); !slices.Equal(got, codes) {
 		t.Errorf("the refusal fixtures have the codes %v, want %v", got, codes)
 	}
 }

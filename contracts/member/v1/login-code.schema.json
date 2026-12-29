@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/member/v1/login-code.schema.json",
+  "title": "Log-in code request",
+  "description": "The body of POST /v1/login/code, application/json, at most 8192 bytes, unsigned: a member who logs in from the terminal asks for a code by email. Qory Apiary answers 200 with the body of login-code-answer.schema.json, the same for every address, before it looks the address up, so the answer does not show whether the address has an account. Otherwise it answers with the body of refusal.schema.json. Version 1 changes only by adding members, so Qory Apiary ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "email"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. Qory Apiary refuses a version it does not read.",
+      "const": 1
+    },
+    "email": {
+      "description": "The email address as the member typed it, 1 to 160 characters. A text that is no address is treated as an address with no account.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    }
+  }
+}
