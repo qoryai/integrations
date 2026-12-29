@@ -1043,3 +1043,50 @@ func TestBaseHeldIsOptionalInTheDocumentsAndInASessionAnswer(t *testing.T) {
 		}
 	}
 }
+
+// TestUnfinishedHeldIsOptionalInTheDocuments pins that the run documents accept
+// unfinished_held true, false and absent, that false is written as absent, and that
+// must_understand accepts /unfinished_held.
+func TestUnfinishedHeldIsOptionalInTheDocuments(t *testing.T) {
+	schema := compileRun(t, runSchema("documents"))
+	for _, c := range []struct {
+		name  string
+		value any
+		want  bool
+	}{
+		{"true", true, true},
+		{"false", false, false},
+		{"absent", nil, false},
+	} {
+		doc := fixture(t, "documents/unfinished-held.json")
+		doc["must_understand"] = []any{"/unfinished_held"}
+		delete(doc, "unfinished_held")
+		if c.value != nil {
+			doc["unfinished_held"] = c.value
+		}
+		if err := schema.Validate(doc); err != nil {
+			t.Errorf("unfinished_held %s is refused: %v", c.name, err)
+		}
+		raw, err := json.Marshal(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := contracts.CheckMustUnderstand(raw, contracts.Documents{}); err != nil {
+			t.Errorf("CheckMustUnderstand with unfinished_held %s: %v", c.name, err)
+		}
+		var d contracts.Documents
+		if err := json.Unmarshal(raw, &d); err != nil {
+			t.Fatal(err)
+		}
+		if d.UnfinishedHeld != c.want {
+			t.Errorf("unfinished_held %s reads as %v, want %v", c.name, d.UnfinishedHeld, c.want)
+		}
+		out, err := json.Marshal(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(string(out), `"unfinished_held":`); got != c.want {
+			t.Errorf("unfinished_held %s is written as %s", c.name, out)
+		}
+	}
+}

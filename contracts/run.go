@@ -146,6 +146,10 @@ type Documents struct {
 	// the session decides it. To hold the merge before session 1 and after it, the
 	// documents and the answer to the session-0 request both set BaseHeld.
 	BaseHeld bool `json:"base_held,omitempty,case:strict"`
+	// UnfinishedHeld is true when qory, at the end of a run that did not succeed or that
+	// has a fault, pushes neither what the agent left nor the commits since its last tested
+	// push. False and absent in the JSON are the same: qory does not hold them back.
+	UnfinishedHeld bool `json:"unfinished_held,omitempty,case:strict"`
 	// SessionAccess is the most that session 1 may do on the target, "read" or
 	// "write-no-push": see documents.schema.json.
 	SessionAccess string `json:"session_access,omitempty,case:strict"`
