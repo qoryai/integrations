@@ -947,16 +947,22 @@ type NextSessionRequest struct {
 	Reason *string `json:"reason,case:strict"`
 	// DraftVersion is the version of the change request that the session that ended worked on,
 	// 1 to 256 characters with no line feed. For a repository, it is the head commit at
-	// the end of the session, before qory merges the base. Qory Apiary stores it with the
-	// session's record and with the result of the stage of the run's process. A request
-	// with Session 0 has none, because no session ended. It is left out when empty.
+	// the end of the session, before qory merges the base. While a merge is not pushed, it
+	// is the pushed head commit. Qory Apiary stores it with the session's record and with
+	// the result of the stage of the run's process. A request with Session 0 has none,
+	// because no session ended. It is left out when empty.
 	DraftVersion string `json:"draft_version,omitempty,case:strict"`
-	// Base is the result of the merge that qory made after the session, or before the
-	// first session when Session is 0: [NextSessionBaseCurrent], [NextSessionBaseMerged]
-	// or [NextSessionBaseConflicted]. When the request has Session 0 and the
-	// documents have BaseHeld true, or when the answer that started the session that ended
-	// has BaseHeld true, qory made no merge and leaves Base and BaseVersion out.
-	// DraftVersion stays for a session that ended. It is left out when empty.
+	// Base is the result of the merge of the base into the change request, which qory makes
+	// before the first session and after a session: [NextSessionBaseCurrent],
+	// [NextSessionBaseMerged] or [NextSessionBaseConflicted]. When the request has Session 0
+	// and the documents have BaseHeld true, or when the answer that started the session that
+	// ended has BaseHeld true, qory made no merge and leaves Base and BaseVersion out, unless
+	// it pushed an earlier merge after that session. It also leaves them out while a merge
+	// with no conflict is not pushed: the first request after the push has
+	// [NextSessionBaseMerged], which can be the request of a later session. When the session
+	// pushed an earlier merge and a newer one is not pushed yet, Base is
+	// [NextSessionBaseMerged], with the BaseVersion of the pushed merge. DraftVersion stays
+	// for a session that ended. It is left out when empty.
 	Base string `json:"base,omitempty,case:strict"`
 	// BaseVersion is the version of the base that qory merged, or tried to merge, 1 to 256
 	// characters with no line feed. When Base is [NextSessionBaseMerged], Qory Apiary
@@ -964,15 +970,14 @@ type NextSessionRequest struct {
 	// is empty, Qory Apiary replaces nothing. Qory Apiary refuses a BaseVersion that does
 	// not fit the stored base of the target's kind with 400 invalid_request: for a
 	// repository, the base follows the grammar of [Documents.TargetVersion]. It is left out
-	// when empty, and with Base when qory made no merge.
+	// when empty, and with Base.
 	BaseVersion string `json:"base_version,omitempty,case:strict"`
 	// ChangeRequests are the change requests of the run in a folder other than the working
 	// folder ".", one entry for each folder .qory/change-requests/<name>, with what the
 	// merge of the base into that folder did. DraftVersion, Base and BaseVersion of the
-	// request are for the working folder. When BaseHeld holds the merge, qory leaves out
-	// Base and BaseVersion of the request and of every entry. It has 1 to 16 entries, and
-	// is left out when the run has no other folder: absent means none, and an empty list is
-	// refused, so there is one way to say none. No two entries have the same Name. The
+	// request are for the working folder. It has 1 to 16 entries, and is left out when the
+	// run has no other folder: absent means none, and an empty list is refused, so there is
+	// one way to say none. No two entries have the same Name. The
 	// schema cannot check that: a reader refuses a request that breaks it. qory lists
 	// /change_requests in MustUnderstand whenever it sends ChangeRequests, because a
 	// version of Qory Apiary that dropped the list would not see what the merge did in
@@ -987,10 +992,9 @@ type NextSessionRequest struct {
 // NextSessionChangeRequest is an entry of [NextSessionRequest.ChangeRequests]: a folder
 // other than the working folder, and what the merge of the base into its change request
 // did. DraftVersion, Base and BaseVersion have the limits and the left-out cases of the
-// members of [NextSessionRequest] with the same names, for this folder. qory leaves out
-// Base and BaseVersion when it made no merge in the folder, and when BaseHeld holds the
-// merge. An entry of a request with Session 0 has no DraftVersion, and for a target that
-// is not a repository an entry has none of the three.
+// members of [NextSessionRequest] with the same names, for this folder. An entry of a
+// request with Session 0 has no DraftVersion, and for a target that is not a repository an
+// entry has none of the three.
 type NextSessionChangeRequest struct {
 	// Name is the name of the folder, as qory gives it in the qory.change_requests member
 	// of the run's inputs: 1 to 64 characters, lower-case letters, digits and "-", not
@@ -1002,7 +1006,7 @@ type NextSessionChangeRequest struct {
 	DraftVersion string `json:"draft_version,omitempty,case:strict"`
 	// Base is the result of the merge that qory made in this folder: [NextSessionBaseCurrent],
 	// [NextSessionBaseMerged] or [NextSessionBaseConflicted]. It is left out when empty,
-	// and when qory made no merge in the folder.
+	// and in the cases of Base of [NextSessionRequest].
 	Base string `json:"base,omitempty,case:strict"`
 	// BaseVersion is the version of the base that qory merged, or tried to merge, in this
 	// folder, 1 to 256 characters with no line feed. It is left out when empty, and with Base.
@@ -1013,7 +1017,8 @@ type NextSessionChangeRequest struct {
 const (
 	// NextSessionBaseCurrent: the change request already has the base, and qory merged nothing.
 	NextSessionBaseCurrent = "current"
-	// NextSessionBaseMerged: qory merged the base into the change request.
+	// NextSessionBaseMerged: qory merged the base into the change request and pushed the
+	// merge.
 	NextSessionBaseMerged = "merged"
 	// NextSessionBaseConflicted: the merge stopped on a conflict, and qory leaves the
 	// merge in progress.
@@ -1066,9 +1071,10 @@ type NextSessionAnswer struct {
 	// the session that the answer starts, for example while the checks of the base fail.
 	// Then qory makes no merge after that session in any folder, and sends the next-session
 	// request for it with no Base and no BaseVersion, in the request and in each entry of its
-	// ChangeRequests. The answer to the session-0 request starts session 1,
-	// whether or not its Workflow is the Workflow of the documents. The merge after a session
-	// is also the merge before the next session, because qory sends the request after it.
+	// ChangeRequests, except where it pushed an earlier merge after that session. The answer
+	// to the session-0 request starts session 1, whether or not its Workflow is the Workflow
+	// of the documents. The merge after a session is also the merge before the next session,
+	// because qory sends the request after it.
 	// False and absent in the JSON are the same: qory merges the base after the session.
 	// BaseHeld is the fact when Qory Apiary answered: qory does not ask again at the end
 	// of the session. It is a member of the session shape: an answer with Next
