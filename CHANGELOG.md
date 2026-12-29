@@ -451,16 +451,6 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
-- `fault` of the run outcome may have `code`, the code of the stop, such as
-  `conflict_unsolved`, in the form of `reason`. Qory Apiary uses it to start the stopped run
-  again once a fix of that stop is in use. When the fault has no `code`, only a person
-  starts the run again. `must_understand` may list `/fault/code`. In Go, `RunFault.Code`.
-- The provisioner claim may have `fixed_stops`: 1 to 500 numbers, each from 1, by the code
-  of a stop. They are the numbers of the qory that the machines of the node pool start, and
-  each fix of a stop raises its number by one. Qory Apiary starts again a run that stopped
-  on a problem in Qory when the number of its code is higher than the one that the run ran
-  with. A code with no number counts as 0. `must_understand` may list `/fixed_stops` and an
-  entry, such as `/fixed_stops/conflict_unsolved`. In Go, `Claim.FixedStops`.
 - Two end codes in `outcome.schema.json` and in `contracts.EndCode`.
   `runtime_install_failed`: the runtime's program, such as Claude Code or Codex, could not
   be installed on the machine.

@@ -1165,8 +1165,7 @@ type RunOutcome struct {
 }
 
 // RunFault is fault of run/v1 outcome.schema.json: the harness module that wrote the
-// fault on which qory closed the run, where that module comes from, and the code of the
-// stop.
+// fault on which qory closed the run, and where that module comes from.
 type RunFault struct {
 	// Module is the name of the module, the module of the harness's fault.json.
 	Module string `json:"module,case:strict"`
@@ -1174,8 +1173,6 @@ type RunFault struct {
 	// base stack, comes from github.com/qoryai/harness, or when qory's compose does not
 	// list the module, and "workspace" otherwise.
 	From string `json:"from,case:strict"`
-	// Code is the code of the stop, such as "conflict_unsolved", and empty for none.
-	Code string `json:"code,omitempty,case:strict"`
 }
 
 // EndCode is a code that qory sets in [RunOutcome.Reason] to say why a run failed: a code

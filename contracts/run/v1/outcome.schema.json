@@ -80,10 +80,6 @@
           "description": "Where the module comes from. qory: the module comes from github.com/qoryai/harness, or for core and the modules of a base stack, the base stack does; also a module name that qory's compose does not list. workspace: any other module.",
           "type": "string",
           "enum": ["qory", "workspace"]
-        },
-        "code": {
-          "description": "The code of the stop, the problem on which the run ended, such as conflict_unsolved. A lower-case letter, then lower-case letters, digits and underscores, up to 64 characters. Qory Apiary uses it to start the stopped run again once a fix of that stop is in use. Absent when the fault has no code: Qory Apiary then does not start the run again by itself, only a person does.",
-          "$ref": "https://qory.dev/contracts/forager/v1/events/run.exited.schema.json#/properties/reason"
         }
       }
     },
@@ -96,7 +92,7 @@
         "type": "string",
         "maxLength": 256,
         "not": {"pattern": "\\n"},
-        "pattern": "^(?:/exit_code|/fault|/fault/code|/fault/from|/fault/module|/outputs|/reason|/state)$"
+        "pattern": "^(?:/exit_code|/fault|/fault/from|/fault/module|/outputs|/reason|/state)$"
       }
     }
   },
