@@ -445,7 +445,10 @@ type MemberRefusal struct {
 	Member string `json:"member,omitempty,case:strict"`
 	Since  string `json:"since,omitempty,case:strict"`
 	// RunID is the run of the machine, a UUID, with [MemberRunActive].
-	RunID string `json:"run_id,omitempty,case:strict"`
+	// Workspace is the workspace of the work item, as "organisation/workspace", also with
+	// [MemberRunActive].
+	RunID     string `json:"run_id,omitempty,case:strict"`
+	Workspace string `json:"workspace,omitempty,case:strict"`
 	// Scope is "workspace" or "target", what is set to Enforce, with [MemberEnforced].
 	// Target is the name of the target, untrusted text to show as data, with Scope
 	// "target".

@@ -65,8 +65,9 @@ bytes), and has one of four forms:
   the member, as [Decide](#decide) describes.
 - **None of them:** nothing is due, and `stage.state` says why, such as `done`.
 
-When the run is on a machine, the refusal is `run_active`. If the member agrees to cancel that
-run, qory sends its `run_id` as `cancel_run`, with each take until the answer has no
+When the run is on a machine, the refusal is `run_active`. Its `workspace` is the workspace of
+the work item, which qory names when it asks the member whether to cancel that run. If the
+member agrees, qory sends the `run_id` as `cancel_run`, with each take until the answer has no
 `waits_for`. Qory Apiary cancels only the run that `run_active` names. Any other `cancel_run`
 cancels nothing and changes no answer. A refused take cancels nothing. When a run of another
 work item holds the place, the answer is `200` with `waits_for` `write_place`.
@@ -83,9 +84,11 @@ know, it shows the words and the acts. An `approval` and a `stopped` stage can h
 too: open questions of another process of the work item that the member may answer there.
 
 What lets work pass a stage is on the page only: approve, accept a stopped stage, switch to
-another track, or start at a later stage than the first one offered. What asks for more work or
-ends it can be in `acts`: answers, a comment, run again, start at the first stage offered, move
-back, undo a change, or close the work item.
+another track, or start at a later stage than the first one offered. The verdict of a start run
+that a member has follows this too: only the first start stage counts, and with a later one the
+run ends with no stage picked. What asks for more work or ends it can be in `acts`: answers, a
+comment, run again, start at the first stage offered, move back, undo a change, or close the
+work item.
 
 1. qory shows the decision. The member may have no run to read from, so qory reads the files of
    `outputs` with `GET /v1/work-items/<work_item_id>/artifacts/<version_id>/files/<filename>`.
@@ -203,7 +206,7 @@ terminal made. Then:
 | `409` | `work_item_taken` | `member`, `since` | take, decide and hand back: another member has the work item |
 | `409` | `not_taken` | | only decide: nobody has the work item |
 | `409` | `changed` | | only decide: the state is no longer the one of `seen`, or the act is not in `acts`: an approval, or one that the member may no longer do |
-| `409` | `run_active` | `run_id` | only take: a run of this work item is on a machine |
+| `409` | `run_active` | `run_id`, `workspace` | only take: a run of this work item is on a machine |
 | `503` | `unavailable` | | take, the file call, decide and hand back: Qory Apiary cannot read what it stores |
 
 Take checks what the member reaches (`404`), then the right to start the stage (`403`), then
