@@ -957,12 +957,11 @@ type NextSessionRequest struct {
 	// [NextSessionBaseMerged] or [NextSessionBaseConflicted]. When the request has Session 0
 	// and the documents have BaseHeld true, or when the answer that started the session that
 	// ended has BaseHeld true, qory made no merge and leaves Base and BaseVersion out, unless
-	// it pushed an earlier merge after that session. It also leaves them out while a merge
-	// with no conflict is not pushed: the first request after the push has
-	// [NextSessionBaseMerged], which can be the request of a later session. When the session
-	// pushed an earlier merge and a newer one is not pushed yet, Base is
-	// [NextSessionBaseMerged], with the BaseVersion of the pushed merge. DraftVersion stays
-	// for a session that ended. It is left out when empty.
+	// it pushed an earlier merge. It also leaves them out while a merge
+	// with no conflict is not pushed. After the push, the first request without
+	// [NextSessionBaseConflicted] has [NextSessionBaseMerged], with the BaseVersion of the
+	// pushed merge, also when it is the request of a later session or a newer merge is not
+	// pushed yet. DraftVersion stays for a session that ended. It is left out when empty.
 	Base string `json:"base,omitempty,case:strict"`
 	// BaseVersion is the version of the base that qory merged, or tried to merge, 1 to 256
 	// characters with no line feed. When Base is [NextSessionBaseMerged], Qory Apiary
@@ -1071,7 +1070,7 @@ type NextSessionAnswer struct {
 	// the session that the answer starts, for example while the checks of the base fail.
 	// Then qory makes no merge after that session in any folder, and sends the next-session
 	// request for it with no Base and no BaseVersion, in the request and in each entry of its
-	// ChangeRequests, except where it pushed an earlier merge after that session. The answer
+	// ChangeRequests, except where it pushed an earlier merge. The answer
 	// to the session-0 request starts session 1, whether or not its Workflow is the Workflow
 	// of the documents. The merge after a session is also the merge before the next session,
 	// because qory sends the request after it.
