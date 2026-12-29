@@ -217,13 +217,13 @@ func understoodSchemas() []understood {
 		integrationUnderstood("source-items.schema.json", "source-items/acme-tracker-listing-1-part-1.json", "/items", version2, nil),
 		integrationUnderstood("changes-seen.schema.json", "changes-seen/code-host-listing-1-part-1.json", "/changes", version2, nil),
 		integrationUnderstood("sources-disconnect.schema.json", "sources-disconnect/code-host.json", "/collection_ref", version2, nil),
-		provisionerUnderstood("claim.schema.json", "claim/with-offers.json", "/wait_seconds", func(m map[string]any) { m["wait_seconds"] = json.Number("26") }),
-		provisionerUnderstood("claim-answer.schema.json", "claim-answer/machine.json", "/run_code", func(m map[string]any) { m["revision"] = json.Number("2") }),
-		provisionerUnderstood("dispatched.schema.json", "dispatched/with-external.json", "/time", version2),
-		provisionerUnderstood("machine-end.schema.json", "machine-end/gone.json", "/state", func(m map[string]any) { m["state"] = "unknown" }),
-		provisionerUnderstood("machine-log.schema.json", "machine-log/whole.json", "/log", version2),
-		provisionerUnderstood("refusal.schema.json", "refusal/no-gateway.json", "/error", func(m map[string]any) { m["error"] = json.Number("7") }),
-		provisionerUnderstood("release.schema.json", "release/no-capacity.json", "/reason", version2),
+		provisionerUnderstood("claim.schema.json", "claim/with-offers.json", "/wait_seconds", func(m map[string]any) { m["wait_seconds"] = json.Number("26") }, regexp.MustCompile(`^/fixed_stops$`)),
+		provisionerUnderstood("claim-answer.schema.json", "claim-answer/machine.json", "/run_code", func(m map[string]any) { m["revision"] = json.Number("2") }, nil),
+		provisionerUnderstood("dispatched.schema.json", "dispatched/with-external.json", "/time", version2, nil),
+		provisionerUnderstood("machine-end.schema.json", "machine-end/gone.json", "/state", func(m map[string]any) { m["state"] = "unknown" }, nil),
+		provisionerUnderstood("machine-log.schema.json", "machine-log/whole.json", "/log", version2, nil),
+		provisionerUnderstood("refusal.schema.json", "refusal/no-gateway.json", "/error", func(m map[string]any) { m["error"] = json.Number("7") }, nil),
+		provisionerUnderstood("release.schema.json", "release/no-capacity.json", "/reason", version2, nil),
 		machinesUnderstood("check.schema.json", "check/check.json", "/version", version2),
 		machinesUnderstood("check-answer.schema.json", "check-answer/check-answer.json", "/offers", func(m map[string]any) { m["offers"] = []any{} }),
 		machinesUnderstood("delete.schema.json", "delete/delete.json", "/id", version2),
@@ -259,17 +259,18 @@ func integrationUnderstood(name, valid, known string, invalid func(m map[string]
 
 // provisionerUnderstood is the understood entry of a root schema of the provisioner
 // contract.
-func provisionerUnderstood(name, valid, known string, invalid func(m map[string]any)) understood {
+func provisionerUnderstood(name, valid, known string, invalid func(m map[string]any), free *regexp.Regexp) understood {
 	base := strings.TrimSuffix(name, ".schema.json")
 	return understood{
-		name:    name,
-		open:    func() (*jsonschema.Schema, error) { return contracts.CompileProvisioner(name) },
-		closed:  func() (*jsonschema.Schema, error) { return contracts.CompileProvisionerClosed(name) },
-		read:    contracts.ProvisionerDocument,
-		list:    func(t *testing.T) []string { return provisionerFiles(t, "fixtures/"+base) },
-		valid:   "fixtures/" + valid,
-		known:   known,
-		invalid: invalid,
+		name:     name,
+		open:     func() (*jsonschema.Schema, error) { return contracts.CompileProvisioner(name) },
+		closed:   func() (*jsonschema.Schema, error) { return contracts.CompileProvisionerClosed(name) },
+		read:     contracts.ProvisionerDocument,
+		list:     func(t *testing.T) []string { return provisionerFiles(t, "fixtures/"+base) },
+		freePlac: free,
+		valid:    "fixtures/" + valid,
+		known:    known,
+		invalid:  invalid,
 	}
 }
 

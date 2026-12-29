@@ -1,0 +1,10 @@
+{
+  "state": "failed",
+  "reason": "harness_invalid",
+  "exit_code": 1,
+  "fault": {
+    "module": "core",
+    "from": "qory",
+    "code": "conflict_unsolved"
+  }
+}

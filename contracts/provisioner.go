@@ -55,6 +55,11 @@ type Claim struct {
 	// reference that ends in @sha256: and 64 lower-case hexadecimal digits. A claim
 	// without it gets no build.
 	PrebuildImage string `json:"prebuild_image,omitempty,case:strict"`
+	// FixedStops are the numbers of the fixed stops of the qory that the machines of the
+	// node pool start, by the code of the stop, and nil for none. The code is
+	// [RunFault.Code], or [RunOutcome.Reason] when the outcome has no Fault, or the code of
+	// a stop of Qory Apiary. When the Fault has no Code, only a person starts the run again.
+	FixedStops map[string]int `json:"fixed_stops,omitempty,case:strict"`
 	// MustUnderstand lists the members of the body that Qory Apiary must understand, as
 	// JSON Pointers counted from the body: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
