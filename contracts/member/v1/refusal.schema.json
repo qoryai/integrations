@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/member/v1/refusal.schema.json",
+  "title": "Member refusal",
+  "description": "The body of a refusal of POST /v1/login/code (login-code.schema.json), POST /v1/login (login.schema.json), GET /v1/member (member.schema.json), POST /v1/work-items/take (take.schema.json), GET /v1/work-items/<work_item_id>/artifacts/<version_id>/files/<filename>, POST /v1/work-items/<work_item_id>/decide (decide.schema.json) and POST /v1/work-items/<work_item_id>/hand-back (hand-back.schema.json), application/json. error is the refusal code. The two log-in calls are refused unsigned, in this order: 404 when this Qory Apiary has no log-in from the terminal, the answer for any address that it does not serve, whose body this contract does not define; 413 payload_too_large for a body over 8192 bytes; 415 unsupported_media_type for a Content-Type that is not application/json; 400 invalid_request for a body that breaks its schema or an object that repeats a member; 409 no_mail, only for POST /v1/login/code, when Qory Apiary has no mail set up, whatever the address; 429 rate_limited past a limit on tries, counted alike for every address, with a Retry-After header of whole seconds; 401 unauthorized, only for POST /v1/login, one answer for a text that is no address, an address with no account, a wrong password, a wrong, used or expired code, and an account that is not in use; 503 unavailable when Qory Apiary failed on its side. GET /v1/member, signed or not, gets that same 404 when this Qory Apiary has no log-in from the terminal. The other calls are signed, and are refused as every signed request is: 401 unauthorized, unsigned, for a key that is not enrolled on the instance, has been revoked or is not a member key that a log-in from the terminal made, and for each other cause that https://qory.dev/contracts/integration/v1/refusal.schema.json lists for 401; and the 400, 413, 415 and 429 of that schema. Take looks only at what the member reaches, so each refusal of it but 404 is about something that the member may see. Then, for take: 404 not_found when the work item or the ticket does not exist, the member does not reach it, or Qory Apiary does not list the ticket; 403 forbidden when the member may not start the stage, or when cancel_run names the run on a machine and the member may not cancel it; 409 several_workspaces, with workspaces, when several workspaces that the member reaches fit after address; 409 several_tickets, with tickets, when the key fits several tickets that the member reaches after address; 409 cannot_take_in, with reason, when the ticket cannot be taken in; 409 work_item_closed when the work item is closed, finished or undone; 409 enforced, with scope, and target for the scope target, when the workspace or the target of the run is set to Enforce, so only a machine may run it; 409 work_item_taken, with member and since, when another member has the work item; 409 run_active, with run_id, when a run of this work item is on a machine. Take checks what the member reaches, then the right to start the stage, then whether a run is on a machine, and, only when cancel_run names that run, the right to cancel it, whose 403 takes the place of run_active. For the file of a version: 404 not_found, also when the work item has no such version or the version no such file. For decide: 404 not_found as for take; 403 forbidden when the member may not start the stage; 409 work_item_taken, with member and since, when another member has the work item; 409 not_taken when nobody has it; 409 work_item_closed as for take; 409 changed when the state is no longer the one of seen, or the act is not in acts: an approval, or one that the member may no longer do; and 400 invalid_request when the act needs an answer or a comment that is missing, or takes both as optional and has neither, or when comment is over 2000 characters for an act that answers a question about something that a run changed. A refused decide does nothing. Enforce does not refuse decide, only the next take. For hand back: 404 not_found as for take, and 409 work_item_taken when another member has the work item. Take, the file call, decide and hand back get 503 unavailable when Qory Apiary cannot read what it stores. Version 1 changes only by adding members and codes, so a reader ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "error"
+  ],
+  "properties": {
+    "error": {
+      "description": "The refusal code, such as unauthorized.",
+      "$ref": "https://qory.dev/contracts/integration/v1/refusal.schema.json#/properties/error"
+    },
+    "workspaces": {
+      "description": "The workspaces that fit and that the member reaches, each as <organisation>/<workspace>: qory sends one of them as workspace. Present exactly when error is several_workspaces.",
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "take.schema.json#/properties/workspace"
+      }
+    },
+    "tickets": {
+      "description": "The addresses of the tickets that fit and that the member reaches: qory sends one of them as ticket. Present exactly when error is several_tickets.",
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/url"
+      }
+    },
+    "reason": {
+      "description": "Why the ticket cannot be taken in, a code, such as ticket_closed, no_workflow, no_target or target_invalid. A reader accepts a code that is not in this list. Present exactly when error is cannot_take_in.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "member": {
+      "description": "The member who has the work item, as member in the log-in answer. It is untrusted text: show it as data. Present exactly when error is work_item_taken.",
+      "$ref": "login-answer.schema.json#/properties/member"
+    },
+    "since": {
+      "description": "When that member took the work item, RFC 3339 in UTC with whole seconds. Present exactly when error is work_item_taken.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/time"
+    },
+    "run_id": {
+      "description": "The run of the machine, a UUID: when the member agrees to cancel it, qory sends it as cancel_run. Present exactly when error is run_active.",
+      "$ref": "https://qory.dev/contracts/forager/v1/enrolment.schema.json#/$defs/run_answer/properties/run_id"
+    },
+    "scope": {
+      "description": "What is set to Enforce: workspace, or target when only the target is. Present exactly when error is enforced.",
+      "type": "string",
+      "enum": [
+        "workspace",
+        "target"
+      ]
+    },
+    "target": {
+      "description": "The name of the target that is set to Enforce, 1 to 1024 characters. It is untrusted text: show it as data. Present exactly when scope is target.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/title"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "const": "several_workspaces"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "workspaces"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "workspaces"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "const": "several_tickets"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "tickets"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "tickets"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "const": "cannot_take_in"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reason"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "reason"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "const": "work_item_taken"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "member",
+          "since"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "member"
+              ]
+            },
+            {
+              "required": [
+                "since"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "const": "run_active"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "run_id"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "run_id"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "const": "enforced"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "scope"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "scope"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "scope"
+        ],
+        "properties": {
+          "scope": {
+            "const": "target"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "target"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "target"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

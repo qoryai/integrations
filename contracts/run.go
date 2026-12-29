@@ -505,6 +505,10 @@ type HarnessWorkflow struct {
 	// ReviewGroup is the name of the group role whose members' reports a review session
 	// of the workflow needs, such as "reviewers", and empty for none.
 	ReviewGroup string `json:"review_group,omitempty,case:strict"`
+	// Reviewers are the names of the agents that review the work of the workflow, such as
+	// "proposal-reviewer", each once, and nil for none. A workflow has Reviewers or a
+	// ReviewGroup, not both. A run on a machine does nothing with them.
+	Reviewers []string `json:"reviewers,omitempty,case:strict"`
 	// BeforeSession is the step manifest of the workflow's steps before its session,
 	// and nil for none.
 	BeforeSession *HarnessBeforeSession `json:"before_session,omitempty,case:strict"`
@@ -928,7 +932,8 @@ type ModelChoice struct {
 // cancelled session has a reason; the reasons timeout and interrupted are for a cancelled
 // session only; and the reason gateway_lost is for a failed session only. qory sends the
 // request through Forager's link, and the gateway forwards it to Qory Apiary. A container
-// cannot send it. For a target that is not a repository, qory leaves out DraftVersion,
+// cannot send it. For a run that a member has, qory sends it to Qory Apiary, signed with
+// the member key. For a target that is not a repository, qory leaves out DraftVersion,
 // Base and BaseVersion, and the same members of each entry of ChangeRequests. The answer
 // is [NextSessionAnswer], also for Session 0.
 type NextSessionRequest struct {
@@ -936,7 +941,8 @@ type NextSessionRequest struct {
 	// dev.qory.session.exited, or 0 before the first session. qory can run an agent hook
 	// as a session between two workflow sessions. The hook session takes the next Forager
 	// session number, and qory sends no next-session request for it, so the `session`
-	// numbers in the requests from 1 up can have gaps.
+	// numbers in the requests from 1 up can have gaps. For a run that a member has, it is
+	// qory's number, counted from Session of the [MemberRun].
 	Session int `json:"session,case:strict"`
 	// State is how the session ended: "succeeded", "failed" or "cancelled". It is nil,
 	// written as null, when Session is 0, and only then. A session that paused has no
@@ -1059,7 +1065,8 @@ type NextSessionAnswer struct {
 	// it for every later session whose key is a credential of the run configuration other
 	// than the run's default model provider credential and the active key of its group.
 	ModelProviderCredentialName string `json:"model_provider_credential_name,omitempty,case:strict"`
-	// TimeLimitMinutes is the time limit of the session, in minutes, from 1 to 1440.
+	// TimeLimitMinutes is the time limit of the session, in minutes, from 1 to 1440. It is
+	// 0, and left out of the JSON, only for a run that a member has.
 	TimeLimitMinutes int `json:"time_limit_minutes,omitempty,case:strict"`
 	// TypeSettings is the type_settings object of the session, as
 	// [Documents.TypeSettings]. It is written only when it is set.
@@ -1109,11 +1116,11 @@ const (
 
 // MarshalJSON writes a. For Next "end" it writes {"next":"end"}, and MustUnderstand when
 // it is not empty, and nothing else. For Next "session" it writes the members of the
-// session shape, and MustUnderstand when it is not empty, writes type_settings,
-// session_access, process, subject, trigger and started_by when each is set, and
-// writes base_held only when it is true. It returns an error for any other Next, the empty
-// Next included, and for a session answer whose Inputs is empty, which would be written as
-// null.
+// session shape, and MustUnderstand when it is not empty, writes time_limit_minutes when
+// it is not 0, and type_settings, session_access, process, subject, trigger and
+// started_by when each is set, and writes base_held only when it is true. It returns an
+// error for any other Next, the empty Next included, and for a session answer whose
+// Inputs is empty, which would be written as null.
 func (a NextSessionAnswer) MarshalJSON() ([]byte, error) {
 	switch a.Next {
 	case NextSessionKindEnd:
@@ -1134,7 +1141,7 @@ func (a NextSessionAnswer) MarshalJSON() ([]byte, error) {
 		Workflow                    string          `json:"workflow,case:strict"`
 		ModelChoice                 *ModelChoice    `json:"model_choice,omitempty,case:strict"`
 		ModelProviderCredentialName string          `json:"model_provider_credential_name,omitempty,case:strict"`
-		TimeLimitMinutes            int             `json:"time_limit_minutes,case:strict"`
+		TimeLimitMinutes            int             `json:"time_limit_minutes,omitempty,case:strict"`
 		TypeSettings                json.RawMessage `json:"type_settings,omitempty,case:strict"`
 		Inputs                      json.RawMessage `json:"inputs,case:strict"`
 		BaseHeld                    bool            `json:"base_held,omitempty,case:strict"`
@@ -1151,7 +1158,8 @@ func (a NextSessionAnswer) MarshalJSON() ([]byte, error) {
 
 // RunOutcome is a run's end, run/v1 outcome.schema.json, titled Run end: how the run
 // ended. State, Reason, ExitCode, Outputs and Fault are the members of Forager's
-// dev.qory.run.exited.
+// dev.qory.run.exited. For a run that a member has, it is the body of POST
+// /v1/runs/<run_id>/end.
 // It is not the body of Forager's run-outcome.schema.json.
 type RunOutcome struct {
 	// State is how the run ended: "succeeded", "failed" or "cancelled".

@@ -1,0 +1,7 @@
+{
+  "error": "several_workspaces",
+  "workspaces": [
+    "example-org/example",
+    "example-org/shop"
+  ]
+}

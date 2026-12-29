@@ -9,6 +9,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Upgrading
 
+- Refuse a next-session answer without `time_limit_minutes`, and a next-session or findings
+  refusal without `from`, for a run on a machine. The schemas now accept both, for a run that
+  a member has, so they no longer check it. In Go, a `NextSessionAnswer` with
+  `TimeLimitMinutes` 0 and a `FindingsRefusal` with an empty `From` leave the member out.
 - Start the `plan` of a workflow in `harness` with a letter, as qory's harness section does.
   A `plan` such as `1-build-plan` now fails `documents.schema.json`.
 - Read `write_place` in the run documents, and write the run's changes to `write_place.ref`.
@@ -451,6 +455,47 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The run contract describes a run that a member has, in a program on the member's computer:
+  the calls that qory sends for it, signed with the member key, with the query `session` and
+  `time`, and `POST /v1/runs/<run_id>/end`, whose body is `outcome.schema.json`. Such a run has
+  no `time_limit_minutes` in its documents and answers, and no `from` in its refusals. An entry
+  of its `pushed-commits` may have `commits`, the newest commits of the push.
+- `$defs/harness_workflow` of `documents.schema.json` has `reviewers`, optional, as a workflow
+  has it in `qory-stack.yaml`: the names of the agents that review the work of the workflow, at
+  least one, each once, and not beside `review_group`. It is for a run that a member has: a run
+  on a machine does nothing with it. In Go, `HarnessWorkflow` has `Reviewers`, a slice, so `==`
+  no longer compiles between two values of `HarnessWorkflow`.
+- The member contract, `contracts/member/v1`: the calls that qory makes when a member logs in
+  from the terminal, `POST /v1/login/code`, `POST /v1/login` and `GET /v1/member`, with their
+  answers and refusals. In Go, `MemberBase`, `MemberFS`, `CompileMember`, `MemberDocument`,
+  `MemberLoginCode`, `MemberLoginCodeAnswer`, `MemberLogin`, `MemberLoginAnswer`, `Member`,
+  `MemberRefusal` and `MemberNoMail`.
+- `run` of the run diagnostics may have `member_session`, with `since` and `runtime`, for a run
+  that a member has in a program on the member's computer. Such a run has no `gateway`,
+  `machine`, `model_keys`, `variables`, `qory_version` or `forager_version` in `run`, and no
+  `log`, `machine_logs`, `events` or `events_omitted`. Its `dispatches` and
+  `preparation.steps` are empty.
+- The member contract has `POST /v1/work-items/take`, with which a member takes a work item
+  into a program on the member's computer and gets its run, or the `decision` that waits for
+  the member; `POST /v1/work-items/<work_item_id>/decide`, with which the member answers,
+  comments or does another act that asks for more work or ends it, while an approval stays on
+  the work item's page (`on_page`); `GET
+  /v1/work-items/<work_item_id>/artifacts/<version_id>/files/<filename>`, a file of an output
+  that waits for approval; and `POST /v1/work-items/<work_item_id>/hand-back`. In Go,
+  `MemberTake`, `MemberTakeAnswer`, `MemberWorkItem`, `MemberStage`, `MemberRun`,
+  `MemberPushedCommit`, `MemberHandBack`, the values `MemberWaitsForRun`,
+  `MemberWaitsForHarness`, `MemberWaitsForBase` and `MemberWaitsForWritePlace`, and the
+  refusal codes `MemberSeveralWorkspaces`, `MemberSeveralTickets`, `MemberCannotTakeIn`,
+  `MemberWorkItemClosed`, `MemberEnforced`, `MemberWorkItemTaken`, `MemberRunActive`,
+  `MemberChanged` and `MemberNotTaken`. For the decision, `MemberDecision`, `MemberQuestion`,
+  `MemberQuestionAbout`, `MemberOption`, `MemberOutput`, `MemberEarlierVersion`,
+  `MemberOutputFile`, `MemberNotice`, `MemberWaitingComment`, `MemberAct`, `MemberDecide`,
+  `MemberAnswer`, and the values `MemberDecisionAnswers`, `MemberDecisionApproval`,
+  `MemberDecisionStopped`, `MemberOutputNew`, `MemberOutputChanged`,
+  `MemberNoticeQoryChanged`, `MemberNoticeMissingOutput`, `MemberNoticeUnreadComments`,
+  `MemberNoticeApprovalBlocked`, `MemberNoticeChangeRequest`, `MemberNoticeProposed`,
+  `MemberNoticeLookAt`, `MemberNoticeChangedSince`, `MemberActNone`, `MemberActOptional` and
+  `MemberActRequired`.
 - The run documents may have `unfinished_held`, an optional boolean. With `true`, when the run
   ends in a `state` other than `succeeded`, or with a `fault`, qory pushes neither what the
   agent left nor the commits since its last tested push. `false` and absent mean the same:

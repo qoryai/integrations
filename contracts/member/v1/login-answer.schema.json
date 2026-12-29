@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/member/v1/login-answer.schema.json",
+  "title": "Log-in answer",
+  "description": "The body of the 201 answer to POST /v1/login (login.schema.json), application/json, unsigned, with Cache-Control: no-store. qory then enrols the computer with enrolment_code. Version 1 changes only by adding members, so a reader ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "enrolment_code",
+    "member"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. qory refuses a version it does not read.",
+      "const": 1
+    },
+    "enrolment_code": {
+      "description": "The enrolment code of the member key: qecm_, 26 upper-case Crockford base32 characters, then the fingerprints of one or two of Qory Apiary's server keys, each a dot and 22 base64url characters. qory redeems it at POST /.well-known/qory-enrolment, as https://qory.dev/contracts/forager/v1/enrolment.schema.json describes. It works for one key, for 2 minutes. It is secret: no log and no error contains it.",
+      "type": "string",
+      "pattern": "^qecm_[0-9A-HJKMNP-TV-Z]{26}(\\.[A-Za-z0-9_-]{22}){1,2}$"
+    },
+    "member": {
+      "description": "The member's name as Qory Apiary's pages show it: the part of the email address before the @, such as dana. It is untrusted text: show it as data.",
+      "type": "string",
+      "maxLength": 158,
+      "pattern": "^[^@,;\\s\\x00-\\x1f\\x7f]+$"
+    }
+  }
+}

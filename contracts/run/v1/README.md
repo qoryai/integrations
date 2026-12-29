@@ -8,7 +8,7 @@ method of their Go type refuses, because the schema cannot express the rule they
 
 | Schema | Document |
 |---|---|
-| `documents.schema.json` | the run's documents, which the machine receives with the run key |
+| `documents.schema.json` | the run's documents, which the machine receives with the run key, or a member's qory with the work item |
 | `next-session-request.schema.json` | the request that qory sends before the first session and after a session ends |
 | `next-session-answer.schema.json` | the next session of the run, or the end of the run |
 | `next-session-refusal.schema.json` | Qory Apiary's coded refusal of the request |
@@ -366,6 +366,79 @@ Apiary is outside them, because the gateway always signs its requests and sends 
 reported. It also covers a request with `session` 0 after the run reported a session,
 unless that request repeats a session-0 request that was answered. Then it gets the answer
 that was stored.
+
+## A run that a member has
+
+A member can work on a stage in a program on the member's computer, such as Claude Code. qory
+then gets the run and its documents from `POST /v1/work-items/take` of the
+[member contract](../../member/v1/README.md), not with a run code. The run has no machine, no
+gateway and no time limit. The rules of this contract hold for it, except where this section
+says otherwise.
+
+qory sends the calls of the run to Qory Apiary, signed with the member key as take is, at the
+addresses and with the bodies of a run on a machine, except `commits` of `pushed-commits`:
+
+- `GET /v1/runs/<run_id>/work-item`, `artifacts`,
+  `artifacts/<version_id>/files/<filename>` and `findings`;
+- `POST /v1/runs/<run_id>/artifacts`, `verdict`, `pushed-commits`, `findings` and
+  `next-session`. `pushed-commits` is for a target whose changes are commits, such as a
+  repository.
+
+No other call of a run applies.
+
+- **Query.** Every call has the query `session=<n>`, the number of the session, which the
+  gateway adds for a run on a machine. The first session has the `session` of the answer to
+  take, and qory adds 1 for each later session. A call before the first session of the run has
+  `session=0`. A `POST` also has `time=<seconds>`, the Unix time in whole seconds, because
+  these bodies have no `time`: `?session=3&time=1798452000`. The signature covers the query.
+  The same request sent again gets `401`, so a repeat needs a new `time`. A `time` more than
+  300 seconds from Qory Apiary's clock, either way, gets an unsigned `401`. A `POST` with no
+  `time` gets `400` `invalid_request`.
+- **`commits`.** An entry of the body of `pushed-commits` may have `commits`: the newest
+  commits of this push to that place, 1 to 20, in git's order, a parent before its child, so
+  `time` does not always rise. The last one is `commit` of the entry, which stays required.
+  Commits that came in with the base branch are left out, and the merge commit that brought
+  them in is there. A run on a machine does not send `commits`. Each item has:
+  - `commit`, in the form of `commit` of the entry;
+  - `subject`, the first line of the commit's message, 0 to 200 characters on one line, cut by
+    qory and with keys masked. It is untrusted text from the repository: show it as data;
+  - `time`, the commit's committer time, RFC 3339 in UTC with whole seconds.
+- **A lost answer.** qory may send `next-session` and `pushed-commits` again, with a new
+  `time`, and a repeat changes nothing. While the run is live, a repeat of `pushed-commits`
+  gets the same answer, and so does a repeat of `next-session` for the newest session of the
+  run. Otherwise the answer is `409`: `run_ended`, or for `next-session` also
+  `session_mismatch`. qory sends `artifacts`, `verdict` and `findings` once.
+- **`401` `unauthorized`,** unsigned: also for a member key that no log-in from the terminal
+  made.
+- **`404` `not_found`:** also for a run on a machine, a run of another member, and a run of a
+  workspace that the member may no longer work in. A gateway's access key gets it on every
+  call but the end for a run that a member has.
+- **`409` `run_ended`:** only for a `POST`: the run ended, also when another member freed the
+  work item. As on a machine, `POST findings` gets `404` `not_found` in its place.
+- **Absent members.** A next-session answer has no `time_limit_minutes`, `model_choice` or
+  `model_provider_credential_name`: the session runs on the member's program and model. A
+  refusal has no `from`. For a run on a machine, `time_limit_minutes` and `from` are required,
+  which the schemas cannot check.
+
+### The end of the run
+
+qory sends `POST /v1/runs/<run_id>/end`, with the same query, whose `session` is the number of
+the last session, and `outcome.schema.json` as the body. The call takes the place of
+`dev.qory.run.exited`, and the stage steps as after that event. qory sends it also after a
+next-session answer with `next` `end`. qory leaves out `exit_code`, because it does not start
+the program, and sends none of Forager's reserved reasons.
+
+The body is `{}` in one case: `next_session` of the answer to take has `next` `end`, and the
+computer has no state of the run, because the member went on at another computer. Qory Apiary
+then uses the `state` and `reason` of the run's last next-session request, and `succeeded`
+when that request had `session` 0. When the run's last next-session answer was not `end`, `{}`
+gets `400` `invalid_request` and changes nothing.
+
+- `204`: the run has ended. The same end again, with the same `state`, `reason` and
+  `exit_code`, gets `204` too. So does a repeat of `{}`, when the run ended with the `state`
+  and `reason` that Qory Apiary used for it.
+- `409` `run_ended`: the run ended in another way before.
+- `401` and `404`, as for the other calls. Any key but a member key gets `401`.
 
 ## Findings
 

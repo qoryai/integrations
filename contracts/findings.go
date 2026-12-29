@@ -280,18 +280,18 @@ type FindingsOpenBlocking struct {
 
 // FindingsRefusal is the body of a coded refusal of Qory Apiary to a findings request or
 // to a verdict, run/v1 findings-refusal.schema.json. It has the members of Forager's link
-// refusal, with From "apiary". Error is "invalid_request" (400, with Names),
-// "not_found" (404), "base_changed" (409) or "open_blocking_findings" (409). The code
-// open_blocking_findings answers a verdict "passed" of a stage while the stage owns an open
-// blocking finding and no later entry of its sequence would run: Stage is the stage id,
-// Findings are the ids of up to 50 such findings, and Message is set. The first line of
-// Message has the stage id, then the name of the stage in brackets, which Qory Apiary
-// adds from the process file.
+// refusal, with From "apiary", or From empty for a run that a member has. Error is
+// "invalid_request" (400, with Names), "not_found" (404), "base_changed" (409) or
+// "open_blocking_findings" (409). The code open_blocking_findings answers a verdict
+// "passed" of a stage while the stage owns an open blocking finding and no later entry of
+// its sequence would run: Stage is the stage id, Findings are the ids of up to 50 such
+// findings, and Message is set. The first line of Message has the stage id, then the name
+// of the stage in brackets, which Qory Apiary adds from the process file.
 type FindingsRefusal struct {
 	Error    string   `json:"error,case:strict"`
 	Names    []string `json:"names,omitempty,case:strict"`
 	Message  string   `json:"message,omitempty,case:strict"`
-	From     string   `json:"from,case:strict"`
+	From     string   `json:"from,omitempty,case:strict"`
 	Stage    string   `json:"stage,omitempty,case:strict"`
 	Findings []string `json:"findings,omitempty,case:strict"`
 }

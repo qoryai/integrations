@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "time": "2026-12-01T10:00:00Z",
+  "ticket": "TRK-1",
+  "workspace": "example-org/example",
+  "address": {
+    "system": "code.example.com",
+    "path": "acme/shop"
+  },
+  "runtime": "claude"
+}

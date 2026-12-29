@@ -1,8 +1,8 @@
 // Package contracts embeds the integration contract, contracts/integration/v1, the
 // provisioner contract, contracts/provisioner/v1, the run contract, contracts/run/v1,
 // the explore contract, contracts/explore/v1, the machines contract,
-// contracts/machines/v1, and the diagnostics contract, contracts/diagnostics/v1, and
-// compiles their schemas.
+// contracts/machines/v1, the diagnostics contract, contracts/diagnostics/v1, and the
+// member contract, contracts/member/v1, and compiles their schemas.
 //
 // The contract is what a program of an integration reports about itself: `<program>
 // describe` prints its description, description.schema.json, and a reader, `qory` or
@@ -161,7 +161,9 @@
 // findings-refusal.schema.json, [FindingsRefusal]. It also contains a run's end,
 // outcome.schema.json, whose Go type is [RunOutcome]: how the run ended, with the end
 // codes, [EndCode], that qory sets in its reason for a failed run. The schema lists each
-// end code with its cause.
+// end code with its cause. run/v1/README.md also describes the run that a member has, in a
+// program on the member's computer: qory sends its calls to Qory Apiary, signed with a
+// member key and with no gateway between them, and ends it with POST /v1/runs/<run_id>/end.
 //
 // The run contract also has the submit program contract, run/v1/submit-program/README.md:
 // the plain inputs and result lines of the program that qory runs on a run with no run
@@ -201,19 +203,31 @@
 // a member that its schema does not define, and the schemas of the diagnostics contract
 // have always done so.
 //
+// The member contract contains the calls that qory makes when a member logs in from the
+// terminal and takes a work item into a program there, contracts/member/v1/README.md:
+// POST /v1/login/code, [MemberLoginCode] and [MemberLoginCodeAnswer], POST /v1/login,
+// [MemberLogin] and [MemberLoginAnswer], both unsigned; and, signed with a member key,
+// GET /v1/member, whose 200 answer is [Member], POST /v1/work-items/take, [MemberTake]
+// and [MemberTakeAnswer], GET
+// /v1/work-items/<work_item_id>/artifacts/<version_id>/files/<filename>, whose 200 answer
+// is the file, POST /v1/work-items/<work_item_id>/decide, [MemberDecide], and POST
+// /v1/work-items/<work_item_id>/hand-back, [MemberHandBack]. The refusal of all of them is
+// refusal.schema.json, [MemberRefusal].
+//
 // Each schema's $id is [Base] followed by the file's path under integration/v1,
 // [ProvisionerBase] followed by its path under provisioner/v1, [RunBase] followed by
 // its path under run/v1, [ExploreBase] followed by its path under explore/v1,
-// [MachinesBase] followed by its path under machines/v1, or [DiagnosticsBase] followed
-// by its path under diagnostics/v1, and [Compile], [CompileProvisioner], [CompileRun],
-// [CompileExplore], [CompileMachines] and [CompileDiagnostics] compile it by that path,
-// with every embedded schema it refers to. A schema of the Forager
+// [MachinesBase] followed by its path under machines/v1, [DiagnosticsBase] followed by
+// its path under diagnostics/v1, or [MemberBase] followed by its path under member/v1,
+// and [Compile], [CompileProvisioner], [CompileRun], [CompileExplore], [CompileMachines],
+// [CompileDiagnostics] and [CompileMember] compile it by that path, with every embedded
+// schema it refers to. A schema of the Forager
 // contract that one of them refers to, whose $id starts with
 // https://qory.dev/contracts/forager/v1/, is read from the forager module's
 // contracts.FS, at the version go.mod pins. The tests in this package validate every
 // fixture under integration/v1/fixtures, provisioner/v1/fixtures, run/v1/fixtures,
-// explore/v1/fixtures, machines/v1/fixtures and diagnostics/v1/fixtures, so the schemas
-// and the fixtures cannot drift apart.
+// explore/v1/fixtures, machines/v1/fixtures, diagnostics/v1/fixtures and
+// member/v1/fixtures, so the schemas and the fixtures cannot drift apart.
 package contracts
 
 import (
@@ -255,7 +269,11 @@ const MachinesBase = "https://qory.dev/contracts/machines/v1"
 // from it.
 const DiagnosticsBase = "https://qory.dev/contracts/diagnostics/v1"
 
-//go:embed all:integration all:provisioner all:run all:explore all:machines all:diagnostics
+// MemberBase is the $id every schema of the member contract has, followed by the
+// schema's path under member/v1. It identifies the contract; nothing is fetched from it.
+const MemberBase = "https://qory.dev/contracts/member/v1"
+
+//go:embed all:integration all:provisioner all:run all:explore all:machines all:diagnostics all:member
 var embedded embed.FS
 
 // FS is the contract directory, rooted at integration/v1: the README, the schema and
@@ -282,6 +300,10 @@ var MachinesFS = must(fs.Sub(embedded, "machines/v1"))
 // schemas and the fixtures.
 var DiagnosticsFS = must(fs.Sub(embedded, "diagnostics/v1"))
 
+// MemberFS is the member contract's directory, rooted at member/v1: the README, the
+// schemas and the fixtures.
+var MemberFS = must(fs.Sub(embedded, "member/v1"))
+
 func must[T any](v T, err error) T {
 	if err != nil {
 		panic(err)
@@ -296,7 +318,7 @@ var trees = []struct {
 }{
 	{Base, FS}, {ProvisionerBase, ProvisionerFS}, {RunBase, RunFS},
 	{ExploreBase, ExploreFS}, {MachinesBase, MachinesFS},
-	{DiagnosticsBase, DiagnosticsFS},
+	{DiagnosticsBase, DiagnosticsFS}, {MemberBase, MemberFS},
 }
 
 // Compile compiles one schema of the contract by its path under integration/v1,
@@ -345,10 +367,19 @@ func CompileMachines(name string) (*jsonschema.Schema, error) {
 
 // CompileDiagnostics compiles one schema of the diagnostics contract by its path under
 // diagnostics/v1, "diagnostics.schema.json" say. A schema it refers to, of this
-// contract, of the provisioner contract or of the integration contract, is read from
-// [DiagnosticsFS], [ProvisionerFS] or [FS] by its $id, so nothing is fetched.
+// contract, of the provisioner contract, of the member contract or of the integration
+// contract, is read from [DiagnosticsFS], [ProvisionerFS], [MemberFS] or [FS] by its $id,
+// so nothing is fetched.
 func CompileDiagnostics(name string) (*jsonschema.Schema, error) {
 	return compile(DiagnosticsBase, DiagnosticsFS, name)
+}
+
+// CompileMember compiles one schema of the member contract by its path under member/v1,
+// "login.schema.json" say. A schema it refers to, of this contract, of the integration
+// contract, of the run contract or of the Forager contract, is read from [MemberFS], [FS],
+// [RunFS] or the forager module's contracts.FS by its $id, so nothing is fetched.
+func CompileMember(name string) (*jsonschema.Schema, error) {
+	return compile(MemberBase, MemberFS, name)
 }
 
 // compile compiles the schema at name in fsys, whose $id is base followed by name. A
@@ -390,9 +421,9 @@ func compileWith(base string, fsys fs.FS, name string, closed bool) (*jsonschema
 }
 
 // loader reads a schema of an embedded contract by its $id, from [FS],
-// [ProvisionerFS], [RunFS], [ExploreFS], [MachinesFS] or [DiagnosticsFS], or a schema of
-// the Forager contract by its $id, from the forager module's contracts.FS, and refuses
-// any other URL.
+// [ProvisionerFS], [RunFS], [ExploreFS], [MachinesFS], [DiagnosticsFS] or [MemberFS], or
+// a schema of the Forager contract by its $id, from the forager module's contracts.FS,
+// and refuses any other URL.
 type loader struct{}
 
 // Load returns the document of a schema of an embedded contract, or of the Forager
@@ -434,6 +465,10 @@ func MachinesDocument(name string) (any, error) { return document(MachinesFS, na
 // DiagnosticsDocument reads one JSON file of the diagnostics contract, by its path under
 // diagnostics/v1, as [Document] reads one of the integration contract.
 func DiagnosticsDocument(name string) (any, error) { return document(DiagnosticsFS, name) }
+
+// MemberDocument reads one JSON file of the member contract, by its path under member/v1,
+// as [Document] reads one of the integration contract.
+func MemberDocument(name string) (any, error) { return document(MemberFS, name) }
 
 // document reads the JSON file at name in fsys.
 func document(fsys fs.FS, name string) (any, error) {

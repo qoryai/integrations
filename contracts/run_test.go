@@ -146,11 +146,11 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"next-session-answer-both-shapes.json":                               {"next-session-answer", "/next const; / "},
 		"next-session-answer-base-held-string.json":                          {"next-session-answer", "/base_held type; /next const; / "},
 		"next-session-answer-base-held-null.json":                            {"next-session-answer", "/base_held type; /next const; / "},
-		"next-session-answer-end-with-base-held.json":                        {"next-session-answer", "/ required session,workflow,time_limit_minutes,inputs; /next const; / "},
+		"next-session-answer-end-with-base-held.json":                        {"next-session-answer", "/ ; / required session,workflow,inputs; /next const"},
 		"next-session-answer-must-understand-base-hel.json":                  {"next-session-answer", "/must_understand/0 pattern; /must_understand/0 pattern; /next const; / "},
 		"next-session-answer-session-access-write.json":                      {"next-session-answer", "/session_access enum; /next const; / "},
-		"next-session-answer-end-with-session-access.json":                   {"next-session-answer", "/ required session,workflow,time_limit_minutes,inputs; /next const; / "},
-		"next-session-answer-end-with-workflow.json":                         {"next-session-answer", "/ required session,time_limit_minutes,inputs; /next const; / "},
+		"next-session-answer-end-with-session-access.json":                   {"next-session-answer", "/ ; / required session,workflow,inputs; /next const"},
+		"next-session-answer-end-with-workflow.json":                         {"next-session-answer", "/ ; / required session,inputs; /next const"},
 		"next-session-answer-inputs-without-version.json":                    {"next-session-answer", "/inputs required version; /next const; / "},
 		"next-session-answer-model-choice-effort-without-model.json":         {"next-session-answer", "/model_choice dependentRequired/provider_models; /model_choice dependentRequired/effort; /model_choice dependentRequired/tiers; /next const; / "},
 		"next-session-answer-model-choice-runtime-number.json":               {"next-session-answer", "/model_choice/runtime type; /next const; / "},
@@ -160,7 +160,6 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"next-session-answer-next-unknown.json":                              {"next-session-answer", "/next const; /next const; / "},
 		"next-session-answer-session-0.json":                                 {"next-session-answer", "/session minimum; /next const; / "},
 		"next-session-answer-session-without-inputs.json":                    {"next-session-answer", "/ required inputs; /next const; / "},
-		"next-session-answer-session-without-time-limit-minutes.json":        {"next-session-answer", "/ required time_limit_minutes; /next const; / "},
 		"next-session-answer-session-without-workflow.json":                  {"next-session-answer", "/ required workflow; /next const; / "},
 		"next-session-answer-time-limit-minutes-0.json":                      {"next-session-answer", "/time_limit_minutes minimum; /next const; / "},
 		"next-session-answer-time-limit-minutes-string.json":                 {"next-session-answer", "/time_limit_minutes type; /next const; / "},
@@ -291,6 +290,7 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"documents-harness-workflow-name-only-spaces.json":                   {"documents", "/harness/harness/workflows/hello/name "},
 		"documents-harness-workflow-tier-unknown.json":                       {"documents", "/harness/harness/workflows/hello/tier enum"},
 		"documents-harness-workflow-review-group-slash.json":                 {"documents", "/harness/harness/workflows/verify-implementation/review_group pattern"},
+		"documents-harness-workflow-reviewers-slash.json":                    {"documents", "/harness/harness/workflows/analyze-request/reviewers/0 pattern"},
 		"documents-harness-workflow-docker-string.json":                      {"documents", "/harness/harness/workflows/verify-implementation/docker type"},
 		"documents-harness-workflow-judges-string.json":                      {"documents", "/harness/harness/workflows/verify-implementation/judges type"},
 		"documents-harness-before-session-without-pushed-by.json":            {"documents", "/harness/harness/workflows/verify-implementation/before_session required pushed_by"},
@@ -417,6 +417,8 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"findings-post-severity-high.json":                                   {"findings-post", "/events/0/severity enum"},
 		"findings-post-severity-needs-approval.json":                         {"findings-post", "/events/0/severity enum"},
 		"findings-refusal-51-findings.json":                                  {"findings-refusal", "/findings maxItems"},
+		"findings-refusal-message-empty-without-from.json":                   {"findings-refusal", "/message minLength"},
+		"next-session-refusal-message-empty-without-from.json":               {"next-session-refusal", "/message minLength"},
 		"findings-refusal-from-gateway.json":                                 {"findings-refusal", "/from const"},
 		"findings-refusal-stage-with-other-code.json":                        {"findings-refusal", "/ "},
 		"findings-refusal-unknown-code.json":                                 {"findings-refusal", "/error enum"},
@@ -467,7 +469,7 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"documents-write-place-without-kind.json":                            {"documents", "/write_place required kind"},
 		"documents-write-place-without-ref.json":                             {"documents", "/write_place required ref"},
 		"findings-stage-name.json":                                           {"findings", "/findings/0/stage pattern"},
-		"next-session-answer-end-with-process.json":                          {"next-session-answer", "/ ; / required session,workflow,time_limit_minutes,inputs; /next const"},
+		"next-session-answer-end-with-process.json":                          {"next-session-answer", "/ ; / required session,workflow,inputs; /next const"},
 		"next-session-answer-process-stage-name.json":                        {"next-session-answer", "/ ; /next const; /process/stage pattern"},
 		"next-session-answer-started-by-run-without-process.json":            {"next-session-answer", "/ ; /next const; /started_by dependentRequired/run"},
 		"next-session-answer-subject-without-id.json":                        {"next-session-answer", "/ ; /next const; /subject required id"},
@@ -1228,7 +1230,7 @@ func TestRunTypesMarshalToTheirSchemas(t *testing.T) {
 		Modules: []contracts.HarnessModule{{Source: contracts.HarnessSource{Git: source, Ref: "v2.4.0", Module: "budgets"}}},
 		Workflows: map[string]contracts.HarnessWorkflow{
 			"hello":  {Name: "Hello", Access: "write", Plan: "build-plan", Tier: "thinking"},
-			"review": {Name: "Review"},
+			"review": {Name: "Review", Reviewers: []string{"copy-reviewer"}},
 			"verify": {Name: "Verify", Access: "write-no-push", Tier: "thinking", ReviewGroup: "verify-reviewers", Docker: true},
 		},
 	}}
@@ -2043,17 +2045,20 @@ func TestAWorkflowPlanAndTierFollowQorysHarnessFile(t *testing.T) {
 	}
 }
 
-// TestAWorkflowReviewGroupAndDockerFollowQorysHarnessFile pins review_group and docker
-// of a workflow in harness, with the grammar of qory's harness file: review_group is one
-// path segment with no slash, backslash, @ or space and no leading dot, and docker is a
+// TestAWorkflowReviewGroupReviewersAndDockerFollowQorysHarnessFile pins review_group,
+// reviewers and docker of a workflow in harness, with the grammar of qory's harness file:
+// review_group is one path segment with no slash, backslash, @ or space and no leading dot,
+// reviewers is a list of such names, each once, not beside review_group, and docker is a
 // boolean.
-func TestAWorkflowReviewGroupAndDockerFollowQorysHarnessFile(t *testing.T) {
+func TestAWorkflowReviewGroupReviewersAndDockerFollowQorysHarnessFile(t *testing.T) {
 	workflow := compileRun(t, runSchema("documents/harness_workflow"))
 	for name, doc := range map[string]map[string]any{
 		"group reviewers":             {"name": "Hello", "review_group": "reviewers"},
 		"group with a hyphen":         {"name": "Hello", "review_group": "verify-reviewers"},
 		"group with a dot inside":     {"name": "Hello", "review_group": "team.reviewers"},
 		"group of one character":      {"name": "Hello", "review_group": "r"},
+		"one reviewer":                {"name": "Hello", "reviewers": []any{"proposal-reviewer"}},
+		"two reviewers":               {"name": "Hello", "reviewers": []any{"proposal-reviewer", "questions-reviewer"}},
 		"docker true":                 {"name": "Hello", "access": "write", "docker": true},
 		"docker false":                {"name": "Hello", "docker": false},
 		"group and docker":            {"name": "Hello", "access": "write-no-push", "tier": "thinking", "review_group": "verify-reviewers", "docker": true},
@@ -2073,6 +2078,10 @@ func TestAWorkflowReviewGroupAndDockerFollowQorysHarnessFile(t *testing.T) {
 		"group with a leading dot": {"name": "Hello", "review_group": ".reviewers"},
 		"group a number":           {"name": "Hello", "review_group": json.Number("1")},
 		"group a list":             {"name": "Hello", "review_group": []any{"reviewers"}},
+		"reviewers empty":          {"name": "Hello", "reviewers": []any{}},
+		"a reviewer twice":         {"name": "Hello", "reviewers": []any{"proposal-reviewer", "proposal-reviewer"}},
+		"a reviewer with a slash":  {"name": "Hello", "reviewers": []any{"a/b"}},
+		"reviewers and a group":    {"name": "Hello", "review_group": "reviewers", "reviewers": []any{"proposal-reviewer"}},
 		"docker a string":          {"name": "Hello", "docker": "true"},
 		"docker a number":          {"name": "Hello", "docker": json.Number("1")},
 		"docker null":              {"name": "Hello", "docker": nil},

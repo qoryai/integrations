@@ -1213,7 +1213,8 @@ func TestAReaderDecodesEveryClosedFixture(t *testing.T) {
 // accept "/domain" followed by a line feed without the not.
 func TestEveryMustUnderstandListRefusesALineFeed(t *testing.T) {
 	trees := map[string]fs.FS{"integration": contracts.FS, "run": contracts.RunFS, "provisioner": contracts.ProvisionerFS,
-		"machines": contracts.MachinesFS, "explore": contracts.ExploreFS, "diagnostics": contracts.DiagnosticsFS}
+		"machines": contracts.MachinesFS, "explore": contracts.ExploreFS, "diagnostics": contracts.DiagnosticsFS,
+		"member": contracts.MemberFS}
 	checked := 0
 	for name, fsys := range trees {
 		entries, err := fs.ReadDir(fsys, ".")

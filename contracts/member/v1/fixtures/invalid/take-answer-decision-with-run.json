@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "workspace": "example-org/example",
+  "work_item": {
+    "id": "wi_8Kx2mQ4vT9",
+    "number": 341,
+    "url": "https://control.example.com/work-items/wi_8Kx2mQ4vT9"
+  },
+  "since": "2026-12-01T10:00:00Z",
+  "stage": {
+    "id": "st_8w3k0q9t2v",
+    "name": "Build",
+    "slug": "build",
+    "round": 1,
+    "rounds": 3,
+    "state": "running",
+    "criteria_locked": true
+  },
+  "run": {
+    "run_id": "0191f2a4-3c5e-7b8d-9e0f-1a2b3c4d5e6f",
+    "documents": {
+      "step": "workflow",
+      "domain": "software",
+      "access": "write",
+      "target": {
+        "collection": "R_1001",
+        "address": {
+          "system": "code.example.com",
+          "path": "acme/shop"
+        }
+      },
+      "target_version": "0123456789abcdef0123456789abcdef01234567",
+      "subject": {
+        "kind": "work_item",
+        "id": "wi_8Kx2mQ4vT9",
+        "url": "https://control.example.com/work-items/wi_8Kx2mQ4vT9",
+        "title": "Checkout fails on an empty cart"
+      },
+      "run_settings": {
+        "runtime": "claude"
+      },
+      "workflow": "hello",
+      "harness_hidden": true,
+      "shared_run": true,
+      "inputs": {
+        "version": 1,
+        "work_item": {
+          "id": "wi_8Kx2mQ4vT9",
+          "number": 341,
+          "url": "https://control.example.com/work-items/wi_8Kx2mQ4vT9"
+        },
+        "run": {
+          "attempt": 1
+        },
+        "ticket": {
+          "external_ref": "TRK-1",
+          "url": "https://tracker.example.com/items/TRK-1",
+          "title": "Checkout fails on an empty cart",
+          "body": "Pressing Checkout with an empty cart shows an error page.\nA cart with one item works.",
+          "filed_by": {
+            "name": "Alex Example",
+            "kind": "person"
+          },
+          "filed_at": "2026-10-17T09:12:00Z",
+          "collection": "Shop"
+        },
+        "instruction": {
+          "text": "Look at the cart page first.",
+          "by": {
+            "name": "Sam Example"
+          },
+          "at": "2026-10-17T09:30:00Z"
+        },
+        "comments": [
+          {
+            "by": {
+              "name": "Alex Example",
+              "kind": "person"
+            },
+            "at": "2026-10-17T09:15:00Z",
+            "body": "It started after the last cart change."
+          },
+          {
+            "by": {
+              "name": "Example triage",
+              "kind": "automation"
+            },
+            "at": "2026-10-17T09:16:00Z",
+            "body": "Labelled as a bug."
+          }
+        ],
+        "comments_omitted": 0,
+        "destinations": [
+          {
+            "id": "tg_0123456789abcdef",
+            "target": {
+              "collection": "R_1001",
+              "address": {
+                "system": "code.example.com",
+                "path": "acme/shop"
+              }
+            }
+          }
+        ],
+        "target": {
+          "collection": "R_1001",
+          "address": {
+            "system": "code.example.com",
+            "path": "acme/shop"
+          }
+        },
+        "domain": "software"
+      }
+    },
+    "session": 1,
+    "pushed_commits": []
+  },
+  "decision": {
+    "kind": "approval",
+    "seen": "s1.90b1c7e2fa",
+    "outputs": [
+      {
+        "title": "Acceptance criteria",
+        "name": "main",
+        "type": "acceptance-criteria",
+        "version_id": "av_8s0t2v4w6x1y3z5a",
+        "files": [
+          {
+            "filename": "criteria.json",
+            "size": 1207
+          }
+        ]
+      },
+      {
+        "title": "Build plan",
+        "name": "main",
+        "type": "build-plan",
+        "version_id": "av_7k2m9q4v1x8z3c5d",
+        "files": [
+          {
+            "filename": "plan.md",
+            "size": 4821
+          }
+        ],
+        "change": "changed",
+        "mark": "Changed on your request",
+        "earlier": {
+          "version_id": "av_2n5p8r3t6w9y1b4d",
+          "files": [
+            {
+              "filename": "plan.md",
+              "size": 4630
+            }
+          ]
+        }
+      },
+      {
+        "title": "Screenshot: checkout",
+        "name": "checkout",
+        "type": "screenshot",
+        "version_id": "av_4j7k1m3n5p8q2r6s",
+        "files": [
+          {
+            "filename": "checkout.png",
+            "size": 88213
+          }
+        ],
+        "change": "new"
+      }
+    ],
+    "notices": [
+      {
+        "kind": "qory_changed",
+        "text": "The plan keeps the old name of the price field, because the export reads it."
+      },
+      {
+        "kind": "unread_comments",
+        "text": "Approve leaves 2 comments unread."
+      }
+    ],
+    "findings": [
+      {
+        "id": "f3",
+        "target": {
+          "collection": "R_1001",
+          "address": {
+            "system": "code.example.com",
+            "path": "acme/shop"
+          }
+        },
+        "stage": "st_8w3k0q9t2v",
+        "source": {
+          "kind": "reviewer",
+          "name": "plan-reviewer"
+        },
+        "severity": "non-blocking",
+        "place": {
+          "quote": "Read the price field.",
+          "file": "plan.md",
+          "line": 14
+        },
+        "point": "The plan names no test for the export",
+        "problem": "The plan changes the price field and lists no test of the export that reads it.",
+        "fix": "Add a step that tests the export.",
+        "proof": "Search the plan for export: no step tests it.",
+        "state": "open",
+        "disputed": false,
+        "events": [
+          {
+            "kind": "raised",
+            "round": 1,
+            "stage": "st_8w3k0q9t2v",
+            "actor": {
+              "kind": "qory",
+              "name": "plan-reviewer"
+            }
+          }
+        ]
+      }
+    ],
+    "waiting_comments": [
+      {
+        "author_name": "Dana Example",
+        "text": "Please keep the old name for the price field.\n\nIt is still read by the export.",
+        "url": "https://code.example.com/acme/shop/pull/34#comment-4821",
+        "file": "lib/price.go",
+        "line": 12
+      },
+      {
+        "author_name": "Sam Example",
+        "text": "Looks good otherwise.",
+        "url": "https://code.example.com/acme/shop/pull/34#comment-4822"
+      }
+    ],
+    "acts": [
+      {
+        "id": "a2",
+        "label": "Run again",
+        "starts": "Build, round 2",
+        "answers": "none",
+        "comment": "required"
+      },
+      {
+        "id": "a3",
+        "label": "Undo the change",
+        "answers": "none",
+        "comment": "none"
+      }
+    ],
+    "on_page": [
+      "Approve"
+    ]
+  }
+}
