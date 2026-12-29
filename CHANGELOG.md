@@ -1684,6 +1684,12 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- In the next-session request, `base` `merged` means that qory merged the base and pushed the
+  merge. While a merge with no conflict is not pushed, qory leaves out `base` and
+  `base_version`, in the request and in each entry of `change_requests`, and `draft_version`
+  is the pushed head commit. The first request after the push has `merged`, also when it is
+  the request of a later session, `base_held` held the merge after that session, or a newer
+  merge is not pushed yet. No member, value or rule of the schema changes.
 - The `fixer` `instance_admin` of the run diagnostics also stands for a build that failed on
   Qory's side: `exit_reason` `build_platform_failed` or `environment_image_missing`. No value
   changed.

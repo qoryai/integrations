@@ -77,17 +77,23 @@ that changes the target and a session that only checks the change can be in one 
 
 ## The change request and the base in the request
 
-The request can say what the merge of the base into the change request did, the merge that
-qory made before session 1 or after the session. This section and its three members are
-about the working folder `.`. For the other folders, see
+The request can say what the merge of the base into the change request did. qory makes a
+merge before session 1 or after a session, and can push it after a later session. This
+section and its three members are about the working folder `.`. For the other folders, see
 [Change requests in other folders](#change-requests-in-other-folders).
 
 - `draft_version` is the version of the change request that the session worked on. For a
-  repository, it is the head commit at the end of the session, before the merge. It is for
-  a session that ended, so a request with `session` 0 has none.
+  repository, it is the head commit at the end of the session, before the merge. While a
+  merge is not pushed, it is the pushed head commit. It is for a session that ended, so a
+  request with `session` 0 has none.
 - `base` is the result of the merge: `current` when the change request already has the base,
-  `merged` when qory merged the base into the change request, and `conflicted` when the merge
-  stopped on a conflict and qory leaves it in progress.
+  `merged` when qory merged the base into the change request and pushed the merge, and
+  `conflicted` when the merge stopped on a conflict and qory leaves it in progress.
+- While a merge with no conflict is not pushed, because its tests failed or no session has
+  committed yet, qory leaves out `base` and `base_version`: Qory Apiary would else store a
+  base that is on no branch. The first request after the push has `base` `merged`, which can
+  be the request of a later session. When the session pushed an earlier merge and a newer one
+  is not pushed yet, `base` is `merged`, with the `base_version` of the pushed merge.
 - `base_version` is the version of the base that qory merged, or tried to merge. When
   `base` is `merged`, Qory Apiary replaces the stored base of the findings with it (the
   entry of `bases` that has no `name`), so checks of scope and freeze measure from the new
@@ -100,7 +106,8 @@ about the working folder `.`. For the other folders, see
 - When the request has `session` 0 and the run documents have `base_held` `true`, or when the
   answer that started the session that ended has `base_held` `true`, qory made no merge, in
   any folder, and leaves out `base` and `base_version` of the request and of each entry of
-  `change_requests`. `draft_version` stays for a session that ended. See
+  `change_requests`, except where it pushed an earlier merge after that session.
+  `draft_version` stays for a session that ended. See
   [Holding the base merge](#holding-the-base-merge).
 
 ## Change requests in other folders
@@ -119,10 +126,9 @@ folder.
   run's inputs: 1 to 64 characters, lower-case letters, digits and `-`, not starting with
   `-`. Qory Apiary reads no meaning into it beyond telling the folders apart.
 - `draft_version`, `base` and `base_version` of an entry have the limits and the left-out
-  cases of the members of the request with the same names, for that folder. An entry leaves
-  out `base` and `base_version` when qory made no merge in the folder, and when `base_held`
-  holds the merge, as the request does. An entry of a request with `session` 0 has no
-  `draft_version`. For a target that is not a repository, an entry has none of the three.
+  cases of the members of the request with the same names, for that folder. An entry of a
+  request with `session` 0 has no `draft_version`. For a target that is not a repository, an
+  entry has none of the three.
 - No two entries have the same `name`. The schema cannot check that: a reader refuses a
   request that breaks it.
 - qory lists `/change_requests` in `must_understand` whenever it sends `change_requests`,
@@ -188,7 +194,8 @@ answers.
   To hold the merge before session 1 and after it, the run documents and the answer to the
   session-0 request both set `base_held`.
 - When qory makes no merge, it sends the next-session request without `base` and
-  `base_version`, and each entry of `change_requests` without `base` and `base_version`. The
+  `base_version`, and each entry of `change_requests` without `base` and `base_version`,
+  except where it pushed an earlier merge after that session: there `base` is `merged`. The
   request and each entry have `draft_version` for a session that ended.
 - Each answer sets `base_held` anew: an answer without `base_held` means qory merges after
   its session, whatever the earlier answers set. `base_held` is the fact when Qory Apiary
