@@ -156,6 +156,8 @@ func TestInvalidMemberFixturesAreRefused(t *testing.T) {
 		"hand-back-without-time.json":                        {"hand-back", "/ required time"},
 		"refusal-work-item-taken-without-since.json":         {"refusal", "/ required since"},
 		"refusal-run-id-with-not-found.json":                 {"refusal", "/ "},
+		"refusal-run-active-without-workspace.json":          {"refusal", "/ required workspace"},
+		"refusal-workspace-with-not-found.json":              {"refusal", "/ "},
 		"refusal-enforced-target-without-name.json":          {"refusal", "/ required target"},
 		"refusal-several-workspaces-one.json":                {"refusal", "/workspaces minItems"},
 		"refusal-error-upper-case.json":                      {"refusal", "/error pattern"},

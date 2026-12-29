@@ -481,9 +481,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
   comments or does another act that asks for more work or ends it, while an approval stays on
   the work item's page (`on_page`); `GET
   /v1/work-items/<work_item_id>/artifacts/<version_id>/files/<filename>`, a file of an output
-  that waits for approval; and `POST /v1/work-items/<work_item_id>/hand-back`. In Go,
-  `MemberTake`, `MemberTakeAnswer`, `MemberWorkItem`, `MemberStage`, `MemberRun`,
-  `MemberPushedCommit`, `MemberHandBack`, the values `MemberWaitsForRun`,
+  that waits for approval; and `POST /v1/work-items/<work_item_id>/hand-back`. The refusal
+  `run_active` of a take has the `run_id` of the run on a machine and the `workspace` of the
+  work item. In Go, `MemberTake`, `MemberTakeAnswer`, `MemberWorkItem`, `MemberStage`,
+  `MemberRun`, `MemberPushedCommit`, `MemberHandBack`, the values `MemberWaitsForRun`,
   `MemberWaitsForHarness`, `MemberWaitsForBase` and `MemberWaitsForWritePlace`, and the
   refusal codes `MemberSeveralWorkspaces`, `MemberSeveralTickets`, `MemberCannotTakeIn`,
   `MemberWorkItemClosed`, `MemberEnforced`, `MemberWorkItemTaken`, `MemberRunActive`,
