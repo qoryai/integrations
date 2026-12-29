@@ -91,9 +91,9 @@ section and its three members are about the working folder `.`. For the other fo
   `conflicted` when the merge stopped on a conflict and qory leaves it in progress.
 - While a merge with no conflict is not pushed, because its tests failed or no session has
   committed yet, qory leaves out `base` and `base_version`: Qory Apiary would else store a
-  base that is on no branch. The first request after the push has `base` `merged`, which can
-  be the request of a later session. When the session pushed an earlier merge and a newer one
-  is not pushed yet, `base` is `merged`, with the `base_version` of the pushed merge.
+  base that is on no branch. After the push, the first request without `conflicted` has
+  `base` `merged`, with the `base_version` of the pushed merge, also when it is the request
+  of a later session or a newer merge is not pushed yet.
 - `base_version` is the version of the base that qory merged, or tried to merge. When
   `base` is `merged`, Qory Apiary replaces the stored base of the findings with it (the
   entry of `bases` that has no `name`), so checks of scope and freeze measure from the new
@@ -106,7 +106,7 @@ section and its three members are about the working folder `.`. For the other fo
 - When the request has `session` 0 and the run documents have `base_held` `true`, or when the
   answer that started the session that ended has `base_held` `true`, qory made no merge, in
   any folder, and leaves out `base` and `base_version` of the request and of each entry of
-  `change_requests`, except where it pushed an earlier merge after that session.
+  `change_requests`, except where it pushed an earlier merge.
   `draft_version` stays for a session that ended. See
   [Holding the base merge](#holding-the-base-merge).
 
@@ -195,8 +195,8 @@ answers.
   session-0 request both set `base_held`.
 - When qory makes no merge, it sends the next-session request without `base` and
   `base_version`, and each entry of `change_requests` without `base` and `base_version`,
-  except where it pushed an earlier merge after that session: there `base` is `merged`. The
-  request and each entry have `draft_version` for a session that ended.
+  except where it pushed an earlier merge: there `base` is `merged`. The request and each
+  entry have `draft_version` for a session that ended.
 - Each answer sets `base_held` anew: an answer without `base_held` means qory merges after
   its session, whatever the earlier answers set. `base_held` is the fact when Qory Apiary
   answered. qory does not ask again at the end of the session.
