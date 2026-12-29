@@ -137,6 +137,7 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"documents-shared-run-string.json":                                   {"documents", "/shared_run type"},
 		"documents-base-held-string.json":                                    {"documents", "/base_held type"},
 		"documents-base-held-null.json":                                      {"documents", "/base_held type"},
+		"documents-unfinished-held-string.json":                              {"documents", "/unfinished_held type"},
 		"documents-must-understand-base-hel.json":                            {"documents", "/must_understand/0 pattern"},
 		"documents-session-access-write.json":                                {"documents", "/session_access enum"},
 		"documents-session-access-without-access.json":                       {"documents", "/ dependentRequired/session_access"},

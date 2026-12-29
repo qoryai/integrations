@@ -451,6 +451,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The run documents may have `unfinished_held`, an optional boolean. With `true`, when the run
+  ends in a `state` other than `succeeded`, or with a `fault`, qory pushes neither what the
+  agent left nor the commits since its last tested push. `false` and absent mean the same:
+  qory does not hold them back. `must_understand` may list `/unfinished_held`. In Go,
+  `Documents.UnfinishedHeld`.
 - Two end codes in `outcome.schema.json` and in `contracts.EndCode`.
   `runtime_install_failed`: the runtime's program, such as Claude Code or Codex, could not
   be installed on the machine.
