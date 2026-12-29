@@ -43,6 +43,14 @@
       "pattern": "^.+@sha256:[0-9a-f]{64}$",
       "maxLength": 327
     },
+    "fixed_stops": {
+      "description": "The numbers of the fixed stops of the qory that the machines of this node pool start, not of the claiming program when the two differ: 1 to 500 numbers, each from 1, by the code of the stop, such as conflict_unsolved. Each fix of a stop raises its number by one. The code is fault.code of https://qory.dev/contracts/run/v1/outcome.schema.json, or reason when the outcome has no fault, or the code of a stop of Qory Apiary. When the fault has no code, only a person starts the run again. Qory Apiary starts again a run that stopped on a problem in Qory when the number of its code is higher than the one that the run ran with. A code with no number counts as 0, for the run and for the claim. Absent when that qory names none.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 500,
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,63}$"},
+      "additionalProperties": {"type": "integer", "minimum": 1}
+    },
     "must_understand": {
       "description": "The members of the document that the reader must understand, each as a JSON Pointer (RFC 6901) counted from the document, such as /wait_seconds. List each once, at most 32. A pointer has no line feed, and writes ~ only as ~0 or ~1. Each pointer is to a member that this schema defines. Qory Apiary ignores a member that this schema does not define, unless must_understand lists it. It refuses a body whose must_understand lists a pointer that it does not define, 400 invalid_request.",
       "type": "array",
@@ -52,7 +60,7 @@
         "type": "string",
         "maxLength": 256,
         "not": {"pattern": "\\n"},
-        "pattern": "^(?:/offers|/offers/(?:0|[1-9][0-9]*)|/offers/(?:0|[1-9][0-9]*)/arch|/offers/(?:0|[1-9][0-9]*)/disk_gib|/offers/(?:0|[1-9][0-9]*)/memory_mib|/offers/(?:0|[1-9][0-9]*)/vcpus|/offers/(?:0|[1-9][0-9]*)/virtualization|/pool_id|/prebuild_image|/time|/version|/wait_seconds)$"
+        "pattern": "^(?:/fixed_stops|/fixed_stops/(?:[^/~]|~[01])+|/offers|/offers/(?:0|[1-9][0-9]*)|/offers/(?:0|[1-9][0-9]*)/arch|/offers/(?:0|[1-9][0-9]*)/disk_gib|/offers/(?:0|[1-9][0-9]*)/memory_mib|/offers/(?:0|[1-9][0-9]*)/vcpus|/offers/(?:0|[1-9][0-9]*)/virtualization|/pool_id|/prebuild_image|/time|/version|/wait_seconds)$"
       }
     }
   }

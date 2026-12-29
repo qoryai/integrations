@@ -322,6 +322,7 @@ func TestTheOutcomeTypeMarshalsToItsSchema(t *testing.T) {
 		{contracts.RunOutcome{State: "failed"}, `{"state":"failed"}`},
 		{contracts.RunOutcome{State: "failed", Reason: "image_missing", ExitCode: &minusOne}, `{"state":"failed","reason":"image_missing","exit_code":-1}`},
 		{contracts.RunOutcome{State: "failed", Reason: string(contracts.EndCodePushRefused)}, `{"state":"failed","reason":"push_refused"}`},
+		{contracts.RunOutcome{State: "failed", Fault: &contracts.RunFault{Module: "core", From: "qory", Code: "conflict_unsolved"}}, `{"state":"failed","fault":{"module":"core","from":"qory","code":"conflict_unsolved"}}`},
 	} {
 		b, err := json.Marshal(c.v)
 		if err != nil {
@@ -393,6 +394,7 @@ func TestAnInvalidOutcomeFixtureIsRefusedForOneDefectAlone(t *testing.T) {
 		"outcome-exit-code-below-minus-1.json":             func(m map[string]any) { m["exit_code"] = json.Number("-1") },
 		"outcome-outputs-other-reason.json":                func(m map[string]any) { delete(m, "outputs") },
 		"outcome-outputs-no-reason.json":                   func(m map[string]any) { m["reason"] = "outputs_invalid" },
+		"outcome-fault-code-hyphen.json":                   func(m map[string]any) { m["fault"].(map[string]any)["code"] = "conflict_unsolved" },
 		"outcome-fault-from-unknown.json":                  func(m map[string]any) { m["fault"].(map[string]any)["from"] = "qory" },
 	}
 	schema := compileRun(t, runSchema("outcome"))
