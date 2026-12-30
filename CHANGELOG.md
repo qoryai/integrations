@@ -493,6 +493,14 @@ change what an existing reader or program relies on, and notes it under Upgradin
   answers and refusals. In Go, `MemberBase`, `MemberFS`, `CompileMember`, `MemberDocument`,
   `MemberLoginCode`, `MemberLoginCodeAnswer`, `MemberLogin`, `MemberLoginAnswer`, `Member`,
   `MemberRefusal` and `MemberNoMail`.
+- The run diagnostics have the parameter `events_before`: `GET
+  /v1/runs/<run id>/diagnostics?events_before=<sequence>` returns the latest events of the
+  run below that sequence, `events.schema.json`, with `version`, `events` and
+  `events_omitted`. A reader gets every event of a long run with it, page by page. Each
+  answer is at most 8 MiB and has at most 5000 events. A value that is not a whole number
+  from 1 to 9223372036854775807, or a parameter given twice, is refused with 400
+  `invalid_request` and the body of `runs-refusal.schema.json`. Without the parameter the
+  answer does not change. In Go, `DiagnosticsQueryEventsBefore`.
 - `run` of the run diagnostics may have `member_session`, with `since` and `runtime`, for a run
   that a member has in a program on the member's computer. Such a run has no `gateway`,
   `machine`, `model_keys`, `variables`, `qory_version` or `forager_version` in `run`, and no
