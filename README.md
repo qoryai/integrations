@@ -21,7 +21,7 @@ and release workflows.
 
 | Integration | Program | Roles | Repository |
 |---|---|---|---|
-| GitHub | `qory-github` | credential | [qoryai/qory-github](https://github.com/qoryai/qory-github) |
+| GitHub | `qory-github` | credential, source | [qoryai/qory-github](https://github.com/qoryai/qory-github) |
 
 To list your integration, open a pull request that adds a row.
 

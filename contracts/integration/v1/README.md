@@ -102,6 +102,7 @@ from it.
 | `program_version` | the program's version, a string, such as `0.1.0` |
 | `settings` | a JSON Schema, draft 2020-12, of type `object`: the settings document the program takes |
 | `roles` | the roles the program plays, an object keyed by the role's name; at least one |
+| `egress_hosts` | every host that runs of the integration need to reach, each listed exactly, such as `tracker.acme.example`: Qory Apiary allows these hosts for the runs that use the integration. An entry `{"setting": "url"}` is the host of the URL in the setting `url`, a property of `settings` of type `string` that is not marked `writeOnly`. Three kinds of host need an equal entry: each of the `credential` role's `hosts`, each host of the `source` role's `apply` items, and the host of each `model_provider` API endpoint. An endpoint that is a setting needs an entry with the same setting. The schema refuses a listed host such as `localhost`, a single label or a loopback address. May be absent when no role needs an entry; absent means no host |
 | `links` | where a person opens a reference of the integration: 1 to 16 entries `{system, template}`, one for each system, as [Links](#links) describes; may be absent |
 | `must_understand` | the JSON Pointers of the members of the description that the reader must understand, as [Members a reader does not define](#members-a-reader-does-not-define) describes; may be absent |
 
@@ -165,6 +166,7 @@ description serves readers that know different roles.
 | Role | Defined | Started as |
 |---|---|---|
 | `credential` | here | `<program> credential --settings <json> -- ${argument}`: exactly the adapter of a gateway definition |
+| `source` | here | its `start` command, as a server, which no reader starts: see [Settings of an adapter that runs as a server](#settings-of-an-adapter-that-runs-as-a-server) |
 | `application_adapter` | here | its `start` command, as a server, which no reader starts: see [Settings of an adapter that runs as a server](#settings-of-an-adapter-that-runs-as-a-server) |
 
 ### Credential
@@ -191,6 +193,35 @@ apply item covers. A request with an `X-HTTP-Method-Override`, `X-HTTP-Method` o
 method from the body, such as a `_method` form field, can still get another method with the
 value.
 
+### Source
+
+The adapter of a source of work, such as a tracker. It speaks this contract to Qory Apiary
+(`adapter.schema.json`). Qory Apiary shows the role's texts and nouns as they are written, as
+plain text.
+
+| Field | |
+|---|---|
+| `description` | one sentence on what the adapter does |
+| `program` | the name of the adapter's program, `^[a-z0-9][a-z0-9-]{0,63}$`. The program takes the enrol command `<program> access-key enrol --secret-file FILE <server> <code>`: it writes the access key's secret to `FILE`, which must not exist yet, and prints the settings to add to the program's settings file |
+| `setup` | the one step that prepares the source: `command`, the command a person runs, and `help`, one line on what the command asks and does |
+| `start` | the command that runs the program after enrolment |
+| `connect` | the line before the button that sends the person to the source: what happens there |
+| `access` | how to change, at the source, which collections the adapter reaches |
+| `disconnect` | how to remove the grant at the source |
+| `guide` | step-by-step help for the set-up step, `setup`, and the connect step, `connect`. Each has `steps`, 1 to 10 lines, and may have a line `before` and a line `after` them; may be absent |
+| `item_noun` | the words for one item and for many, such as `{"one": "issue", "other": "issues"}`. Absent, Qory Apiary says `ticket` and `tickets` |
+| `collection_noun` | the words for one collection and for many, such as `{"one": "project", "other": "projects"}`. Absent, Qory Apiary uses its word for a collection |
+| `items` | `false` when the source reports collections and no items; the role then has no `item_noun` and no `comments`. Absent, the source reports items |
+| `keys_unique` | `true` when the key of an item, such as `SHOP-12`, names one item among all the source's collections, as [How Qory Apiary links a change request to a work item](#how-qory-apiary-links-a-change-request-to-a-work-item) describes. `false` or absent, a key is short within its collection only, such as `#12` |
+| `comments` | `true` when the source takes comments from Qory Apiary, as [Comments from a person](#comments-from-a-person) describes; may be absent |
+| `targets` | `true` when the adapter's collections can have a target, a place where a run's changes go. Absent, Qory Apiary does not offer them as places for a run's changes |
+| `change_kinds` | the kinds of change request that the adapter applies, as [Change requests](#change-requests) describes; needs `targets`; may be absent |
+| `applied_titles`, `change_nouns` | the words for what the adapter changed and for a change request, by kind, as [Change requests](#change-requests) describes; each needs `change_kinds`; each may be absent |
+| `event_kinds` | the kinds of work item event that the adapter sends, each with a `label`, as [Kinds and keys](#kinds-and-keys) describes. Absent, the adapter sends no event |
+| `secrets` | the names of the secrets that the adapter stores in Qory Apiary, 1 to 16 (`adapter-secrets.schema.json`). Absent, it stores none |
+| `credential_scope` | how far one credential that the adapter answers to a `run-credential` call reaches (`run-credential.schema.json`): `resource`, only the resources in the call; `grant`, every resource of the grant. Absent, Qory Apiary takes `resource` |
+| `apply` | where and how the run's proxy sets the value of the adapter's work credential, 1 to 16 items. Each has `hosts` and a `scheme`: `bearer`, `basic` with a `username`, or `header` with a `header`. It may have `methods`, and `paths`, in which Qory Apiary puts the path of the run's target, or of each resource of the call for a run with no target, in place of `{target.path}`. Each host has an equal entry in `egress_hosts`. Absent, the run configuration has no work credential entry from this adapter |
+
 ### Application adapter
 
 The adapter of an application connected to Qory. It reads an external system for that
@@ -200,7 +231,7 @@ the external system.
 
 | Field | |
 |---|---|
-| `description`, `program`, `start`, `guide` | as in the `source` role; `guide` may be absent |
+| `description`, `program`, `start`, `guide` | as in the [`source` role](#source); `guide` may be absent |
 | `setup` | the one step that prepares the external system for the whole instance; may be absent |
 | `connect` | the line before the button that sends the person to the adapter's page: which keys the page asks for |
 | `disconnect` | one full sentence that says where a person deletes the key at the external system, such as `To end the key, delete it in Webshop: Settings, then API keys.` Qory Apiary shows it inside the confirmation of "Uninstall…". Uninstalling deletes the stored keys in Qory, and does not end them at the external system |

@@ -38,7 +38,8 @@ The integration contract defines `credential`. A reader expands the roles it kno
   - the integration's name,
   - the domains it works with,
   - its settings, as a JSON Schema,
-  - the roles it plays.
+  - the roles it plays,
+  - the hosts that its runs need to reach, `egress_hosts`.
 - Every role that a reader starts is started the same way:
 
   ```sh
@@ -53,6 +54,23 @@ The integration contract defines `credential`. A reader expands the roles it kno
 The roles the gateway calls follow
 [Forager's contracts](https://github.com/qoryai/forager/tree/v0.7.0/contracts/forager/v1):
 §Credentials.
+
+### Hosts
+
+- `egress_hosts` lists every host that runs of the integration need to reach, each one
+  exactly. Qory Apiary allows these hosts for the runs that use the integration.
+- List each of the credential role's `hosts` there again. If one is missing,
+  `conformance.Description` fails, and the error contains the host to add:
+
+  ```json
+  "roles": {"credential": {"argument": "[A-Z]+", "hosts": ["tracker.acme.example"]}},
+  "egress_hosts": ["tracker.acme.example"]
+  ```
+
+- If a host is known only from a setting, such as the URL in the setting `url`, add the entry
+  `{"setting": "url"}`. The setting is of type `string` and is not marked `writeOnly`.
+- Leave `egress_hosts` out only when no role needs an entry.
+  [§Describe](../contracts/integration/v1/README.md#describe) lists the roles that need one.
 
 ### Secrets
 
