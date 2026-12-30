@@ -536,6 +536,19 @@ change what an existing reader or program relies on, and notes it under Upgradin
   replaces the stored `summary` and `failed_checks`, and starts no run. `must_understand`
   takes `/failed_checks` and the members below it. In Go, `WorkItemEvent.FailedChecks` and
   `EventFailedCheck`.
+- The work item event kind `change.checks_passed`. `open` means that the change request has
+  checks, every check of this version ended, and none failed. `cleared` means that a check
+  of this version runs again or failed, or that another version replaced it. It never starts
+  a run. An `open` event has `checks`, every check of the version, 1 to 1000, each with
+  `name` and `state`, `passed` or `no_result`. When the list changes for the same version,
+  the adapter sends another `open` event with the same `key`, a later `time` and the whole
+  list, which replaces the stored `summary` and `checks`. The text on `key` now says that
+  all three kinds on checks have the version that the checks ran on, exactly as a run
+  reports it. The adapter sends nothing for more than 1000 checks or an event over 1 MiB,
+  and on a new version it first sends `cleared` for the older version's open events of all
+  three kinds, `change.checks_running` too. `must_understand` takes `/checks` and the
+  members below it. In Go, `EventChangeChecksPassed`, `WorkItemEvent.Checks`, `EventCheck`,
+  `EventCheckPassed` and `EventCheckNoResult`.
 - A `change_request` entry may have `verification`, the outcome of checking the change
   request against the acceptance criteria. It has the `version` that was checked, the `url`
   of the work item, `criteria`, each with `text`, `state` and a `proof` list, possibly
@@ -899,9 +912,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   204 cases for a `change_ref` come after the 403 check and are never a 409.
   - The kinds this contract uses are `change.conflicted`, `change.out_of_date`,
     `change.checks_failed`, `change.base_failed`, `change.review_commented`,
-    `change.accepted`, `change.closed`, `change.handed_over`, `change.checks_running` and
-    `ticket.change_linked`, and it uses no other; an adapter may list others.
-    `change.base_failed` has `collection_ref`. The other eight `change.*` kinds have
+    `change.accepted`, `change.closed`, `change.handed_over`, `change.checks_running`,
+    `change.checks_passed` and `ticket.change_linked`, and it uses no other; an adapter may list others.
+    `change.base_failed` has `collection_ref`. The other nine `change.*` kinds have
     `change_request_id` with `target`, or `change_ref`. `ticket.change_linked` has
     `work_item_id`.
   - The subject `change_ref` is an object of `collection` and `ref`: the collection, as
@@ -926,11 +939,13 @@ change what an existing reader or program relies on, and notes it under Upgradin
     changes the `handed_over` fact of the entry and never makes Qory Apiary write an entry
     again. `change.closed` and `change.handed_over` have the version of the change request
     at that moment as `key`. `change.checks_running` means checks run on the change
-    request, with the version they run on as `key`, and `cleared` that they ended; it
-    changes nothing about `change.checks_failed`, and an adapter may send both.
+    request, with the version they run on as `key`, and `cleared` that they ended, or
+    that another version replaced it; it changes nothing about `change.checks_failed`, and
+    an adapter may send both.
   - The kinds table has a `Starts a run automatically` column. `change.accepted`,
-    `change.closed`, `change.handed_over`, `change.checks_running`, `change.base_failed`,
-    `change.review_commented` and `ticket.change_linked` never start a run automatically.
+    `change.closed`, `change.handed_over`, `change.checks_running`, `change.checks_passed`,
+    `change.base_failed`, `change.review_commented` and `ticket.change_linked` never start a
+    run automatically.
     For `change.conflicted`, `change.out_of_date` and `change.checks_failed` the contract
     does not forbid it, and the workspace's list of what starts a run decides. A `change.review_commented` event starts
     a run only when a member of the workspace asks for it.
@@ -941,7 +956,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
     the constants `EventOpen`, `EventCleared`, `EventChangeConflicted`,
     `EventChangeOutOfDate`, `EventChangeChecksFailed`, `EventChangeBaseFailed`,
     `EventChangeReviewCommented`, `EventChangeAccepted`, `EventChangeClosed`,
-    `EventChangeHandedOver`, `EventChangeChecksRunning` and `EventTicketChangeLinked`.
+    `EventChangeHandedOver`, `EventChangeChecksRunning`, `EventChangeChecksPassed` and
+    `EventTicketChangeLinked`.
     `WorkItemEvent` has `ChangeRef` and `URL`. The contract revision stays 1.
 - Four end codes for a failed build in the run. Each has its side in the description in
   `outcome.schema.json` and in `contracts.EndCode`.

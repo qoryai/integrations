@@ -466,10 +466,13 @@ func TestTheUrlOfATicketChangeLinkedEventHasItsRules(t *testing.T) {
 	}
 	// Every other kind refuses url, whatever its subject.
 	for _, kind := range []string{contracts.EventChangeConflicted, contracts.EventChangeClosed, contracts.EventChangeHandedOver,
-		contracts.EventChangeChecksRunning, contracts.EventChangeAccepted, "case.replied", "ticket.change_unlinked"} {
+		contracts.EventChangeChecksRunning, contracts.EventChangeChecksPassed, contracts.EventChangeAccepted, "case.replied", "ticket.change_unlinked"} {
 		b := changeDoc(t, eventPlain, false, func(d map[string]any) {
 			d["kind"] = kind
 			d["url"] = "https://code.example.com/acme/shop/pull/34"
+			if kind == contracts.EventChangeChecksPassed {
+				d["checks"] = []any{map[string]any{"name": "test", "state": "passed"}}
+			}
 		})
 		if err := validate(schema, b); err == nil {
 			t.Errorf("%s with a url is accepted", kind)

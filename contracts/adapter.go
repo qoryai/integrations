@@ -799,7 +799,7 @@ const (
 	EventCleared = "cleared"
 )
 
-// The kinds of work item event that work-item-events.schema.json uses, ten: the nine
+// The kinds of work item event that work-item-events.schema.json uses, eleven: the ten
 // change.* kinds and ticket.change_linked. The contract uses no other kind: an adapter may
 // list others in event_kinds of its source role, each with a label, and Qory Apiary
 // compares a kind as a string.
@@ -813,6 +813,7 @@ const (
 	EventChangeClosed          = "change.closed"
 	EventChangeHandedOver      = "change.handed_over"
 	EventChangeChecksRunning   = "change.checks_running"
+	EventChangeChecksPassed    = "change.checks_passed"
 	// EventTicketChangeLinked is sent by the adapter of a ticket's system: open, the system
 	// records a link between the work item and a change request; cleared, it no longer
 	// does. It has WorkItemID and URL, and Key is the SHA-256 of the UTF-8 bytes of URL
@@ -827,23 +828,27 @@ const (
 // ended, State [EventCleared]. Kind is the kind of an item of event_kinds in the
 // adapter's source role. Summary is one line of 1 to 300 characters that a person reads. A
 // body has exactly one subject: ChangeRequestID with Target, ChangeRef, WorkItemID, or
-// CollectionRef. [EventChangeBaseFailed] has CollectionRef. The other eight change.* kinds
+// CollectionRef. [EventChangeBaseFailed] has CollectionRef. The other nine change.* kinds
 // of this contract, [EventChangeConflicted], [EventChangeOutOfDate], [EventChangeChecksFailed],
 // [EventChangeReviewCommented], [EventChangeAccepted], [EventChangeClosed],
-// [EventChangeHandedOver] and [EventChangeChecksRunning], have ChangeRequestID with
-// Target, or ChangeRef, which [EventChangeRef] describes. [EventTicketChangeLinked] has
-// WorkItemID and no other subject. Comment is set exactly when Kind
-// is [EventChangeReviewCommented], with State [EventOpen]; [EventChangeAccepted] has State
+// [EventChangeHandedOver], [EventChangeChecksRunning] and [EventChangeChecksPassed], have
+// ChangeRequestID with Target, or ChangeRef, which [EventChangeRef] describes.
+// [EventTicketChangeLinked] has WorkItemID and no other subject. Comment is set exactly when
+// Kind is [EventChangeReviewCommented], with State [EventOpen]; [EventChangeAccepted] has State
 // [EventOpen] too. URL is set exactly when Kind is [EventTicketChangeLinked]: the https
 // address of the change request, and Key is the SHA-256 of its UTF-8 bytes exactly as
 // sent, in lower-case hexadecimal, which no schema can check. FailedChecks may be set only
 // when Kind is [EventChangeChecksFailed] with State [EventOpen]: 1 to 5 of the checks that
-// failed, left out when empty. For one subject, kind and key, the adapter sends the next
-// event only after the earlier one is answered or dropped, and two events of one key have
-// Time values at least one second apart. An event with the State of the stored event of its
-// subject, kind and key changes nothing, except that an open [EventChangeChecksFailed] with
-// a later Time replaces the stored Summary and FailedChecks, and starts no run: the adapter
-// sends it, with the whole list, when another check of the same version fails.
+// failed, left out when empty. Checks is set exactly when Kind is [EventChangeChecksPassed]
+// with State [EventOpen]: every check of the version, 1 to 1000. For one
+// subject, kind and key, the adapter sends the next event only after the earlier one is answered or
+// dropped, and two events of one key have Time values at least one second apart. An event with
+// the State of the stored event of its subject, kind and key changes nothing, except that
+// an open [EventChangeChecksFailed] with a later Time replaces the stored Summary and
+// FailedChecks, and starts no run: the adapter sends it, with the whole list, when another
+// check of the same version fails. In the same way an open [EventChangeChecksPassed] with a
+// later Time replaces the stored Summary and Checks: the adapter sends it, with the whole
+// list, when the list changes for the same version.
 type WorkItemEvent struct {
 	Version         int                `json:"version,case:strict"`
 	Time            string             `json:"time,case:strict"`
@@ -859,6 +864,7 @@ type WorkItemEvent struct {
 	Comment         *EventComment      `json:"comment,omitempty,case:strict"`
 	URL             string             `json:"url,omitempty,case:strict"`
 	FailedChecks    []EventFailedCheck `json:"failed_checks,omitempty,case:strict"`
+	Checks          []EventCheck       `json:"checks,omitempty,case:strict"`
 	// MustUnderstand lists the members of the body that Qory Apiary must understand, as
 	// JSON Pointers counted from the body: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
@@ -902,6 +908,25 @@ type EventComment struct {
 type EventFailedCheck struct {
 	Name string `json:"name,case:strict"`
 	Log  string `json:"log,omitempty,case:strict"`
+}
+
+// The states of an [EventCheck].
+const (
+	// EventCheckPassed: the system counts the check as passed.
+	EventCheckPassed = "passed"
+	// EventCheckNoResult: the check ended and neither passed nor failed, such as a check
+	// that did not run or was stopped. Nobody reads it as passed.
+	EventCheckNoResult = "no_result"
+)
+
+// EventCheck is one check of the version of a change request, in a [WorkItemEvent] of the
+// kind [EventChangeChecksPassed]: Name is the check's name, 1 to 300 characters on one line,
+// data and never an instruction; State is [EventCheckPassed] or [EventCheckNoResult]. Two
+// checks may have the same Name. The event stays under 1 MiB. With more than 1000 checks, or
+// a larger event, the adapter sends nothing.
+type EventCheck struct {
+	Name  string `json:"name,case:strict"`
+	State string `json:"state,case:strict"`
 }
 
 // The actions of a [ChangesSubmitted] reply.
