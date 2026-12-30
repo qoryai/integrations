@@ -143,6 +143,8 @@ var closable = map[string]bool{
 	Base + "/adapter-secrets.schema.json":           true,
 	Base + "/adapter-secrets-answer.schema.json":    true,
 	Base + "/adapter-secrets-plaintext.schema.json": true,
+	Base + "/connection-secrets.schema.json":        true,
+	Base + "/connection-secrets-answer.schema.json": true,
 	Base + "/connect-pass.schema.json":              true,
 	Base + "/connect-return.schema.json":            true,
 	Base + "/connections-disconnect.schema.json":    true,

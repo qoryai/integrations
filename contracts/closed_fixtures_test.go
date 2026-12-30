@@ -78,6 +78,7 @@ var closedRunFixtures = map[string]closedFixture{
 // closedDescriptionFixtures are the fixtures of integration/v1/fixtures/closed, by file
 // name.
 var closedDescriptionFixtures = map[string]closedFixture{
+	"description-application-adapter-access.json":                    {"description", "/roles/application_adapter additionalProperties"},
 	"description-links-undefined-member.json":                        {"description", "/links/0 additionalProperties"},
 	"description-model-provider-api-undefined-member.json":           {"description", "/roles/model_provider/apis/0 additionalProperties"},
 	"description-model-provider-endpoint-setting-and-path.json":      {"description", "/roles/model_provider/apis/0/endpoint additionalProperties"},
@@ -122,6 +123,10 @@ var closedAdapterFixtures = map[string]closedFixture{
 	"adapter-secrets-undefined-member.json":                      {"adapter-secrets", "/ additionalProperties"},
 	"adapter-secrets-answer-undefined-member.json":               {"adapter-secrets-answer", "/ additionalProperties"},
 	"adapter-secrets-plaintext-undefined-member.json":            {"adapter-secrets-plaintext", "/ additionalProperties"},
+	"connection-secrets-undefined-member.json":                   {"connection-secrets", "/ additionalProperties"},
+	"connection-secrets-sealed-undefined-member.json":            {"connection-secrets", "/sealed additionalProperties"},
+	"connection-secrets-answer-undefined-member.json":            {"connection-secrets-answer", "/ additionalProperties"},
+	"connection-secrets-answer-sealed-undefined-member.json":     {"connection-secrets-answer", "/sealed additionalProperties"},
 	"connect-pass-undefined-member.json":                         {"connect-pass", "/ additionalProperties"},
 	"grant-undefined-member.json":                                {"grant", "/ additionalProperties"},
 	"grants-undefined-member.json":                               {"grants", "/ additionalProperties"},

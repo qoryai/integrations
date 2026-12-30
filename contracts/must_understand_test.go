@@ -197,6 +197,8 @@ func understoodSchemas() []understood {
 		integrationUnderstood("adapter-secrets.schema.json", "adapter-secrets/upload.json", "/time", version2, nil),
 		integrationUnderstood("adapter-secrets-answer.schema.json", "adapter-secrets-answer/delivery.json", "/revision", version2, nil),
 		integrationUnderstood("adapter-secrets-plaintext.schema.json", "adapter-secrets-plaintext/two-secrets.json", "/secrets", version2, nil),
+		integrationUnderstood("connection-secrets.schema.json", "connection-secrets/upload.json", "/time", version2, nil),
+		integrationUnderstood("connection-secrets-answer.schema.json", "connection-secrets-answer/delivery.json", "/revision", version2, nil),
 		integrationUnderstood("connect-pass.schema.json", "connect-pass/payload.json", "/nonce", version2, nil),
 		integrationUnderstood("connect-return.schema.json", "connect-return/linked.json", "/outcome", version2, nil),
 		integrationUnderstood("connections-disconnect.schema.json", "connections-disconnect/acme-tracker.json", "/time", version2, nil),
@@ -363,7 +365,8 @@ var closedSites = map[string][]string{
 	"integration/description.schema.json": {
 		"", "/$defs/api", "/$defs/api/properties/endpoint/else", "/$defs/api/properties/oauth_device",
 		"/$defs/api/properties/oauth_refresh", "/$defs/apply", "/$defs/guide_part", "/$defs/link",
-		"/properties/egress_hosts/items/else", "/properties/roles/properties/credential",
+		"/properties/egress_hosts/items/else", "/properties/roles/properties/application_adapter",
+		"/properties/roles/properties/credential",
 		"/properties/roles/properties/model_provider",
 		"/properties/roles/properties/model_provider/properties/key_help",
 		"/properties/roles/properties/model_provider/properties/models/items",
@@ -385,6 +388,8 @@ var closedSites = map[string][]string{
 	"integration/adapter-secrets.schema.json":           {"", "/properties/sealed"},
 	"integration/adapter-secrets-answer.schema.json":    {"", "/properties/sealed"},
 	"integration/adapter-secrets-plaintext.schema.json": {"", "/properties/secrets/items"},
+	"integration/connection-secrets.schema.json":        {""},
+	"integration/connection-secrets-answer.schema.json": {""},
 	"integration/connect-pass.schema.json":              {""},
 	"integration/connect-return.schema.json":            {""},
 	"integration/connections-disconnect.schema.json":    {""},
@@ -522,7 +527,7 @@ func reachableFiles(t *testing.T, url string, seen map[string]bool) {
 // closed copies of the schemas reach no other file of those contracts.
 func TestAClosedCopyClosesTheSitesOfItsSchema(t *testing.T) {
 	reached := map[string]bool{}
-	for _, name := range []string{"description", "adapter", "changes", "changes-submitted", "changes-failed", "work-item-events", "source-items", "changes-seen", "adapter-secrets", "adapter-secrets-answer", "adapter-secrets-plaintext", "connect-pass", "connect-return", "connections-disconnect", "grant", "grant-end", "grants", "read", "read-answer", "read-public", "refusal", "resolve", "resolve-answer", "run-credential", "run-credential-answer", "setup-pass", "source-collections", "source-item-comments", "sources-disconnect"} {
+	for _, name := range []string{"description", "adapter", "changes", "changes-submitted", "changes-failed", "work-item-events", "source-items", "changes-seen", "adapter-secrets", "adapter-secrets-answer", "adapter-secrets-plaintext", "connection-secrets", "connection-secrets-answer", "connect-pass", "connect-return", "connections-disconnect", "grant", "grant-end", "grants", "read", "read-answer", "read-public", "refusal", "resolve", "resolve-answer", "run-credential", "run-credential-answer", "setup-pass", "source-collections", "source-item-comments", "sources-disconnect"} {
 		reachableFiles(t, contracts.Base+"/"+name+".schema.json", reached)
 	}
 	for _, name := range []string{"claim", "claim-answer", "dispatched", "machine-end", "machine-log", "refusal", "release"} {
@@ -718,6 +723,8 @@ func TestMustUnderstandListsThePointersOfItsSchema(t *testing.T) {
 		{"adapter-secrets.schema.json", contracts.Base, contracts.Document, nil, contracts.AdapterSecrets{}},
 		{"adapter-secrets-answer.schema.json", contracts.Base, contracts.Document, nil, contracts.AdapterSecretsAnswer{}},
 		{"adapter-secrets-plaintext.schema.json", contracts.Base, contracts.Document, nil, contracts.AdapterSecretsPlaintext{}},
+		{"connection-secrets.schema.json", contracts.Base, contracts.Document, nil, contracts.ConnectionSecrets{}},
+		{"connection-secrets-answer.schema.json", contracts.Base, contracts.Document, nil, contracts.ConnectionSecretsAnswer{}},
 		{"connect-pass.schema.json", contracts.Base, contracts.Document, nil, contracts.ConnectPass{}},
 		{"connect-return.schema.json", contracts.Base, contracts.Document, nil, contracts.ConnectReturn{}},
 		{"connections-disconnect.schema.json", contracts.Base, contracts.Document, nil, contracts.ConnectionsDisconnect{}},
@@ -1331,6 +1338,8 @@ func adapterClosedType(name string) any {
 		"adapter": &contracts.Adapter{}, "adapter-secrets": &contracts.AdapterSecrets{},
 		"adapter-secrets-answer":    &contracts.AdapterSecretsAnswer{},
 		"adapter-secrets-plaintext": &contracts.AdapterSecretsPlaintext{},
+		"connection-secrets":        &contracts.ConnectionSecrets{},
+		"connection-secrets-answer": &contracts.ConnectionSecretsAnswer{},
 		"changes":                   &contracts.Changes{}, "changes-failed": &contracts.ChangesFailed{}, "work-item-events": &contracts.WorkItemEvent{},
 		"changes-submitted": &contracts.ChangesSubmitted{}, "connect-pass": &contracts.ConnectPass{},
 		"connect-return": &contracts.ConnectReturn{}, "connections-disconnect": &contracts.ConnectionsDisconnect{},
@@ -1361,6 +1370,7 @@ func TestAMarshalledDocumentKeepsItsMustUnderstand(t *testing.T) {
 	found := false
 	for _, v := range []any{
 		contracts.Adapter{}, contracts.AdapterSecrets{}, contracts.AdapterSecretsAnswer{}, contracts.AdapterSecretsPlaintext{},
+		contracts.ConnectionSecrets{}, contracts.ConnectionSecretsAnswer{},
 		contracts.ChangesFailed{}, contracts.ChangesSubmitted{}, contracts.WorkItemEvent{}, contracts.ConnectPass{}, contracts.ConnectReturn{},
 		contracts.ConnectionsDisconnect{}, contracts.Grant{}, contracts.GrantEnd{}, contracts.Grants{},
 		contracts.Read{}, contracts.ReadAnswer{}, contracts.ReadAnswer{Found: &found}, contracts.ReadPublic{},

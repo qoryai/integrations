@@ -48,6 +48,8 @@ var adapterSchemas = []string{
 	"adapter-secrets.schema.json",
 	"adapter-secrets-answer.schema.json",
 	"adapter-secrets-plaintext.schema.json",
+	"connection-secrets.schema.json",
+	"connection-secrets-answer.schema.json",
 	"grant.schema.json",
 	"grant-end.schema.json",
 	"grants.schema.json",
@@ -433,6 +435,13 @@ func TestInvalidAdapterFixturesAreRefused(t *testing.T) {
 		"source-items-url-bad-percent-escape.json":                              {"source-items", "/items/0/url format"},
 		"source-items-url-port-0.json":                                          {"source-items", "/items/0/url pattern"},
 		"source-items-url-port-65536.json":                                      {"source-items", "/items/0/url pattern"},
+		"connect-pass-organisation-name-empty.json":                             {"connect-pass", "/organisation_name minLength; /organisation_name pattern"},
+		"connect-pass-organisation-name-121-characters.json":                    {"connect-pass", "/organisation_name maxLength"},
+		"connect-pass-organisation-name-line-feed.json":                         {"connect-pass", "/organisation_name pattern"},
+		"connection-secrets-value-in-clear.json":                                {"connection-secrets", "/sealed/values "},
+		"connection-secrets-answer-value-in-clear.json":                         {"connection-secrets-answer", "/sealed/values "},
+		"grants-without-organisation-id.json":                                   {"grants", "/grants/1 required organisation_id"},
+		"grants-organisation-id-upper-case.json":                                {"grants", "/grants/0/organisation_id pattern"},
 		"setup-pass-without-nonce.json":                                         {"setup-pass", "/ required nonce"},
 		"setup-pass-version-2.json":                                             {"setup-pass", "/version const"},
 		"setup-pass-adapter-id-connection-id.json":                              {"setup-pass", "/adapter_id pattern"},
@@ -1221,6 +1230,8 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 				{Name: "test", State: contracts.EventCheckPassed}, {Name: "deploy", State: contracts.EventCheckNoResult}}}},
 		{"connect-pass", contracts.ConnectPass{Version: contracts.Version, AdapterID: "na_0123456789abcdef",
 			ConnectionID: "ac_0123456789abcdef", Nonce: "AAECAwQFBgcICQoLDA0ODw", ExpiresAt: now}},
+		{"connect-pass", contracts.ConnectPass{Version: contracts.Version, AdapterID: "na_0123456789abcdef",
+			ConnectionID: "ac_0123456789abcdef", Nonce: "AAECAwQFBgcICQoLDA0ODw", ExpiresAt: now, OrganisationName: "Acme"}},
 		{"connect-return", contracts.ConnectReturn{Version: contracts.Version, ConnectionID: "ac_0123456789abcdef",
 			Nonce: "AAECAwQFBgcICQoLDA0ODw", Outcome: "linked", ExpiresAt: now}},
 		{"connect-return", contracts.ConnectReturn{Version: contracts.Version, ConnectionID: "ac_0123456789abcdef",
@@ -1243,6 +1254,10 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 			Suite: contracts.SealSuite, ServerKey: "rcFAEfgtHFbZVqpPnXPYhYNhpgYEhSXg0Ixjjcdd2Mc", Enc: strings.Repeat("A", 43), CT: strings.Repeat("A", 22)}}},
 		{"adapter-secrets-answer", contracts.AdapterSecretsAnswer{Version: contracts.Version, Revision: contracts.Revision,
 			Sealed: contracts.SealedToAccessKey{Suite: contracts.SealSuite, AccessKeyID: "ak_f1xt0re000000000", Enc: strings.Repeat("A", 43), CT: strings.Repeat("A", 22)}}},
+		{"connection-secrets", contracts.ConnectionSecrets{Version: contracts.Version, Time: now, Sealed: contracts.SealedToServer{
+			Suite: contracts.SealSuite, ServerKey: "rcFAEfgtHFbZVqpPnXPYhYNhpgYEhSXg0Ixjjcdd2Mc", Enc: strings.Repeat("A", 43), CT: strings.Repeat("A", 22)}}},
+		{"connection-secrets-answer", contracts.ConnectionSecretsAnswer{Version: contracts.Version, Revision: contracts.Revision,
+			Sealed: contracts.SealedToAccessKey{Suite: contracts.SealSuite, AccessKeyID: "ak_f1xt0re000000000", Enc: strings.Repeat("A", 43), CT: strings.Repeat("A", 22)}}},
 		{"adapter-secrets-plaintext", contracts.AdapterSecretsPlaintext{Version: contracts.Version}},
 		{"adapter-secrets-plaintext", contracts.AdapterSecretsPlaintext{Version: contracts.Version,
 			Secrets: []contracts.SecretEntry{{Name: "signing-key", Value: "a value"}}}},
@@ -1252,7 +1267,8 @@ func TestTypesMarshalToTheirSchemas(t *testing.T) {
 		{"refusal", contracts.Refusal{Error: "grant_unknown"}},
 		{"grants", contracts.Grants{Version: contracts.Version, Revision: contracts.Revision}},
 		{"grants", contracts.Grants{Version: contracts.Version, Revision: contracts.Revision,
-			Grants: []contracts.GrantEntry{{ConnectionID: "ac_0123456789abcdef", GrantRef: "G_1"}}}},
+			Grants: []contracts.GrantEntry{{ConnectionID: "ac_0123456789abcdef", GrantRef: "G_1",
+				OrganisationID: "0198f3a2-5c1e-7b40-9d2a-3f6b8c0e1a01"}}}},
 		{"resolve", contracts.Resolve{Version: contracts.Version, Time: now, Addresses: []string{"https://code.example.com/acme/harness"}}},
 		{"resolve-answer", contracts.ResolveAnswer{Version: contracts.Version, Revision: contracts.Revision, Results: []contracts.Resolved{
 			{Address: "https://code.example.com/acme/harness", GrantRef: "G_1", ResourceRef: "R_1001"},
@@ -2425,7 +2441,7 @@ func TestQoryApiaryRefusesWhatTheSchemaCannotSee(t *testing.T) {
 		}
 	}
 	for _, d := range []string{"adapter", "changes", "source-collections", "source-items", "source-item-comments", "changes-seen", "sources-disconnect",
-		"connections-disconnect", "changes-failed", "changes-submitted", "work-item-events", "connect-pass", "connect-return", "setup-pass", "adapter-secrets", "grant", "resolve",
+		"connections-disconnect", "changes-failed", "changes-submitted", "work-item-events", "connect-pass", "connect-return", "setup-pass", "adapter-secrets", "connection-secrets", "grant", "resolve",
 		"resolve-answer", "read", "read-public", "read-answer", "run-credential", "run-credential-answer"} {
 		for _, f := range files(t, path.Join("fixtures/adapter", d)) {
 			if err := strictJSON(d, read(t, f)); err != nil {

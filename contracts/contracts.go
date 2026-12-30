@@ -7,7 +7,7 @@
 // The contract is what a program of an integration reports about itself: `<program>
 // describe` prints its description, description.schema.json, and a reader, `qory` or
 // Qory Apiary, expands a declared integration from it. [Guide] is the step-by-step help
-// of a description's source role.
+// of a description's source or application_adapter role.
 //
 // The contract also contains the requests an adapter, the program that reads a source of
 // work such as a tracker, sends Qory Apiary, and their answers: [Adapter] at
@@ -18,8 +18,9 @@
 // target for a change_request entry of the feed, the [WorkItemEvent] with which it reports
 // that something changed or ended at a system it works with, the secrets it stores in Qory Apiary,
 // [AdapterSecrets], sealed to the server key, and reads
-// back sealed to its access key, [AdapterSecretsAnswer], the [Grant] it reports for a
-// connection, the [GrantEnd] it reports when the source no longer covers a grant, and
+// back sealed to its access key, [AdapterSecretsAnswer], the keys it stores for one
+// connection, [ConnectionSecrets], and reads back, [ConnectionSecretsAnswer], the [Grant]
+// it reports for a connection, the [GrantEnd] it reports when the source no longer covers a grant, and
 // Qory Apiary's copy of grants, [Grants], the [Refusal] of a request, the
 // [ConnectPass] a person brings when they connect the source, the [ConnectReturn] the adapter sends the person back with, and the [SetupPass] an
 // instance admin brings when they set the adapter up at its source. Each type marshals

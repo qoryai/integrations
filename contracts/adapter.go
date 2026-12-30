@@ -1047,12 +1047,16 @@ func (v *AppliedValue) UnmarshalJSON(b []byte) error {
 }
 
 // ConnectPass is the payload of a connect pass, connect-pass.schema.json.
+// OrganisationName is the name of the organisation that the person connects, which the
+// adapter's page shows as plain text; it is optional, and empty marshals no
+// organisation_name member.
 type ConnectPass struct {
-	Version      int    `json:"version,case:strict"`
-	AdapterID    string `json:"adapter_id,case:strict"`
-	ConnectionID string `json:"connection_id,case:strict"`
-	Nonce        string `json:"nonce,case:strict"`
-	ExpiresAt    string `json:"expires_at,case:strict"`
+	Version          int    `json:"version,case:strict"`
+	AdapterID        string `json:"adapter_id,case:strict"`
+	ConnectionID     string `json:"connection_id,case:strict"`
+	Nonce            string `json:"nonce,case:strict"`
+	ExpiresAt        string `json:"expires_at,case:strict"`
+	OrganisationName string `json:"organisation_name,omitempty,case:strict"`
 	// MustUnderstand lists the members of the document that the reader must understand, as
 	// JSON Pointers counted from the document: see [CheckMustUnderstand].
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
@@ -1111,10 +1115,20 @@ const SecretsInfoDomain = "qory adapter secrets v1"
 // upload never opens as a delivery, nor a delivery as an upload.
 const SecretsUploadInfoDomain = "qory adapter secrets upload v1"
 
+// ConnectionSecretsInfoDomain starts the HPKE info of the keys of a connection that Qory
+// Apiary delivers to an adapter, [ConnectionSecretsInfo].
+const ConnectionSecretsInfoDomain = "qory connection secrets v1"
+
+// ConnectionSecretsUploadInfoDomain starts the HPKE info of the keys of a connection that
+// an adapter uploads, [ConnectionSecretsUploadInfo]. The four domains differ, so the keys
+// of a connection never open as the adapter's secrets, nor an upload as a delivery.
+const ConnectionSecretsUploadInfoDomain = "qory connection secrets upload v1"
+
 // SecretValueMaxBytes is the most bytes of UTF-8 a secret's value has.
 const SecretValueMaxBytes = 16384
 
-// SecretsMax is the most secrets an adapter stores in Qory Apiary.
+// SecretsMax is the most secrets an adapter stores in Qory Apiary, and the most keys it
+// stores there for one connection.
 const SecretsMax = 16
 
 // SecretsInfo returns the HPKE info of a delivery of secrets to the access key
@@ -1135,6 +1149,26 @@ func SecretsUploadInfo(serverKey string) []byte {
 // digest: the secrets belong to the adapter, not to a run.
 func SecretsAAD(adapterID, accessKeyID string) []byte {
 	return lp(lp(nil, adapterID), accessKeyID)
+}
+
+// ConnectionSecretsInfo returns the HPKE info of a delivery of a connection's keys to the
+// access key accessKeyID: as [SecretsInfo], with [ConnectionSecretsInfoDomain].
+func ConnectionSecretsInfo(accessKeyID string) []byte {
+	return info(ConnectionSecretsInfoDomain, accessKeyID)
+}
+
+// ConnectionSecretsUploadInfo returns the HPKE info of an upload of a connection's keys
+// sealed to the server key serverKey: as [SecretsUploadInfo], with
+// [ConnectionSecretsUploadInfoDomain].
+func ConnectionSecretsUploadInfo(serverKey string) []byte {
+	return info(ConnectionSecretsUploadInfoDomain, serverKey)
+}
+
+// ConnectionSecretsAAD returns the associated data of a sealing of the keys of the
+// connection connectionID, in both directions: [SecretsAAD], then lp(connection id). The
+// connection id is the one in the path of the request.
+func ConnectionSecretsAAD(adapterID, accessKeyID, connectionID string) []byte {
+	return lp(SecretsAAD(adapterID, accessKeyID), connectionID)
 }
 
 // info is a domain, a zero byte, the suite's three ids as u16 big-endian, and lp(id).
@@ -1164,6 +1198,12 @@ type AdapterSecrets struct {
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
+// ConnectionSecrets is the body of POST /v1/connections/{connection_id}/secrets,
+// connection-secrets.schema.json: the keys of the connection,
+// [AdapterSecretsPlaintext], sealed to Qory Apiary's server key under
+// [ConnectionSecretsUploadInfo] and [ConnectionSecretsAAD].
+type ConnectionSecrets AdapterSecrets
+
 // SealedToServer is a value sealed to Qory Apiary's server key ServerKey, an Ed25519
 // public key in base64url: Enc, the ephemeral key, and CT, the ciphertext and its tag,
 // each in base64url without padding.
@@ -1186,6 +1226,12 @@ type AdapterSecretsAnswer struct {
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
+// ConnectionSecretsAnswer is the body of the answer to
+// GET /v1/connections/{connection_id}/secrets, connection-secrets-answer.schema.json: the
+// keys of the connection, [AdapterSecretsPlaintext], sealed to the access key the request
+// verified under, under [ConnectionSecretsInfo] and [ConnectionSecretsAAD].
+type ConnectionSecretsAnswer AdapterSecretsAnswer
+
 // SealedToAccessKey is a value sealed to the access key AccessKeyID: Enc, the ephemeral
 // key, and CT, the ciphertext and its tag, each in base64url without padding.
 type SealedToAccessKey struct {
@@ -1195,8 +1241,9 @@ type SealedToAccessKey struct {
 	CT          string `json:"ct,case:strict"`
 }
 
-// AdapterSecretsPlaintext is what an adapter's secrets are sealed as,
-// adapter-secrets-plaintext.schema.json. A nil Secrets marshals as an empty list.
+// AdapterSecretsPlaintext is what an adapter's secrets, and the keys of a connection, are
+// sealed as, adapter-secrets-plaintext.schema.json. A nil Secrets marshals as an empty
+// list.
 type AdapterSecretsPlaintext struct {
 	Version int           `json:"version,case:strict"`
 	Secrets []SecretEntry `json:"secrets,case:strict"`
@@ -1205,8 +1252,8 @@ type AdapterSecretsPlaintext struct {
 	MustUnderstand []string `json:"must_understand,omitempty,case:strict"`
 }
 
-// SecretEntry is one secret: its name, as the source role's secrets list it, and its
-// value.
+// SecretEntry is one secret: its name, as secrets or connection_secrets of the adapter's
+// role list it, and its value.
 type SecretEntry struct {
 	Name  string `json:"name,case:strict"`
 	Value string `json:"value,case:strict"`
@@ -1296,11 +1343,13 @@ func (g Grants) MarshalJSON() ([]byte, error) {
 	return json.Marshal(plain(g))
 }
 
-// GrantEntry is one grant of Qory Apiary's copy: the connection that has it and the
-// grant's ref.
+// GrantEntry is one grant of Qory Apiary's copy: the connection that has it, the grant's
+// ref, and the organisation in Qory that the connection belongs to, a UUID in lower case.
+// OrganisationID is empty in an answer of an older Qory Apiary, which does not send it.
 type GrantEntry struct {
-	ConnectionID string `json:"connection_id,case:strict"`
-	GrantRef     string `json:"grant_ref,case:strict"`
+	ConnectionID   string `json:"connection_id,case:strict"`
+	GrantRef       string `json:"grant_ref,case:strict"`
+	OrganisationID string `json:"organisation_id,case:strict"`
 }
 
 // RunCredentialPath is the path of the call for a run's access credential,
