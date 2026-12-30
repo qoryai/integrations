@@ -189,10 +189,13 @@
 // The diagnostics contract contains the run diagnostics, diagnostics.schema.json: the
 // document Qory Apiary returns about one run, the body of the 200 answer to GET
 // /v1/runs/<run id>/diagnostics and the text that Copy diagnostics on the run page
-// copies. The run diagnostics are a document, not a request, and are not signed. The
-// contract also contains the run list, runs.schema.json, [RunList]: the body of the 200
-// answer to GET /v1/runs, one page of the runs of the instance, the last one created
-// first, and its refusal, runs-refusal.schema.json, [RunListRefusal]. GET /v1/runs and
+// copies. The run diagnostics are a document, not a request, and are not signed. One
+// answer is at most 8 MiB and has at most 5000 events. The same call with
+// [DiagnosticsQueryEventsBefore] returns the run's earlier events, events.schema.json,
+// with the same limits for each answer. The contract also contains the run list,
+// runs.schema.json, [RunList]: the body of the 200 answer to GET /v1/runs, one page of the
+// runs of the instance, the last one created first, and its refusal,
+// runs-refusal.schema.json, [RunListRefusal]. GET /v1/runs and
 // GET /v1/runs/<run id>/diagnostics both take a request signed with a diagnostics key.
 // It also contains the variables and secrets in force at one scope, variables.schema.json,
 // [VariableList], the body of the 200 answer to GET /v1/variables, signed with a
