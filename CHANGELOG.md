@@ -1779,10 +1779,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 - In the run list, the answer to `GET /v1/runs`, `workflow` of a row is the workflow that the
   run runs now or ran last. Before, it was the workflow that the run starts, which it still is
-  until the first one starts. The query parameter `workflow` selects the runs that ran that
-  workflow or are to run it. Before, it selected the runs that start it. `run.workflow` of the
-  run diagnostics stays the workflow that the run starts. Only descriptions of
-  `runs.schema.json` and `diagnostics.schema.json` change.
+  until the first one starts. The query parameter `workflow` selects the runs that run or ran
+  that workflow, or will start with it. Before, it selected the runs that start it.
+  `run.workflow` of the run diagnostics stays the workflow that the run starts. Only
+  descriptions of `runs.schema.json` and `diagnostics.schema.json` change.
 - In the next-session request, `base` `merged` means that qory merged the base and pushed the
   merge. While a merge with no conflict is not pushed, qory leaves out `base` and
   `base_version`, in the request and in each entry of `change_requests`, and `draft_version`

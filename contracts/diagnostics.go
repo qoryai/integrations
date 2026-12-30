@@ -30,9 +30,9 @@ const (
 	// workspace, from 1, at most 9223372036854775807; a larger value is refused, 400
 	// invalid_request. It is refused without [RunListQueryWorkspace].
 	RunListQueryWorkItem = "work_item"
-	// RunListQueryWorkflow selects the runs that ran one workflow, such as hello, or are
-	// to run it: a lower-case letter, then lower-case letters, digits and hyphens, 1 to
-	// 55 characters in all. The Workflow of such a [RunListRow] can be another one that
+	// RunListQueryWorkflow selects the runs that run or ran one workflow, such as hello, or
+	// will start with it: a lower-case letter, then lower-case letters, digits and hyphens,
+	// 1 to 55 characters in all. The Workflow of such a [RunListRow] can be another one that
 	// the run ran.
 	RunListQueryWorkflow = "workflow"
 	// RunListQueryState selects the runs in one state: pending, running, completed,
