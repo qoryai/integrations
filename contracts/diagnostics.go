@@ -2,6 +2,17 @@ package contracts
 
 import "encoding/json"
 
+// DiagnosticsQueryEventsBefore is the query parameter of GET /v1/runs/<run
+// id>/diagnostics that selects the run's events below a sequence, a whole number from 1
+// to 9223372036854775807 in decimal digits with no leading zero, given at most once. The
+// 200 answer is then diagnostics/v1 events.schema.json: the latest events below that
+// sequence, in the order of their sequence, and the number of earlier ones that are left
+// out. Without the parameter the answer is the run diagnostics, diagnostics.schema.json.
+// A value that breaks the rule, an empty one or a parameter given twice is refused with
+// 400 and a [RunListRefusal] whose Error is [RunListInvalidRequest] and whose Parameter
+// is events_before.
+const DiagnosticsQueryEventsBefore = "events_before"
+
 // The query parameters of GET /v1/runs, the run list, diagnostics/v1 runs.schema.json.
 // The request is signed with a diagnostics key, as GET /v1/runs/<run id>/diagnostics is.
 // Every parameter is optional and appears at most once, and each row of the answer
@@ -117,7 +128,8 @@ type RunListWorkspace struct {
 // RunListRefusal is the body of a refusal of GET /v1/runs, diagnostics/v1
 // runs-refusal.schema.json. Parameter is non-nil exactly when Error is
 // [RunListInvalidRequest]: the name of a query parameter that breaks its rule, at most
-// 64 characters, and empty for a parameter with an empty name.
+// 64 characters, and empty for a parameter with an empty name. It is also the body of the
+// refusal of a [DiagnosticsQueryEventsBefore] that breaks its rule.
 type RunListRefusal struct {
 	Error     string  `json:"error,case:strict"`
 	Parameter *string `json:"parameter,omitempty,case:strict"`

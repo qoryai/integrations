@@ -22,6 +22,7 @@ import (
 // diagnosticsSchemas are the schemas of the diagnostics contract.
 var diagnosticsSchemas = []string{
 	"diagnostics.schema.json",
+	"events.schema.json",
 	"runs.schema.json",
 	"runs-refusal.schema.json",
 	"variables.schema.json",
@@ -88,6 +89,7 @@ func TestInvalidDiagnosticsFixturesAreRefused(t *testing.T) {
 		"run-target-scope-without-target-id.json":             {"diagnostics", "/run/target/scope pattern"},
 		"version-2.json":                                      {"diagnostics", "/version const"},
 		"events-without-events-omitted.json":                  {"diagnostics", "/ dependentRequired/events"},
+		"events-page-without-events-omitted.json":             {"events", "/ required events_omitted"},
 		"step-without-step-failed.json":                       {"diagnostics", "/preparation/stopped "},
 		"two-dispatches.json":                                 {"diagnostics", "/dispatches maxItems"},
 		"without-run.json":                                    {"diagnostics", "/ required run"},
@@ -266,6 +268,7 @@ func TestRunListTypesMarshalToTheirSchemas(t *testing.T) {
 	next := "rn_0123456789abcdeg"
 	empty := ""
 	limit := contracts.RunListQueryLimit
+	eventsBefore := contracts.DiagnosticsQueryEventsBefore
 	var zero int64
 	values := []struct {
 		schema string
@@ -288,6 +291,8 @@ func TestRunListTypesMarshalToTheirSchemas(t *testing.T) {
 			`{"error":"invalid_request","parameter":"limit"}`},
 		{"runs-refusal", contracts.RunListRefusal{Error: contracts.RunListInvalidRequest, Parameter: &empty},
 			`{"error":"invalid_request","parameter":""}`},
+		{"runs-refusal", contracts.RunListRefusal{Error: contracts.RunListInvalidRequest, Parameter: &eventsBefore},
+			`{"error":"invalid_request","parameter":"events_before"}`},
 		{"runs-refusal", contracts.RunListRefusal{Error: "unauthorized"}, `{"error":"unauthorized"}`},
 		{"variables", contracts.VariableList{}, `{"variables":[]}`},
 		{"variables", contracts.VariableList{Variables: []contracts.VariableEntry{
