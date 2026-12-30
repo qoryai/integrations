@@ -472,6 +472,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   into the seal, so the keys of one connection do not open for another. In Go,
   `ConnectionSecrets`, `ConnectionSecretsAnswer`, `ConnectionSecretsInfo`,
   `ConnectionSecretsUploadInfo` and `ConnectionSecretsAAD`.
+- Qory Apiary answers `404 not_found` on `/v1/adapter/secrets` and
+  `/v1/connections/{connection_id}/secrets`, `GET` and `POST`, to an adapter that it no longer
+  has installed. The adapter uses and keeps no key, and asks again at its next fetch.
 - Each entry of the answer to `GET /v1/grants` has `organisation_id`, the organisation in
   Qory that the connection belongs to, a UUID in lower case. In Go,
   `GrantEntry.OrganisationID`.
