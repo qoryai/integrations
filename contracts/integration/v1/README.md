@@ -262,7 +262,9 @@ connection there with `GET /v1/connections/{connection_id}/secrets`
 (`connection-secrets-answer.schema.json`), and drops them after the fetch. Before any other
 use, it checks that the keys open the account of the connection's `grant_ref`. If they do
 not, it uses them for nothing. It reads and uses the keys of no other connection. Each entry
-of `GET /v1/grants` has the `organisation_id` of its connection.
+of `GET /v1/grants` has the `organisation_id` of its connection. On `404 not_found`, the
+answer to an adapter that Qory Apiary no longer has installed, the adapter uses and keeps no
+key, and asks again at its next fetch.
 
 ## Declaring an integration
 
