@@ -30,9 +30,10 @@ const (
 	// workspace, from 1, at most 9223372036854775807; a larger value is refused, 400
 	// invalid_request. It is refused without [RunListQueryWorkspace].
 	RunListQueryWorkItem = "work_item"
-	// RunListQueryWorkflow selects the runs that start one workflow, such as hello: a
-	// lower-case letter, then lower-case letters, digits and hyphens, 1 to 55
-	// characters in all.
+	// RunListQueryWorkflow selects the runs that run or ran one workflow, such as hello, or
+	// will start with it: a lower-case letter, then lower-case letters, digits and hyphens,
+	// 1 to 55 characters in all. The Workflow of such a [RunListRow] can be another one that
+	// the run ran.
 	RunListQueryWorkflow = "workflow"
 	// RunListQueryState selects the runs in one state: pending, running, completed,
 	// failed, cancelled, paused or lost. Any other value is refused.
@@ -82,12 +83,17 @@ func (l RunList) MarshalJSON() ([]byte, error) {
 }
 
 // RunListRow is one run of a [RunList]. Where run in diagnostics.schema.json has a
-// member for the same value, the row uses its name and definition. State and Workspace
-// differ: State accepts more values, and Workspace also has Slug. Workflow is empty when
-// the run starts no workflow. WorkItemNumber and WorkItemTitle are both set when the
+// member for the same value, the row uses its name and definition. State, Workspace and
+// Workflow differ: State accepts more values, Workspace also has Slug, and Workflow can
+// be a later workflow of the run. WorkItemNumber and WorkItemTitle are both set when the
 // run is for a work item, and both zero otherwise. Reason is empty when the run has no
 // reason. CreatedAt is when Qory Apiary created the run. StartedAt is empty when the run
 // has not started. Times are RFC 3339 in UTC with whole seconds.
+//
+// Workflow is the workflow that the run runs now or ran last: a run can run several, one
+// after the other. Before its first one starts, it is the workflow that the run starts.
+// It is empty when the run has no workflow. run.workflow of the run diagnostics stays the
+// workflow that the run starts.
 //
 // State is the run's state, 1 to 32 lower-case letters and underscores. The states
 // written today are pending, running, completed, failed, cancelled, paused and lost. A reader
