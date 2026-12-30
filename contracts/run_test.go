@@ -256,6 +256,7 @@ func TestInvalidRunFixturesAreRefused(t *testing.T) {
 		"documents-target-without-access.json":                               {"documents", "/ dependentRequired/target"},
 		"documents-build-without-target.json":                                {"documents", "/ dependentRequired/build"},
 		"documents-domain-upper-case.json":                                   {"documents", "/domain pattern"},
+		"documents-domain-two-dots.json":                                     {"documents", "/domain pattern"},
 		"documents-workflow-without-harness-hidden.json":                     {"documents", "/ dependentRequired/workflow"},
 		"documents-harness-hidden-without-workflow.json":                     {"documents", "/ dependentRequired/harness_hidden; / required workflow"},
 		"documents-workflow-step-without-workflow.json":                      {"documents", "/ required workflow"},

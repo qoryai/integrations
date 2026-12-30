@@ -442,7 +442,7 @@ var closedSites = map[string][]string{
 	"machines/log-answer.schema.json":      {""},
 	"machines/make.schema.json":            {""},
 	"machines/make-answer.schema.json":     {""},
-	"explore/inputs.schema.json":           {"", "/$defs/member", "/properties/comments/items", "/properties/instruction", "/properties/run", "/properties/ticket", "/properties/work_item"},
+	"explore/inputs.schema.json":           {"", "/$defs/member", "/properties/application", "/properties/comments/items", "/properties/instruction", "/properties/run", "/properties/ticket", "/properties/work_item"},
 }
 
 // contractTree is a contract of the repository whose schemas a closed copy can reach: the
@@ -1221,7 +1221,7 @@ func TestAReaderDecodesEveryClosedFixture(t *testing.T) {
 func TestEveryMustUnderstandListRefusesALineFeed(t *testing.T) {
 	trees := map[string]fs.FS{"integration": contracts.FS, "run": contracts.RunFS, "provisioner": contracts.ProvisionerFS,
 		"machines": contracts.MachinesFS, "explore": contracts.ExploreFS, "diagnostics": contracts.DiagnosticsFS,
-		"member": contracts.MemberFS}
+		"member": contracts.MemberFS, "application": contracts.ApplicationFS}
 	checked := 0
 	for name, fsys := range trees {
 		entries, err := fs.ReadDir(fsys, ".")

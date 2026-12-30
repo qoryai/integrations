@@ -12,6 +12,7 @@ and release workflows.
 | [`contracts/integration/v1/`](contracts/integration/v1/README.md) | The integration contract: the `describe` command, how settings and secrets are passed, exit status |
 | [`contracts/run/v1/`](contracts/run/v1/README.md) | The run contract: the run documents, the next-session exchange, the run's end; the rule for a member a reader does not define |
 | [`contracts/member/v1/`](contracts/member/v1/README.md) | The member contract: the calls that qory makes when a member logs in from the terminal, takes a work item, answers or comments on it and hands it back |
+| [`contracts/application/v1/`](contracts/application/v1/README.md) | The application contract: the calls with which an application connected to Qory Apiary starts work items, follows them, answers at its gate and reads the result |
 | `contracts/` | Go package: embeds the contract and compiles its schema |
 | `conformance/` | Go package: checks a program's output against the contracts, for use in tests |
 | [`.github/workflows/go.yml`](.github/workflows/go.yml) | Reusable CI: gofmt, vet, test, build, doc comments |

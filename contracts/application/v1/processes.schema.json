@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/application/v1/processes.schema.json",
+  "title": "Processes",
+  "description": "The body of the signed 200 answer to GET /v1/application/processes, application/json: each process that the application may start, in each organisation and workspace where a member allowed it. Version 1 changes only by adding members, so the application ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "processes"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. The application refuses a version it does not read.",
+      "const": 1
+    },
+    "processes": {
+      "description": "The processes that the application may start. Empty when no member allowed one.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/process"
+      }
+    }
+  },
+  "$defs": {
+    "process": {
+      "description": "A process that the application may start in a workspace. The same process id can be in several workspaces, so the start sends both ids.",
+      "type": "object",
+      "required": [
+        "organisation",
+        "workspace",
+        "process",
+        "input",
+        "limit"
+      ],
+      "properties": {
+        "organisation": {
+          "description": "The organisation of the workspace.",
+          "type": "object",
+          "required": [
+            "id",
+            "name"
+          ],
+          "properties": {
+            "id": {
+              "description": "The organisation's id, a UUID in lower case, as in the sign-in.",
+              "$ref": "#/$defs/uuid"
+            },
+            "name": {
+              "description": "The organisation's name, for display.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "workspace": {
+          "description": "The workspace that the work items are in.",
+          "type": "object",
+          "required": [
+            "id",
+            "name"
+          ],
+          "properties": {
+            "id": {
+              "description": "The workspace's id: the application sends it as workspace of the start.",
+              "$ref": "#/$defs/workspace_id"
+            },
+            "name": {
+              "description": "The workspace's name, for display.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "process": {
+          "description": "The process.",
+          "type": "object",
+          "required": [
+            "id",
+            "name"
+          ],
+          "properties": {
+            "id": {
+              "description": "The process's id: the application sends it as process of the start.",
+              "$ref": "https://qory.dev/contracts/run/v1/documents.schema.json#/$defs/process_id"
+            },
+            "name": {
+              "description": "The process's name, for display, such as Write a product text.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "input": {
+          "description": "The input that a start of the process needs.",
+          "type": "object",
+          "required": [
+            "type",
+            "title",
+            "json_schema"
+          ],
+          "properties": {
+            "type": {
+              "description": "The type of the input, such as product-facts. It is not for people: show title.",
+              "$ref": "https://qory.dev/contracts/member/v1/take-answer.schema.json#/$defs/output_type"
+            },
+            "title": {
+              "description": "The type's name for people, 1 to 300 characters on one line, such as Product facts.",
+              "$ref": "https://qory.dev/contracts/integration/v1/description.schema.json#/$defs/line"
+            },
+            "json_schema": {
+              "description": "The JSON Schema that input of the start follows.",
+              "type": "object"
+            }
+          }
+        },
+        "limit": {
+          "description": "How many work items the application may start with this process in this workspace.",
+          "type": "object",
+          "required": [
+            "per_day",
+            "left",
+            "resets_at"
+          ],
+          "properties": {
+            "per_day": {
+              "description": "The highest number of starts a day.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "left": {
+              "description": "How many starts are left until resets_at.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "resets_at": {
+              "description": "When the count starts again: the next midnight in UTC.",
+              "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/time"
+            }
+          }
+        }
+      }
+    },
+    "uuid": {
+      "description": "A UUID in lower case.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "workspace_id": {
+      "description": "A workspace's id, ws_ and 16 lower-case Crockford base32 characters.",
+      "type": "string",
+      "pattern": "^ws_[0-9a-hjkmnp-tv-z]{16}$"
+    }
+  }
+}

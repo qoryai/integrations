@@ -244,8 +244,8 @@
       ]
     },
     "domain": {
-      "description": "The domain of the workspace the run is for, such as software. Every run has one.",
-      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/domain"
+      "description": "The key of the type of the workspace that the run is for, such as software or qory.marketing. Every run has one.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/type_key"
     },
     "inputs": {
       "description": "The step's input, which Qory Apiary writes and the job reads. At most 768 KiB serialized. Its shape belongs to the step's schema, not to this contract, so this object takes any member beside version: inputs is the one document of the contract that does. For the step workflow, the shape belongs to the workflow; the inputs of a run whose workflow reads them, such as an Explore run, have the shape https://qory.dev/contracts/explore/v1/inputs.schema.json. Every run has inputs.",
@@ -405,7 +405,7 @@
           "$ref": "https://qory.dev/contracts/integration/v1/description.schema.json#/$defs/line"
         },
         "url": {
-          "description": "The subject's page, by the rule of the url of a work_item entry in https://qory.dev/contracts/integration/v1/changes.schema.json.",
+          "description": "The subject's page, by the rule of the url of a work_item entry in https://qory.dev/contracts/integration/v1/changes.schema.json. For a work item that an application started, it is the page in the application.",
           "$ref": "https://qory.dev/contracts/integration/v1/changes.schema.json#/$defs/work_item/properties/url"
         },
         "title": {
@@ -432,7 +432,7 @@
       }
     },
     "trigger": {
-      "description": "What started the run, in snake_case: lower-case letters and digits in words that single underscores join, the first word starting with a letter, at most 64 characters. take_in: Qory Apiary took in the subject, a work item, and started the stage picked at take in. event: an event started the run's process, and started_by.event is its kind. feedback: new feedback from a member started the run's process. process: the result of a run of another process started the run's process, and started_by.run and started_by.process are that run and its process. member: a member of the workspace started the run's process. The set is open: a value that this contract does not list is valid. A run that nothing recorded a trigger for has none.",
+      "description": "What started the run, in snake_case: lower-case letters and digits in words that single underscores join, the first word starting with a letter, at most 64 characters. take_in: Qory Apiary took in the subject, a work item, and started the stage picked at take in. event: an event started the run's process, and started_by.event is its kind. feedback: new feedback from a member started the run's process. process: the result of a run of another process started the run's process, and started_by.run and started_by.process are that run and its process. member: a member of the workspace started the run's process. application: an application started the subject, a work item, and with it the run's process (https://qory.dev/contracts/application/v1/start.schema.json). The set is open: a value that this contract does not list is valid. A run that nothing recorded a trigger for has none.",
       "type": "string",
       "maxLength": 64,
       "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
@@ -464,7 +464,7 @@
       "pattern": "^st_[0-9a-hjkmnp-tv-z]{10}$"
     },
     "started_by": {
-      "description": "What started the run's process: event, run and process, each optional. trigger decides which members are present. With trigger event, started_by has event. With trigger process, it has run and process. With trigger take_in, feedback or member, Qory Apiary sets no started_by. Present only with trigger. Qory Apiary counts the runs that start each other and stops the chain at its limit, so the run documents have no chain depth.",
+      "description": "What started the run's process: event, run and process, each optional. trigger decides which members are present. With trigger event, started_by has event. With trigger process, it has run and process. With trigger take_in, feedback, member or application, Qory Apiary sets no started_by. Present only with trigger. Qory Apiary counts the runs that start each other and stops the chain at its limit, so the run documents have no chain depth.",
       "type": "object",
       "dependentRequired": {
         "run": [

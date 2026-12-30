@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/application/v1/start.schema.json",
+  "title": "Start",
+  "description": "The body of the signed POST /v1/application/work-items, application/json, at most 4 MiB (4194304 bytes): the application starts a work item with a process of processes.schema.json. Qory Apiary answers a signed 201 with the body of start-answer.schema.json. When the application has used reference before, the answer is a signed 200 with that work item, and Qory Apiary does not read the rest of the request. Otherwise the answer has the body of refusal.schema.json, and nothing is started. The request is signed with a key of the application, as https://qory.dev/contracts/integration/v1/definitions.schema.json describes for a POST, with the differences that the README lists. Version 1 changes only by adding members, so Qory Apiary ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "time",
+    "workspace",
+    "process",
+    "reference",
+    "title",
+    "url",
+    "input"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. Qory Apiary refuses a version it does not read.",
+      "const": 1
+    },
+    "time": {
+      "description": "When the application built the body, RFC 3339 in UTC with whole seconds. Qory Apiary refuses a time more than 300 seconds from its clock, either way, with an unsigned 401. A request sent again needs a new time.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/time"
+    },
+    "workspace": {
+      "description": "id of the workspace.",
+      "$ref": "processes.schema.json#/$defs/workspace_id"
+    },
+    "process": {
+      "description": "id of the process.",
+      "$ref": "https://qory.dev/contracts/run/v1/documents.schema.json#/$defs/process_id"
+    },
+    "reference": {
+      "description": "The application's name for the task, 1 to 200 characters. It is unique among all work items of the application: a start with a reference used before starts nothing and returns the work item that exists.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/ref"
+    },
+    "title": {
+      "description": "The title of the work item, 1 to 1024 characters.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/title"
+    },
+    "url": {
+      "description": "The page of the task in the application, to which Qory Apiary links.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/url"
+    },
+    "input": {
+      "description": "The input, one JSON object that follows json_schema of the process, at most 1 MiB (1048576 bytes). A picture or another file is not in it: the input can have its address.",
+      "type": "object"
+    },
+    "person": {
+      "description": "The person who started the task in the application. Absent for a start by schedule. The person's id in Qory, sub of the sign-in, a UUID in lower case.",
+      "$ref": "processes.schema.json#/$defs/uuid"
+    }
+  }
+}

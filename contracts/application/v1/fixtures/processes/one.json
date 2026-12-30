@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "processes": [
+    {
+      "organisation": {
+        "id": "0192f0c1-7d4e-7a2b-8c3d-4e5f6a7b8c9d",
+        "name": "Example Org"
+      },
+      "workspace": {
+        "id": "ws_0123456789abcdef",
+        "name": "Product texts"
+      },
+      "process": {
+        "id": "pr_6t2m9k4v0q",
+        "name": "Write a product text"
+      },
+      "input": {
+        "type": "product-facts",
+        "title": "Product facts",
+        "json_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "required": [
+            "name",
+            "language",
+            "facts"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "facts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "pictures": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          }
+        }
+      },
+      "limit": {
+        "per_day": 20,
+        "left": 13,
+        "resets_at": "2026-12-02T00:00:00Z"
+      }
+    }
+  ]
+}

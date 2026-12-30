@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/application/v1/answer.schema.json",
+  "title": "Answer",
+  "description": "The body of the signed POST /v1/application/work-items/<work_item_id>/answer, application/json, at most 4 MiB (4194304 bytes): the decision of a person at the application's gate. On success Qory Apiary answers a signed 204 with no body, also when the application sends the answer that counted again, with the same seen, person and decision. Otherwise the answer has the body of refusal.schema.json, and nothing is done. The request is signed with a key of the application, as https://qory.dev/contracts/integration/v1/definitions.schema.json describes for a POST, with the differences that the README lists. Version 1 changes only by adding members, so Qory Apiary ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "time",
+    "seen",
+    "person",
+    "decision"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. Qory Apiary refuses a version it does not read.",
+      "const": 1
+    },
+    "time": {
+      "description": "When the application built the body, RFC 3339 in UTC with whole seconds. Qory Apiary refuses a time more than 300 seconds from its clock, either way, with an unsigned 401. A request sent again needs a new time.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/time"
+    },
+    "seen": {
+      "description": "seen of the work item that the person saw (work-item.schema.json).",
+      "$ref": "https://qory.dev/contracts/member/v1/take-answer.schema.json#/$defs/opaque"
+    },
+    "person": {
+      "description": "The person who decided. The person's id in Qory, sub of the sign-in, a UUID in lower case.",
+      "$ref": "processes.schema.json#/$defs/uuid"
+    },
+    "decision": {
+      "description": "approve: the work item goes on. request_changes: the stage starts again and reads comment.",
+      "type": "string",
+      "enum": [
+        "approve",
+        "request_changes"
+      ]
+    },
+    "comment": {
+      "description": "What to change, 1 to 4000 characters, possibly on several lines. Required with request_changes and absent with approve.",
+      "$ref": "https://qory.dev/contracts/run/v1/findings.schema.json#/$defs/report_text"
+    },
+    "edits": {
+      "description": "The outputs that the person changed, only with approve: one entry for each output. Each content becomes the newest version of its output, written by the person in the application, and that version is approved. Absent when the person changed none.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "An output that the person changed. Only an output of one file, whose content is text or JSON, can be edited.",
+        "type": "object",
+        "required": [
+          "name",
+          "content"
+        ],
+        "properties": {
+          "name": {
+            "description": "name of the output.",
+            "$ref": "https://qory.dev/contracts/member/v1/take-answer.schema.json#/$defs/output_name"
+          },
+          "content": {
+            "description": "The whole new content of the file, at most 1 MiB (1048576 bytes). For a JSON file, it is the JSON as text.",
+            "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/text",
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "required": [
+      "decision"
+    ],
+    "properties": {
+      "decision": {
+        "const": "request_changes"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "comment"
+    ],
+    "not": {
+      "required": [
+        "edits"
+      ]
+    }
+  },
+  "else": {
+    "not": {
+      "required": [
+        "comment"
+      ]
+    }
+  }
+}

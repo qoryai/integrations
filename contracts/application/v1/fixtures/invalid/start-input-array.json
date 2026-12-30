@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "time": "2026-12-01T10:00:00Z",
+  "workspace": "ws_0123456789abcdef",
+  "process": "pr_6t2m9k4v0q",
+  "reference": "blue-mug-text-1",
+  "title": "Product text for the blue mug",
+  "url": "https://shop.example.com/products/blue-mug",
+  "input": [
+    "Blue mug"
+  ],
+  "person": "0193a7d2-5b1c-7e4f-9a80-1b2c3d4e5f60"
+}

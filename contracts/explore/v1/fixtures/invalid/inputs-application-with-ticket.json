@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "work_item": {
+    "id": "wi_8kx2mq4vt9ab3c5d",
+    "number": 341,
+    "url": "https://control.example.com/work-items/wi_8kx2mq4vt9ab3c5d"
+  },
+  "run": {
+    "attempt": 1
+  },
+  "ticket": {
+    "external_ref": "TRK-77",
+    "url": "https://tracker.example.com/items/TRK-77",
+    "title": "The date parser refuses two-digit years",
+    "body": "Importing a file with the date 01/02/26 fails with \"invalid date\".\nFour-digit years work.",
+    "filed_by": {
+      "name": "Alex Example",
+      "kind": "person"
+    },
+    "filed_at": "2026-10-17T09:12:00Z",
+    "collection": "Example service"
+  },
+  "application": {
+    "name": "Example shop",
+    "reference": "blue-mug-text-1"
+  },
+  "instruction": {
+    "text": "",
+    "at": "2026-10-17T09:30:00Z"
+  },
+  "comments": [],
+  "comments_omitted": 0,
+  "destinations": [],
+  "domain": "marketing"
+}

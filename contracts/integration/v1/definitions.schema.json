@@ -272,6 +272,12 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]{0,63}$"
     },
+    "type_key": {
+      "description": "The key of a workspace's type, such as software or qory.marketing: groups of lower-case letters, digits and hyphens, each starting with a letter, joined by single dots, at most 64 characters.",
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)*$"
+    },
     "listing": {
       "description": "One part of a listing: a read of the source, from its start to its end, sent in parts. A listing is complete when every part from 1 to n has arrived and part n has complete: true. An adapter sends complete: true only for a listing whose paging cannot skip an item.",
       "type": "object",

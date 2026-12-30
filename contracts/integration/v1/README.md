@@ -238,6 +238,11 @@ the external system.
 | `secrets` | the names of the adapter's keys for the whole instance, 1 to 16; may be absent |
 | `connection_secrets` | the names of the keys for each connection, 1 to 16; may be absent. A name may be in both lists |
 
+The keys of a connection open the account of its `grant_ref`. The set can also have keys for
+further accounts of the same business at the external system. Beside each such key, the set has
+the id of the account that the key opens. The adapter checks the key against that id, and uses
+it for nothing if it does not open that account.
+
 A person connects an organisation in these steps:
 
 1. Qory Apiary sends the person to the adapter's page with a connect pass
@@ -246,10 +251,10 @@ A person connects an organisation in these steps:
 2. The page's form contains the random state value of its pass. The adapter takes the keys
    only when that state value and the browser's cookie both match the same accepted pass. It
    tries the keys at the external system. It then reads `GET /v1/grants`
-   (`grants.schema.json`) and checks two things: the keys open the account of the
-   connection's `grant_ref`, if it has one, and no other connection has that account.
-   Otherwise it stores nothing. For an account of another connection, the page says that,
-   and not which connection.
+   (`grants.schema.json`) and checks two things: the keys, except those for further
+   accounts, open the account of the connection's `grant_ref`, if it has one, and no other
+   connection has that account. Otherwise it stores nothing. For an account of another
+   connection, the page says that, and not which connection.
 3. The adapter stores the whole set with `POST /v1/connections/{connection_id}/secrets`
    (`connection-secrets.schema.json`). This is taken before the connection is made. On
    `409 connection_suspended`, the page says that the keys cannot be stored now. Qory Apiary
@@ -260,11 +265,11 @@ A person connects an organisation in these steps:
 At the start of each fetch, the adapter reads `GET /v1/grants`, then the keys of each
 connection there with `GET /v1/connections/{connection_id}/secrets`
 (`connection-secrets-answer.schema.json`), and drops them after the fetch. Before any other
-use, it checks that the keys open the account of the connection's `grant_ref`. If they do
-not, it uses them for nothing. It reads and uses the keys of no other connection. Each entry
-of `GET /v1/grants` has the `organisation_id` of its connection. On `404 not_found`, the
-answer to an adapter that Qory Apiary no longer has installed, the adapter uses and keeps no
-key, and asks again at its next fetch.
+use, it checks that the keys, except those for further accounts, open the account of the
+connection's `grant_ref`. If they do not, it uses them for nothing. It reads and uses the
+keys of no other connection. Each entry of `GET /v1/grants` has the `organisation_id` of its
+connection. On `404 not_found`, the answer to an adapter that Qory Apiary no longer has
+installed, the adapter uses and keeps no key, and asks again at its next fetch.
 
 ## Declaring an integration
 

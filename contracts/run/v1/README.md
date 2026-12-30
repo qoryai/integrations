@@ -271,8 +271,8 @@ documents say which, what started the process, and which place the run writes.
 | Member | |
 |---|---|
 | `process` | `id`, the process's id, `pr_` and 10 characters, and `stage`, the stage's id, `st_` and 10 characters. Each is made of 0-9 and a-z but i, l, o and u, such as `pr_6t2m9k4v0q` and `st_8w3k0q9t2v`. Qory Apiary sets it on every run that it starts for a stage of a process. |
-| `trigger` | `take_in`, `event`, `feedback`, `process` or `member`, when a member of the workspace started the process. The set is open: a value that this contract does not list is valid. |
-| `started_by` | `event`, the kind of the event, with `trigger` `event`. `run`, the `run_id` of the run whose result started the process, and `process`, that run's process id, both with `trigger` `process`. Qory Apiary sets no `started_by` with `take_in`, `feedback` and `member`. |
+| `trigger` | `take_in`, `event`, `feedback`, `process`, `member`, when a member of the workspace started the process, or `application`, when an application started the work item. The set is open: a value that this contract does not list is valid. |
+| `started_by` | `event`, the kind of the event, with `trigger` `event`. `run`, the `run_id` of the run whose result started the process, and `process`, that run's process id, both with `trigger` `process`. Qory Apiary sets no `started_by` with `take_in`, `feedback`, `member` and `application`. |
 | `write_place` | the place that the run writes, with `collection`, `kind` and `ref`. `$defs/write_place` in `documents.schema.json` has its rules. |
 
 - qory writes `process` and `started_by` to the run's log, and `process.stage` is the
