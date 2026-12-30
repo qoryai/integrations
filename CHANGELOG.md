@@ -280,6 +280,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
   its job in `ghcr.io/qoryai/ci-images:golang-1.27.4`, by digest. That image has Go
   1.27.4, and `go.yml` sets `GOTOOLCHAIN` to `go1.27.4+auto`, so a job downloads a newer
   Go when the `go.mod` of the calling repository requires one.
+- The module requires Go 1.27.5 or later, in place of 1.27.4. A program that builds this
+  module now needs Go 1.27.5 or later. That version fixes two vulnerabilities in Go's
+  standard library that `govulncheck` reports for this module: GO-2026-7038, where crafted
+  JSON makes a decoder use too much memory and CPU, and GO-2026-7052, where many HTTP
+  trailers use too much CPU. `go.yml` runs its job with Go 1.27.5 too.
 - Run documents have no top-level `stack` and no `stack_reference`, members that this
   module had after 0.3.0 and before this release. A reader takes the harness from the
   harness file of the target at `target_version`, or from `harness`, as Added describes.

@@ -172,7 +172,7 @@ module the integration's `go.mod` requires.
 ## Development
 
 ```sh
-mise install        # Go 1.27.4
+mise install        # Go 1.27.5
 go test ./...
 ```
 
