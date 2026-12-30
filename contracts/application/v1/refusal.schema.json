@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/application/v1/refusal.schema.json",
+  "title": "Application refusal",
+  "description": "The body of a refusal of each signed call under /v1/application, application/json. error is the refusal code. A call is refused as every signed request is, as https://qory.dev/contracts/integration/v1/refusal.schema.json lists for 400, 401, 413, 415 and 429, except that a start and an answer may have 4 MiB (4194304 bytes). Then, in this order: 404 not_found, one answer when the workspace, the process or the work item does not exist and when the application may not start the process; 400 input_invalid, with at when there is a place, when input of a start breaks json_schema of the process or is over a limit; 400 edit_invalid, with output, and with at when there is a place, when an edit is for an output that cannot be edited, or its content breaks the schema of the output or is over 1 MiB; 403 person_unknown when the person is no member of the organisation; 403 forbidden for request_changes after a member took back the permission to start the process, because it starts a new run; 409 limit_reached, with resets_at, when no start of the day is left; 409 work_item_closed, for an answer and a close, when the work item is done or closed; 409 changed, for an answer, when the state is no longer the one of seen, or the work item does not wait for the application. A refused call does nothing. Version 1 changes only by adding members and codes, so the application ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "error"
+  ],
+  "properties": {
+    "error": {
+      "description": "The refusal code, such as not_found.",
+      "$ref": "https://qory.dev/contracts/integration/v1/refusal.schema.json#/properties/error"
+    },
+    "at": {
+      "description": "The first place that breaks the schema, a JSON Pointer (RFC 6901) into input or into content of the edit, such as /pictures/0, and empty for the whole of it. At most 256 bytes: a longer one is cut. Absent when there is no place, such as for a size. Only when error is input_invalid or edit_invalid.",
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^(?:$|/)"
+    },
+    "output": {
+      "description": "name of the output whose edit is refused. Present exactly when error is edit_invalid.",
+      "$ref": "https://qory.dev/contracts/member/v1/take-answer.schema.json#/$defs/output_name"
+    },
+    "resets_at": {
+      "description": "When the application can start again: the next midnight in UTC. Present exactly when error is limit_reached.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "at"
+        ]
+      },
+      "then": {
+        "properties": {
+          "error": {
+            "enum": [
+              "input_invalid",
+              "edit_invalid"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "const": "edit_invalid"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "output"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "output"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "const": "limit_reached"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "resets_at"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "resets_at"
+          ]
+        }
+      }
+    }
+  ]
+}

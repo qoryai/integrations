@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/application/v1/start-answer.schema.json",
+  "title": "Start answer",
+  "description": "The body of the signed answer to POST /v1/application/work-items (start.schema.json), application/json: 201 with the work item that the request started, or 200 with the work item that has the same reference. Version 1 changes only by adding members, so the application ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "work_item"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. The application refuses a version it does not read.",
+      "const": 1
+    },
+    "work_item": {
+      "description": "The work item.",
+      "type": "object",
+      "required": [
+        "id",
+        "number",
+        "url"
+      ],
+      "properties": {
+        "id": {
+          "description": "The work item's id, wi_ and 1 to 64 letters, digits, hyphens and underscores.",
+          "$ref": "https://qory.dev/contracts/integration/v1/changes.schema.json#/$defs/work_item/properties/work_item_id"
+        },
+        "number": {
+          "description": "The number of the work item in its workspace, from 1.",
+          "$ref": "https://qory.dev/contracts/member/v1/take.schema.json#/properties/work_item_number"
+        },
+        "url": {
+          "description": "The work item's page in Qory Apiary.",
+          "$ref": "https://qory.dev/contracts/integration/v1/changes.schema.json#/$defs/work_item/properties/url"
+        }
+      }
+    }
+  }
+}

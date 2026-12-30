@@ -207,6 +207,7 @@ var closedMachinesFixtures = map[string]closedFixture{
 // closedExploreFixtures are the fixtures of explore/v1/fixtures/closed, by file name.
 var closedExploreFixtures = map[string]closedFixture{
 	"inputs-answers.json":                             {"inputs", "/ additionalProperties"},
+	"inputs-application-undefined-member.json":        {"inputs", "/application additionalProperties"},
 	"inputs-changes.json":                             {"inputs", "/ additionalProperties"},
 	"inputs-collection-ref.json":                      {"inputs", "/ticket additionalProperties"},
 	"inputs-comment-by-undefined-member.json":         {"inputs", "/comments/0/by additionalProperties"},

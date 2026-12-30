@@ -56,7 +56,8 @@ const MaxInputs = 768 << 10
 // A reader ignores a member of the documents that Documents does not have, unless
 // MustUnderstand lists it.
 type Documents struct {
-	Step   string          `json:"step,case:strict"`
+	Step string `json:"step,case:strict"`
+	// Domain is the key of the workspace's type, such as software or qory.marketing.
 	Domain string          `json:"domain,case:strict"`
 	Inputs json.RawMessage `json:"inputs,case:strict"`
 	// Access is set exactly when Target is: what the run may do on its target,
@@ -107,8 +108,8 @@ type Documents struct {
 	TargetVersion string   `json:"target_version,omitempty,case:strict"`
 	Subject       *Subject `json:"subject,omitempty,case:strict"`
 	// Trigger is what started the run, in snake_case: [TriggerTakeIn], [TriggerEvent],
-	// [TriggerFeedback], [TriggerProcess], [TriggerMember], or a value that this contract
-	// does not list, because the set is open. It is optional.
+	// [TriggerFeedback], [TriggerProcess], [TriggerMember], [TriggerApplication], or a
+	// value that this contract does not list, because the set is open. It is optional.
 	Trigger string `json:"trigger,omitempty,case:strict"`
 	// Process is the process and the stage that the run is for. Qory Apiary sets it on
 	// every run that it starts for a stage of a process. qory writes it to the run's log,
@@ -627,6 +628,9 @@ const (
 	TriggerProcess = "process"
 	// TriggerMember: a member of the workspace started the run's process.
 	TriggerMember = "member"
+	// TriggerApplication: an application started the subject, a work item, and with it the
+	// run's process.
+	TriggerApplication = "application"
 )
 
 // RunProcess is the process of the run documents, documents.schema.json: the process and
@@ -645,9 +649,9 @@ type RunProcess struct {
 // StartedBy is the started_by of the run documents, documents.schema.json: what started
 // the run's process. Each member is optional, and [Documents.Trigger] decides which are
 // set. With [TriggerEvent], Event is set. With [TriggerProcess], Run and Process are set.
-// With [TriggerTakeIn], [TriggerFeedback] or [TriggerMember], Qory Apiary sets no
-// StartedBy. Qory Apiary counts the runs that start each other and stops the chain at its
-// limit, so the run documents have no chain depth.
+// With [TriggerTakeIn], [TriggerFeedback], [TriggerMember] or [TriggerApplication], Qory
+// Apiary sets no StartedBy. Qory Apiary counts the runs that start each other and stops
+// the chain at its limit, so the run documents have no chain depth.
 type StartedBy struct {
 	// Event is the kind of the event that started the process, such as case.replied.
 	Event string `json:"event,omitempty,case:strict"`

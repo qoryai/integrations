@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "time": "2026-12-01T10:00:00Z",
+  "workspace": "ws_0123456789abcdef",
+  "process": "pr_6t2m9k4v0q",
+  "reference": "blue-mug-text-1",
+  "title": "Product text for the blue mug",
+  "url": "https://shop.example.com/products/blue-mug",
+  "input": {
+    "name": "Blue mug",
+    "language": "en",
+    "facts": [
+      "Holds 300 ml",
+      "Dishwasher safe"
+    ],
+    "pictures": [
+      "https://shop.example.com/pictures/blue-mug.jpg"
+    ]
+  }
+}

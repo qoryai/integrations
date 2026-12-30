@@ -118,6 +118,7 @@ func TestTheProcessMembersReadIntoTheirGoTypes(t *testing.T) {
 		contracts.TriggerFeedback:      "feedback",
 		contracts.TriggerProcess:       "process",
 		contracts.TriggerMember:        "member",
+		contracts.TriggerApplication:   "application",
 		contracts.ChangeRequestGrouped: "grouped",
 	} {
 		if got != want {

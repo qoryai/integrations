@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/application/v1/close.schema.json",
+  "title": "Close",
+  "description": "The body of the signed POST /v1/application/work-items/<work_item_id>/close, application/json: the application no longer needs the work item. On success Qory Apiary answers a signed 204 with no body. Otherwise the answer has the body of refusal.schema.json: 409 work_item_closed means that the work item is closed or done, so there is nothing left to do. The request is signed with a key of the application, as https://qory.dev/contracts/integration/v1/definitions.schema.json describes for a POST, with the differences that the README lists. Version 1 changes only by adding members, so Qory Apiary ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "time"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. Qory Apiary refuses a version it does not read.",
+      "const": 1
+    },
+    "time": {
+      "description": "When the application built the body, RFC 3339 in UTC with whole seconds. Qory Apiary refuses a time more than 300 seconds from its clock, either way, with an unsigned 401. A request sent again needs a new time.",
+      "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/time"
+    },
+    "person": {
+      "description": "The person who closed the task in the application. Absent when no person did. The person's id in Qory, sub of the sign-in, a UUID in lower case.",
+      "$ref": "processes.schema.json#/$defs/uuid"
+    }
+  }
+}

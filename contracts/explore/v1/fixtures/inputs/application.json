@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "work_item": {
+    "id": "wi_8kx2mq4vt9ab3c5d",
+    "number": 341,
+    "url": "https://control.example.com/work-items/wi_8kx2mq4vt9ab3c5d"
+  },
+  "run": {
+    "attempt": 1
+  },
+  "application": {
+    "name": "Example shop",
+    "reference": "blue-mug-text-1"
+  },
+  "instruction": {
+    "text": "",
+    "at": "2026-10-17T09:30:00Z"
+  },
+  "comments": [],
+  "comments_omitted": 0,
+  "destinations": [],
+  "domain": "marketing"
+}

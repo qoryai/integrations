@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qory.dev/contracts/application/v1/changes.schema.json",
+  "title": "Changes",
+  "description": "The body of the signed 200 answer to GET /v1/application/work-items/changes?after=<cursor>, application/json: what changed on the work items of the application, in all organisations, after the cursor. Without after, the feed starts with its first entry. The feed keeps every entry, so a cursor stays valid. Qory Apiary holds the request up to 25 seconds while there is no entry after the cursor. It holds at most two requests of a key at once, and answers a further one at once with no entries. The answer has at least one entry whenever the feed has one after the cursor, and may leave out later ones to stay within 4 MiB (4194304 bytes): the application reads those from cursor of the answer. An after that is no cursor of this feed gets 400 invalid_request. Version 1 changes only by adding members, so the application ignores a member this schema does not define.",
+  "type": "object",
+  "required": [
+    "version",
+    "entries",
+    "cursor"
+  ],
+  "properties": {
+    "version": {
+      "description": "The document format. The application refuses a version it does not read.",
+      "const": 1
+    },
+    "entries": {
+      "description": "The entries after the cursor, oldest first. Empty when the hold ended without one.",
+      "type": "array",
+      "items": {
+        "description": "A change of a work item. The newest entry of a work item has its state.",
+        "type": "object",
+        "required": [
+          "organisation",
+          "work_item_id",
+          "reference",
+          "state",
+          "at"
+        ],
+        "properties": {
+          "organisation": {
+            "description": "The id of the organisation, as in processes.schema.json.",
+            "$ref": "processes.schema.json#/$defs/uuid"
+          },
+          "work_item_id": {
+            "description": "The work item's id.",
+            "$ref": "start-answer.schema.json#/properties/work_item/properties/id"
+          },
+          "reference": {
+            "description": "reference of the start.",
+            "$ref": "start.schema.json#/properties/reference"
+          },
+          "state": {
+            "description": "The state of the work item since at.",
+            "$ref": "#/$defs/state"
+          },
+          "at": {
+            "description": "When the work item came into this state.",
+            "$ref": "https://qory.dev/contracts/integration/v1/definitions.schema.json#/$defs/time"
+          }
+        }
+      }
+    },
+    "cursor": {
+      "description": "Where this answer ends in the feed, 1 to 200 characters. The application sends it as after and reads no meaning into it.",
+      "$ref": "https://qory.dev/contracts/integration/v1/changes.schema.json#/properties/cursor"
+    }
+  },
+  "$defs": {
+    "state": {
+      "description": "The state of a work item: working, waiting (at the application's gate), stopped (a problem that a member solves in Qory Apiary), done or closed. A reader accepts a state that is not in this list.",
+      "type": "string",
+      "pattern": "^[a-z_]{1,32}$"
+    }
+  }
+}

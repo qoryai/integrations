@@ -9,6 +9,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Upgrading
 
+- Read `by` of `instruction` in `explore/v1/inputs.schema.json` as optional, and `destinations`
+  as a list that may be empty. Both happen only in inputs with `application`.
+- Accept dots in `domain` when you read the run documents or the explore inputs, such as
+  `qory.marketing`. A reader that checks it against the form without dots refuses such a run.
 - Write `organisation_id` in each entry of the answer to `GET /v1/grants`. The member is
   required, so an answer without it breaks `grants.schema.json`. An adapter that decodes the
   answer into the Go type `Grants` reads it with an empty `OrganisationID` until Qory Apiary
@@ -465,6 +469,21 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The application contract, `contracts/application/v1`: the calls with which an application
+  connected to Qory Apiary starts work items, `GET /v1/application/processes` and
+  `POST /v1/application/work-items`, follows them, reads their outputs, answers at its gate and
+  closes them, with their refusals, and `GET /.well-known/qory-signing-keys`, the keys with
+  which it checks the answers. In Go, `ApplicationBase`, `ApplicationFS`, `CompileApplication`,
+  `ApplicationDocument`, a type for each body, such as `ApplicationStart`, and constants for
+  the states, the decisions and the refusal codes.
+- A run can be for a work item that an application started. `explore/v1/inputs.schema.json` has
+  `application`, with `name` and `reference`, in place of `ticket`. With it, `by` of
+  `instruction` is absent when no person started the work item, and `destinations` may be
+  empty. `trigger` of the run documents lists `application`, in Go `TriggerApplication`.
+- The keys of a connection of an adapter with the role `application_adapter` can include keys for
+  further accounts of the same business at the external system. The adapter checks each of
+  them against the account's id, which the set has beside the key. The other keys are checked
+  against the account of the connection's `grant_ref`, as before. Only descriptions change.
 - A description may have the role `application_adapter`, for an adapter that serves an
   application connected to Qory. It has the members `description`, `program`, `setup`,
   `start`, `connect`, `disconnect`, `guide` and `secrets` of the `source` role, with `setup`
@@ -1785,6 +1804,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Changed
 
+- `domain` of the run documents and of the explore inputs is the key of the workspace's type,
+  which may have dots, such as `qory.marketing`. The new definition `type_key` of
+  `definitions.schema.json` has its form. `software` stays valid, and `domains` of a
+  description keeps its form.
 - In the run list, the answer to `GET /v1/runs`, `workflow` of a row is the workflow that the
   run runs now or ran last. Before, it was the workflow that the run starts, which it still is
   until the first one starts. The query parameter `workflow` selects the runs that run or ran

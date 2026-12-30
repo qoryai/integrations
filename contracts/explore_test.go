@@ -134,7 +134,10 @@ var invalidExploreFixtures = map[string]struct{ schema, reason string }{
 	"inputs-filer-kind-bot.json":                    {"inputs", "/ticket/filed_by/kind enum"},
 	"inputs-ticket-ref.json":                        {"inputs", "/ticket required external_ref"},
 	"inputs-time-not-utc.json":                      {"inputs", "/ticket/filed_at pattern"},
+	"inputs-application-with-ticket.json":           {"inputs", "/ "},
+	"inputs-application-without-reference.json":     {"inputs", "/application required reference"},
 	"inputs-instruction-array.json":                 {"inputs", "/instruction type"},
+	"inputs-instruction-without-by.json":            {"inputs", "/instruction required by"},
 	"inputs-instruction-number.json":                {"inputs", "/instruction/text type"},
 	"inputs-instruction-escape.json":                {"inputs", "/instruction/text pattern"},
 	"inputs-instruction-c1-csi.json":                {"inputs", "/instruction/text pattern"},
@@ -344,7 +347,7 @@ func TestExploreLengthFixturesAreOneCharacterPastTheBound(t *testing.T) {
 // highlight and the address of a target, and a member the schema does not define is
 // accepted, which the closed copy refuses. It first checks that each object of
 // fixtures/inputs/first-attempt.json has every member that the schema defines at that
-// location. It then removes each member in turn, then adds the member undefined to
+// location, except application, which takes the place of ticket. It then removes each member in turn, then adds the member undefined to
 // each object in turn, and checks the refusal of each document. Without ticket, the
 // schema requires comments to be empty and comments_omitted to be 0, so the document
 // without ticket also has those values.
@@ -396,7 +399,11 @@ func TestExploreMembersAreRequiredAndClosed(t *testing.T) {
 	for _, where := range objects {
 		location := "/" + strings.Join(where, "/")
 		got := slices.Sorted(maps.Keys(objectAt(read(), where)))
-		if want := definedAt(schema, where); !slices.Equal(got, want) {
+		want := definedAt(schema, where)
+		if len(where) == 0 {
+			want = slices.DeleteFunc(want, func(m string) bool { return m == "application" })
+		}
+		if !slices.Equal(got, want) {
 			t.Errorf("%s has the members %v in %s, and the schema defines %v", fixture, got, location, want)
 		}
 		for member := range objectAt(read(), where) {

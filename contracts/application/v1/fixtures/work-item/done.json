@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "organisation": "0192f0c1-7d4e-7a2b-8c3d-4e5f6a7b8c9d",
+  "work_item_id": "wi_8Kx2mQ4vT9",
+  "reference": "blue-mug-text-1",
+  "state": "done",
+  "at": "2026-12-01T10:20:05Z",
+  "title": "Product text for the blue mug",
+  "url": "https://control.example.com/work-items/wi_8Kx2mQ4vT9",
+  "outputs": [
+    {
+      "name": "main",
+      "type": "product-text",
+      "title": "Product text",
+      "version_id": "av_7k2m9q4v1x8z3c5d",
+      "files": [
+        {
+          "filename": "text.json",
+          "size": 412
+        }
+      ]
+    }
+  ]
+}

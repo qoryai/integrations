@@ -1,8 +1,9 @@
 // Package contracts embeds the integration contract, contracts/integration/v1, the
 // provisioner contract, contracts/provisioner/v1, the run contract, contracts/run/v1,
 // the explore contract, contracts/explore/v1, the machines contract,
-// contracts/machines/v1, the diagnostics contract, contracts/diagnostics/v1, and the
-// member contract, contracts/member/v1, and compiles their schemas.
+// contracts/machines/v1, the diagnostics contract, contracts/diagnostics/v1, the member
+// contract, contracts/member/v1, and the application contract, contracts/application/v1,
+// and compiles their schemas.
 //
 // The contract is what a program of an integration reports about itself: `<program>
 // describe` prints its description, description.schema.json, and a reader, `qory` or
@@ -218,20 +219,32 @@
 // /v1/work-items/<work_item_id>/hand-back, [MemberHandBack]. The refusal of all of them is
 // refusal.schema.json, [MemberRefusal].
 //
+// The application contract contains the calls with which an application connected to Qory
+// Apiary starts work items and gets the result, contracts/application/v1/README.md, signed
+// with a key of the application: GET /v1/application/processes, whose 200 answer is
+// [ApplicationProcesses], POST /v1/application/work-items, [ApplicationStart] and
+// [ApplicationStartAnswer], GET /v1/application/work-items/changes, [ApplicationChanges], GET
+// /v1/application/work-items/<work_item_id>, [ApplicationWorkItem], and its files as in the
+// member contract, POST /v1/application/work-items/<work_item_id>/answer,
+// [ApplicationAnswer], and POST /v1/application/work-items/<work_item_id>/close,
+// [ApplicationClose]. Their refusal is refusal.schema.json, [ApplicationRefusal]. The
+// unsigned GET /.well-known/qory-signing-keys returns [ApplicationSigningKeys].
+//
 // Each schema's $id is [Base] followed by the file's path under integration/v1,
 // [ProvisionerBase] followed by its path under provisioner/v1, [RunBase] followed by
 // its path under run/v1, [ExploreBase] followed by its path under explore/v1,
 // [MachinesBase] followed by its path under machines/v1, [DiagnosticsBase] followed by
-// its path under diagnostics/v1, or [MemberBase] followed by its path under member/v1,
-// and [Compile], [CompileProvisioner], [CompileRun], [CompileExplore], [CompileMachines],
-// [CompileDiagnostics] and [CompileMember] compile it by that path, with every embedded
-// schema it refers to. A schema of the Forager
+// its path under diagnostics/v1, [MemberBase] followed by its path under member/v1, or
+// [ApplicationBase] followed by its path under application/v1, and [Compile],
+// [CompileProvisioner], [CompileRun], [CompileExplore], [CompileMachines],
+// [CompileDiagnostics], [CompileMember] and [CompileApplication] compile it by that path,
+// with every embedded schema it refers to. A schema of the Forager
 // contract that one of them refers to, whose $id starts with
 // https://qory.dev/contracts/forager/v1/, is read from the forager module's
 // contracts.FS, at the version go.mod pins. The tests in this package validate every
 // fixture under integration/v1/fixtures, provisioner/v1/fixtures, run/v1/fixtures,
-// explore/v1/fixtures, machines/v1/fixtures, diagnostics/v1/fixtures and
-// member/v1/fixtures, so the schemas and the fixtures cannot drift apart.
+// explore/v1/fixtures, machines/v1/fixtures, diagnostics/v1/fixtures,
+// member/v1/fixtures and application/v1/fixtures, so the schemas and the fixtures cannot drift apart.
 package contracts
 
 import (
@@ -277,7 +290,12 @@ const DiagnosticsBase = "https://qory.dev/contracts/diagnostics/v1"
 // schema's path under member/v1. It identifies the contract; nothing is fetched from it.
 const MemberBase = "https://qory.dev/contracts/member/v1"
 
-//go:embed all:integration all:provisioner all:run all:explore all:machines all:diagnostics all:member
+// ApplicationBase is the $id every schema of the application contract has, followed by the
+// schema's path under application/v1. It identifies the contract; nothing is fetched from
+// it.
+const ApplicationBase = "https://qory.dev/contracts/application/v1"
+
+//go:embed all:integration all:provisioner all:run all:explore all:machines all:diagnostics all:member all:application
 var embedded embed.FS
 
 // FS is the contract directory, rooted at integration/v1: the README, the schema and
@@ -308,6 +326,10 @@ var DiagnosticsFS = must(fs.Sub(embedded, "diagnostics/v1"))
 // schemas and the fixtures.
 var MemberFS = must(fs.Sub(embedded, "member/v1"))
 
+// ApplicationFS is the application contract's directory, rooted at application/v1: the
+// README, the schemas and the fixtures.
+var ApplicationFS = must(fs.Sub(embedded, "application/v1"))
+
 func must[T any](v T, err error) T {
 	if err != nil {
 		panic(err)
@@ -323,6 +345,7 @@ var trees = []struct {
 	{Base, FS}, {ProvisionerBase, ProvisionerFS}, {RunBase, RunFS},
 	{ExploreBase, ExploreFS}, {MachinesBase, MachinesFS},
 	{DiagnosticsBase, DiagnosticsFS}, {MemberBase, MemberFS},
+	{ApplicationBase, ApplicationFS},
 }
 
 // Compile compiles one schema of the contract by its path under integration/v1,
@@ -386,6 +409,14 @@ func CompileMember(name string) (*jsonschema.Schema, error) {
 	return compile(MemberBase, MemberFS, name)
 }
 
+// CompileApplication compiles one schema of the application contract by its path under
+// application/v1, "start.schema.json" say. A schema it refers to, of this contract, of the
+// integration contract, of the run contract or of the member contract, is read from
+// [ApplicationFS], [FS], [RunFS] or [MemberFS] by its $id, so nothing is fetched.
+func CompileApplication(name string) (*jsonschema.Schema, error) {
+	return compile(ApplicationBase, ApplicationFS, name)
+}
+
 // compile compiles the schema at name in fsys, whose $id is base followed by name. A
 // fragment after # in name selects a part of that schema, such as a definition.
 func compile(base string, fsys fs.FS, name string) (*jsonschema.Schema, error) {
@@ -425,9 +456,9 @@ func compileWith(base string, fsys fs.FS, name string, closed bool) (*jsonschema
 }
 
 // loader reads a schema of an embedded contract by its $id, from [FS],
-// [ProvisionerFS], [RunFS], [ExploreFS], [MachinesFS], [DiagnosticsFS] or [MemberFS], or
-// a schema of the Forager contract by its $id, from the forager module's contracts.FS,
-// and refuses any other URL.
+// [ProvisionerFS], [RunFS], [ExploreFS], [MachinesFS], [DiagnosticsFS], [MemberFS] or
+// [ApplicationFS], or a schema of the Forager contract by its $id, from the forager
+// module's contracts.FS, and refuses any other URL.
 type loader struct{}
 
 // Load returns the document of a schema of an embedded contract, or of the Forager
@@ -473,6 +504,10 @@ func DiagnosticsDocument(name string) (any, error) { return document(Diagnostics
 // MemberDocument reads one JSON file of the member contract, by its path under member/v1,
 // as [Document] reads one of the integration contract.
 func MemberDocument(name string) (any, error) { return document(MemberFS, name) }
+
+// ApplicationDocument reads one JSON file of the application contract, by its path under
+// application/v1, as [Document] reads one of the integration contract.
+func ApplicationDocument(name string) (any, error) { return document(ApplicationFS, name) }
 
 // document reads the JSON file at name in fsys.
 func document(fsys fs.FS, name string) (any, error) {
