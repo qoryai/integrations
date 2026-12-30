@@ -58,7 +58,8 @@ The roles the gateway calls follow
 ### Hosts
 
 - `egress_hosts` lists every host that runs of the integration need to reach, each one
-  exactly. Qory Apiary allows these hosts for the runs that use the integration.
+  exactly. Qory Apiary allows these hosts for the runs that use the integration, also where
+  a deny rule covers them.
 - List each of the credential role's `hosts` there again. If one is missing,
   `conformance.Description` fails, and the error contains the host to add:
 
