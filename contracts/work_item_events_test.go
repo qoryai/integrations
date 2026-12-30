@@ -13,11 +13,13 @@ import (
 )
 
 // eventFixture is the valid event of a kind that has a comment, eventPlain a valid event of
-// a kind that has none, and eventFailedChecks a valid event with failed_checks.
+// a kind that has none, eventFailedChecks a valid event with failed_checks, and
+// eventChecksPassed a valid event with checks.
 const (
 	eventFixture      = "fixtures/adapter/work-item-events/change-review-commented.json"
 	eventPlain        = "fixtures/adapter/work-item-events/change-conflicted.json"
 	eventFailedChecks = "fixtures/adapter/work-item-events/change-checks-failed-with-failed-checks.json"
+	eventChecksPassed = "fixtures/adapter/work-item-events/change-checks-passed.json"
 	eventExample      = "fixtures/example-source-events.json"
 )
 
@@ -69,7 +71,7 @@ func workItemEventKind(t *testing.T, b []byte) string {
 
 // TestTheKindOfEachWorkItemEventFixtureIsDeclared pins that each valid event fixture has
 // a kind of an item of event_kinds in example-source-events.json, since an adapter sends
-// only the kinds that its description has, that the example has the ten kinds that the
+// only the kinds that its description has, that the example has the eleven kinds that the
 // contract uses and one other, each with a label, and that each of them has a fixture.
 func TestTheKindOfEachWorkItemEventFixtureIsDeclared(t *testing.T) {
 	declared := exampleEventKinds(t)
@@ -83,7 +85,8 @@ func TestTheKindOfEachWorkItemEventFixtureIsDeclared(t *testing.T) {
 	}
 	for _, kind := range []string{contracts.EventChangeConflicted, contracts.EventChangeOutOfDate, contracts.EventChangeChecksFailed,
 		contracts.EventChangeBaseFailed, contracts.EventChangeReviewCommented, contracts.EventChangeAccepted,
-		contracts.EventChangeClosed, contracts.EventChangeHandedOver, contracts.EventChangeChecksRunning, contracts.EventTicketChangeLinked, "case.replied"} {
+		contracts.EventChangeClosed, contracts.EventChangeHandedOver, contracts.EventChangeChecksRunning, contracts.EventChangeChecksPassed,
+		contracts.EventTicketChangeLinked, "case.replied"} {
 		if !slices.Contains(declared, kind) {
 			t.Errorf("no item of event_kinds in %s has the kind %q", eventExample, kind)
 		}
@@ -97,6 +100,7 @@ func TestTheKindOfEachWorkItemEventFixtureIsDeclared(t *testing.T) {
 		contracts.EventChangeClosed:          "change.closed",
 		contracts.EventChangeHandedOver:      "change.handed_over",
 		contracts.EventChangeChecksRunning:   "change.checks_running",
+		contracts.EventChangeChecksPassed:    "change.checks_passed",
 		contracts.EventTicketChangeLinked:    "ticket.change_linked",
 	} {
 		if got != want {
@@ -232,6 +236,7 @@ func TestTheKindsOfTheContractHaveTheirSubject(t *testing.T) {
 		contracts.EventChangeClosed:          change,
 		contracts.EventChangeHandedOver:      change,
 		contracts.EventChangeChecksRunning:   change,
+		contracts.EventChangeChecksPassed:    change,
 		contracts.EventChangeBaseFailed:      {"collection_ref"},
 		contracts.EventTicketChangeLinked:    {"work_item_id"},
 		"case.replied":                       {"change_request_id", "change_ref", "work_item_id", "collection_ref"},
@@ -246,6 +251,9 @@ func TestTheKindsOfTheContractHaveTheirSubject(t *testing.T) {
 				}
 				if kind == contracts.EventChangeAccepted {
 					d["state"] = "open"
+				}
+				if kind == contracts.EventChangeChecksPassed {
+					d["checks"] = []any{map[string]any{"name": "test", "state": "passed"}}
 				}
 				if kind == contracts.EventTicketChangeLinked {
 					d["key"] = linkKey("https://code.example.com/acme/shop/pull/34")
@@ -325,8 +333,8 @@ func TestAChangeRefHasItsLimits(t *testing.T) {
 }
 
 // TestTheMustUnderstandOfAWorkItemEventTakesTheChangeRef pins that the must_understand of
-// an event may list the members of a change_ref and of failed_checks, and refuses a member
-// of either that the schema does not define.
+// an event may list the members of a change_ref, of failed_checks and of checks, and refuses a
+// member of any of them that the schema does not define.
 func TestTheMustUnderstandOfAWorkItemEventTakesTheChangeRef(t *testing.T) {
 	schema := compile(t, "work-item-events.schema.json")
 	for _, c := range []struct {
@@ -342,6 +350,8 @@ func TestTheMustUnderstandOfAWorkItemEventTakesTheChangeRef(t *testing.T) {
 		{[]string{"/comment/extra"}, false},
 		{[]string{"/failed_checks", "/failed_checks/0", "/failed_checks/0/name", "/failed_checks/4/log"}, true},
 		{[]string{"/failed_checks/0/extra"}, false},
+		{[]string{"/checks", "/checks/0", "/checks/0/name", "/checks/999/state"}, true},
+		{[]string{"/checks/0/extra"}, false},
 	} {
 		b := changeDoc(t, "fixtures/adapter/work-item-events/change-closed.json", false, func(d map[string]any) {
 			d["must_understand"] = c.pointers
@@ -416,10 +426,47 @@ func TestOnlyAnOpenChecksFailedEventHasFailedChecks(t *testing.T) {
 	}
 }
 
-// TestFailedChecksReadAndWriteBack pins that WorkItemEvent writes failed_checks as it read
-// them: an event without the list gets none, and a check without a log gets none.
-func TestFailedChecksReadAndWriteBack(t *testing.T) {
-	for _, fixture := range []string{eventFailedChecks, "fixtures/adapter/work-item-events/change-checks-failed.json"} {
+// TestExactlyAnOpenChecksPassedEventHasChecks pins that checks is present exactly for the
+// kind change.checks_passed with the state open, and the limits of the list and of its items.
+func TestExactlyAnOpenChecksPassedEventHasChecks(t *testing.T) {
+	schema := compile(t, "work-item-events.schema.json")
+	checks := func(n int) []any {
+		return repeat(n, func(i int) any { return map[string]any{"name": fmt.Sprintf("test %d", i), "state": "passed"} })
+	}
+	one := func(name string) []any { return []any{map[string]any{"name": name, "state": "passed"}} }
+	for _, c := range []struct {
+		name   string
+		change func(d map[string]any)
+		ok     bool
+	}{
+		{"the kind, open", func(d map[string]any) {}, true},
+		{"the kind, open, with no list", func(d map[string]any) { delete(d, "checks") }, false},
+		{"the kind, cleared", set("state", "cleared"), false},
+		{"the kind, cleared, with no list", func(d map[string]any) { d["state"] = "cleared"; delete(d, "checks") }, true},
+		{"another kind", set("kind", contracts.EventChangeChecksFailed), false},
+		{"a kind that the contract does not list", set("kind", "case.replied"), false},
+		{"1000 checks", set("checks", checks(1000)), true},
+		{"1001 checks", set("checks", checks(1001)), false},
+		{"no check", set("checks", []any{}), false},
+		{"two checks with one name", set("checks", append(one("test"), one("test")...)), true},
+		{"a check without a state", set("checks", []any{map[string]any{"name": "test"}}), false},
+		{"a check with an unknown state", set("checks", []any{map[string]any{"name": "test", "state": "failed"}}), false},
+		{"a name of 300 characters", set("checks", one(strings.Repeat("é", 300))), true},
+		{"a name of 301 characters", set("checks", one(strings.Repeat("é", 301))), false},
+	} {
+		b := changeDoc(t, eventChecksPassed, false, c.change)
+		if err := validate(schema, b); (err == nil) != c.ok {
+			t.Errorf("%s: %v, want accepted %v", c.name, err, c.ok)
+		}
+	}
+}
+
+// TestTheChecksOfAnEventReadAndWriteBack pins that WorkItemEvent writes failed_checks and
+// checks as it read them: an event without a list gets none, and a failed check without a log
+// gets none.
+func TestTheChecksOfAnEventReadAndWriteBack(t *testing.T) {
+	for _, fixture := range []string{eventFailedChecks, "fixtures/adapter/work-item-events/change-checks-failed.json",
+		eventChecksPassed, "fixtures/adapter/work-item-events/change-checks-passed-cleared.json"} {
 		b := read(t, fixture)
 		var event contracts.WorkItemEvent
 		if err := json.Unmarshal(b, &event); err != nil {
