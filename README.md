@@ -52,7 +52,7 @@ To list your integration, open a pull request that adds a row.
 
 ## How qory uses an integration
 
-The only role is `credential`. For it:
+The only role that `qory` uses is `credential`. For it:
 
 1. You declare the integration in `forager.yaml`.
 2. The command that starts the gateway, `qory run` or `qory gateway`, runs
