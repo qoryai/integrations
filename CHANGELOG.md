@@ -1965,6 +1965,8 @@ change what an existing reader or program relies on, and notes it under Upgradin
 - The module requires Forager at its main commit 42f0a41
   (`v0.7.1-0.20261203104452-42f0a413d231`), in place of 3a8876d. From that commit, an
   apply item of Forager's run configuration and credential answer has `methods`.
+- The module requires `golang.org/x/text` v0.45.0, in place of v0.14.0. The new version has
+  the fixes for GO-2026-5970 and GO-2026-6629. This module does not call the affected code.
 - The run contract describes the numbers of workflow sessions. A workflow session after
   session 1 starts only after a next-session answer. qory can run an agent hook as a
   session between two workflow sessions. The hook session takes the next Forager session
