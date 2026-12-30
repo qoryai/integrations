@@ -33,7 +33,7 @@ const (
 )
 
 // Guide is the guide of a description's source role, roles.source.guide in
-// description.schema.json: short step-by-step help for the set-up step, Setup, and for
+// description.schema.json, and of its application_adapter role: short step-by-step help for the set-up step, Setup, and for
 // the connect step, Connect, each nil when absent. Qory Apiary shows each value verbatim
 // as plain text, never as Markdown or HTML. For each part, it shows Before, then a first
 // step that Qory Apiary writes, then the adapter's Steps, numbered after that first step,

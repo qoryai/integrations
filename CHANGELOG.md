@@ -9,6 +9,11 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Upgrading
 
+- Write `organisation_id` in each entry of the answer to `GET /v1/grants`. The member is
+  required, so an answer without it breaks `grants.schema.json`. An adapter that decodes the
+  answer into the Go type `Grants` reads it with an empty `OrganisationID` until Qory Apiary
+  sends the member. An adapter that validates the answer against the schema needs a Qory
+  Apiary that sends it.
 - Refuse a next-session answer without `time_limit_minutes`, and a next-session or findings
   refusal without `from`, for a run on a machine. The schemas now accept both, for a run that
   a member has, so they no longer check it. In Go, a `NextSessionAnswer` with
@@ -455,6 +460,24 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- A description may have the role `application_adapter`, for an adapter that serves an
+  application connected to Qory. It has the members `description`, `program`, `setup`,
+  `start`, `connect`, `disconnect`, `guide` and `secrets` of the `source` role, with `setup`
+  optional, and `connection_secrets`: the names of the keys that the adapter stores for each
+  connection, 1 to 16. The README describes how a person connects an organisation and
+  changes a key.
+- The adapter stores the keys of one connection with
+  `POST /v1/connections/{connection_id}/secrets` and reads them back with a `GET` of that
+  path. They have the limits and the seal of the adapter secrets, with the connection id bound
+  into the seal, so the keys of one connection do not open for another. In Go,
+  `ConnectionSecrets`, `ConnectionSecretsAnswer`, `ConnectionSecretsInfo`,
+  `ConnectionSecretsUploadInfo` and `ConnectionSecretsAAD`.
+- Each entry of the answer to `GET /v1/grants` has `organisation_id`, the organisation in
+  Qory that the connection belongs to, a UUID in lower case. In Go,
+  `GrantEntry.OrganisationID`.
+- The connect pass has `organisation_name`, 1 to 120 characters, for the adapter's page to
+  show which organisation the person connects. It is optional in the schema. In Go,
+  `ConnectPass.OrganisationName`.
 - The run contract describes a run that a member has, in a program on the member's computer:
   the calls that qory sends for it, signed with the member key, with the query `session` and
   `time`, and `POST /v1/runs/<run_id>/end`, whose body is `outcome.schema.json`. Such a run has
