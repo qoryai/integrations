@@ -469,6 +469,10 @@ change what an existing reader or program relies on, and notes it under Upgradin
 
 ### Added
 
+- The README of the integration contract has a section on the role `model_provider`: the
+  members, an example and the rules that `conformance` checks. Its table of the description
+  has `product`. The guide, `docs/writing-an-integration.md`, and the README of the
+  repository list all four roles.
 - The application contract, `contracts/application/v1`: the calls with which an application
   connected to Qory Apiary starts work items, `GET /v1/application/processes` and
   `POST /v1/application/work-items`, follows them, reads their outputs, answers at its gate and

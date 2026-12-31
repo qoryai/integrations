@@ -98,8 +98,9 @@ from it.
 | `name` | the integration's name, `^[a-z0-9][a-z0-9_-]{0,63}$`: the key it is declared under, such as `github`, unless the machine chooses another. The key is the name of the gateway's credential, `^[a-z0-9][a-z0-9_.-]{0,63}$`, and of a program Qory publishes, `qory-<key>`, so the name is the credential's grammar without the dot, which in a program's name reads as an extension |
 | `title`, `description` | human text, for a form or a listing; `description` may be absent |
 | `vendor` | the vendor's name, 1 to 40 characters, such as `Anthropic`, for lines Qory Apiary shows, such as `Anthropic rejected it on <date time>.`; a line may start with it, and Qory Apiary then writes its first letter in upper case; may be absent |
+| `product` | the name of the vendor's product that a person signs in with, such as `ChatGPT`, which Qory Apiary shows in the device sign-in when `oauth_device` is set; may be absent |
 | `domains` | the domains the integration works with, each a domain name, `^[a-z][a-z0-9-]{0,63}$`, such as `software`, the domain of software work; at least one and none twice; may be absent |
-| `program_version` | the program's version, a string, such as `0.1.0` |
+| `program_version` | the program's version, a string, such as `0.1.0`; absent in a [file of data](#model-provider) that no program prints |
 | `settings` | a JSON Schema, draft 2020-12, of type `object`: the settings document the program takes |
 | `roles` | the roles the program plays, an object keyed by the role's name; at least one |
 | `egress_hosts` | every host that runs of the integration need to reach, each listed exactly, such as `tracker.acme.example`: Qory Apiary allows these hosts for the runs that use the integration, also where a deny rule covers them. An entry `{"setting": "url"}` is the host of the URL in the setting `url`, a property of `settings` of type `string` that is not marked `writeOnly`. Three kinds of host need an equal entry: each of the `credential` role's `hosts`, each host of the `source` role's `apply` items, and the host of each `model_provider` API endpoint. An endpoint that is a setting needs an entry with the same setting. The schema refuses a listed host such as `localhost`, a single label or a loopback address. May be absent when no role needs an entry; absent means no host |
@@ -168,6 +169,7 @@ description serves readers that know different roles.
 | `credential` | here | `<program> credential --settings <json> -- ${argument}`: exactly the adapter of a gateway definition |
 | `source` | here | its `start` command, as a server, which no reader starts: see [Settings of an adapter that runs as a server](#settings-of-an-adapter-that-runs-as-a-server) |
 | `application_adapter` | here | its `start` command, as a server, which no reader starts: see [Settings of an adapter that runs as a server](#settings-of-an-adapter-that-runs-as-a-server) |
+| `model_provider` | here | nothing: the descriptions of the providers are built into Qory Apiary, see [Model provider](#model-provider) |
 
 ### Credential
 
@@ -270,6 +272,69 @@ connection's `grant_ref`. If they do not, it uses them for nothing. It reads and
 keys of no other connection. Each entry of `GET /v1/grants` has the `organisation_id` of its
 connection. On `404 not_found`, the answer to an adapter that Qory Apiary no longer has
 installed, the adapter uses and keeps no key, and asks again at its next fetch.
+
+### Model provider
+
+A provider of models: the APIs it serves and the models that a new provider of this kind
+starts with. No program is started for this role. For each runtime of a run, Qory Apiary
+picks the API whose `format` and `auth` the runtime takes, as `model.keys` of Forager's
+[`runtimes.json`](https://github.com/qoryai/forager/blob/fabff7a2c65c49905f249e6980a11a39eabcb2e4/contracts/forager/v1/runtimes.json)
+lists them. It sends the gateway that API's endpoint and how to set the key.
+
+The key is never part of the description or its settings. If the key must be minted, a
+`credential` role that covers the endpoint's host sets it, in place of `auth`.
+
+Qory Apiary offers only the providers in [`descriptions/`](../../../descriptions) of this
+repository, which are built into its release. To add a provider, add
+`descriptions/<name>.json` there: a file of data that no program prints. Its `name` equals
+the file name without `.json`. It has `vendor`, this role only, no `program_version`, and no
+`writeOnly` anywhere in its settings. The files there are full examples.
+
+| Field | Required | |
+|---|---|---|
+| `apis` | yes | the APIs the provider serves, 1 to 4 |
+| `models` | yes | at most 256 models, each with the `id` that the API takes, a `title` and, if the model takes effort values, `effort`. The first is the default model. The list may be empty: an admin then enters the models |
+| `limit_windows` | no | the provider's limit windows, such as `five_hour`, that a key's `use_up_to_percent` applies to, 1 to 11. Absent, a key takes no `use_up_to_percent` |
+| `key_lifetime_days` | no | the days a key stays valid after a person adds it, 1 to 3650. Absent, the lifetime is unknown |
+| `key_help` | no | the help shown where a person adds a key: `text`, and optionally a `command` to run and a line `after` it. In `after`, `%{terms}` becomes words such as `Acme's terms`, with a link to the `https` URL at the end of the description's top-level `description`. Without a URL there, the words have no link |
+
+Each entry of `apis`:
+
+| Field | Required | |
+|---|---|---|
+| `format` | yes | `anthropic-messages`, `openai-responses`, `openai-chat` or `gemini` |
+| `endpoint` | yes | the API's `https` base URL, or `{"setting": "address"}` when an admin enters the URL in the setting `address` |
+| `auth` | yes | how the gateway sets the key: the `scheme` `bearer`, `basic` with a `username`, or `header` with a `header`. With `bearer`, `oauth: true` marks an OAuth access token, such as a subscription's. `account_header` and `account_claim`, only together and with `oauth`, copy a claim of that access token into a header |
+| `key_prefixes` | no | the prefixes a key must start with, 1 to 4. Absent, any key is taken |
+| `runtimes` | no | the runtimes that may use the key, such as `claude`, 1 to 16. Absent, every runtime that takes the `format` and `auth` |
+| `paths` | no | the paths of the host on which the gateway sets the key, such as `/v1/*`, 1 to 32. Absent, every path |
+| `oauth_refresh` | no | how Qory Apiary refreshes an OAuth login: `url`, `client_id` and an optional `scope`; needs `oauth: true` in `auth` |
+| `oauth_device` | no | how Qory Apiary signs a person in with a device code: `usercode_url`, `poll_url`, `verification_url`, `redirect_uri` and, if the person must first turn on a setting at the provider, `setting`; needs `oauth_refresh` |
+
+```json
+{"version": 1, "name": "acme-models", "title": "Acme models", "vendor": "Acme",
+ "settings": {"type": "object"},
+ "roles": {"model_provider": {
+   "apis": [{"format": "anthropic-messages", "endpoint": "https://api.acme.example",
+             "auth": {"scheme": "header", "header": "x-api-key"}, "key_prefixes": ["acme-key-"]}],
+   "models": [{"id": "acme-large-2", "title": "Acme Large 2", "effort": ["low", "high"]}],
+   "key_help": {"text": "Create an API key in the Acme console."}}},
+ "egress_hosts": ["api.acme.example"]}
+```
+
+`conformance.DataDescription` checks a file of data, and `conformance.Description` checks what
+a program prints. For this role, both also check these rules, which the schema cannot:
+
+- No two `apis` have the same `format`, and no two `models` have the same `id`.
+- The host of each URL is in lower case, and a port is from 1 to 65535.
+- The setting of an `endpoint` is a property of `settings` of type `string` that is not
+  marked `writeOnly`.
+- The host of each `endpoint`, or its setting, has an equal entry in `egress_hosts`.
+- The `header` of `auth` is not one that `conformance` reserves, as for a
+  [credential](#credential).
+- No entry of `paths` has an empty, `.` or `..` segment, a backslash, a control character, or
+  an encoded slash, backslash, dot or percent sign. The gateway denies a request with such a
+  path.
 
 ## Declaring an integration
 

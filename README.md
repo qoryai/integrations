@@ -85,7 +85,7 @@ program that ignores the proxy is bound by nothing.
 2. Follow its README: rename, implement, test, release.
 3. Add a row to the table above.
 
-Every integration is started in two ways:
+An integration whose role a reader starts is started in two ways:
 
 ```sh
 <program> describe                                  # its settings and roles, as JSON
@@ -103,6 +103,9 @@ is reserved for programs Qory publishes ([TRADEMARKS.md](TRADEMARKS.md)).
 | Role | Called by | Contract |
 |---|---|---|
 | `credential` | the gateway, per run | [integration contract](contracts/integration/v1/README.md#credential) and Forager [§Credentials](https://github.com/qoryai/forager/tree/v0.7.0/contracts/forager/v1#credentials) |
+| `source` | Qory Apiary; the adapter runs as a server | [integration contract](contracts/integration/v1/README.md#source) |
+| `application_adapter` | Qory Apiary; the adapter runs as a server | [integration contract](contracts/integration/v1/README.md#application-adapter) |
+| `model_provider` | nothing; the description is built into Qory Apiary | [integration contract](contracts/integration/v1/README.md#model-provider) |
 
 ## Test against the contract
 
