@@ -48,7 +48,7 @@
       "type": "object"
     },
     "person": {
-      "description": "The person who started the task in the application. Absent for a start by schedule. The person's id in Qory, sub of the sign-in, a UUID in lower case.",
+      "description": "The person who started the task in the application. A start without it is refused with 403 person_unknown. The person's id in Qory, sub of the sign-in, a UUID in lower case.",
       "$ref": "processes.schema.json#/$defs/uuid"
     }
   }

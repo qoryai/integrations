@@ -3,7 +3,7 @@ package contracts
 import "encoding/json"
 
 // The codes of an [ApplicationRefusal] that this contract adds to those of every signed
-// request.
+// request. The code unavailable, status 503, has no constant.
 const (
 	// ApplicationNotFound, status 404, refuses a call when the workspace, the process or
 	// the work item does not exist, and a start when the application may not start the
@@ -15,8 +15,8 @@ const (
 	// ApplicationEditInvalid, status 400, refuses an answer with an edit of an output that
 	// cannot be edited, or whose content breaks the schema of the output or is over 1 MiB.
 	ApplicationEditInvalid = "edit_invalid"
-	// ApplicationPersonUnknown, status 403, refuses a call whose person is no member of the
-	// organisation.
+	// ApplicationPersonUnknown, status 403, refuses a start without a person, and a call
+	// whose person is no active member of the organisation or cannot open the workspace.
 	ApplicationPersonUnknown = "person_unknown"
 	// ApplicationForbidden, status 403, refuses [ApplicationRequestChanges] after a member
 	// took back the permission to start the process: it would start a new run.
@@ -86,7 +86,8 @@ type ApplicationLimit struct {
 // ApplicationStart is the body of the signed POST /v1/application/work-items, application/v1
 // start.schema.json: the application starts a work item. Reference is the application's name
 // for the task: a start with a Reference used before returns the work item that exists.
-// Person is the person's id in Qory, and empty for a start by schedule.
+// Person is the person's id in Qory: a start without it is refused with
+// [ApplicationPersonUnknown].
 type ApplicationStart struct {
 	Version   int             `json:"version,case:strict"`
 	Time      string          `json:"time,case:strict"`
