@@ -16,20 +16,31 @@ repository from the [integration template](https://github.com/qoryai/integration
 
 ## Roles
 
-| Role                | In a description | Called by                                   |
-| ------------------- | ---------------- | ------------------------------------------- |
-| credential adapter  | `credential`     | the gateway, outside the wall, per run      |
+| Role                | In a description      | Called by                                          |
+| ------------------- | --------------------- | -------------------------------------------------- |
+| credential adapter  | `credential`          | the gateway, outside the wall, per run             |
+| source adapter      | `source`              | Qory Apiary; the adapter runs as a server          |
+| application adapter | `application_adapter` | Qory Apiary; the adapter runs as a server          |
+| model provider      | `model_provider`      | nothing; the description is built into Qory Apiary |
 
 What each role does:
 
-- **credential adapter**: mints an access token for what a run requests. It lists the
-  hosts and paths the access token is used on. The gateway keeps the access token outside
-  the session.
+- **[credential adapter](../contracts/integration/v1/README.md#credential)**: mints an access
+  token for what a run requests. It lists the hosts and paths the access token is used on.
+  The gateway keeps the access token outside the session.
   Its contract is Forager's
   [§Credentials](https://github.com/qoryai/forager/tree/v0.7.0/contracts/forager/v1#credentials):
   one JSON document on standard output.
+- **[source adapter](../contracts/integration/v1/README.md#source)**: connects a source of
+  work, such as a tracker, to Qory Apiary.
+- **[application adapter](../contracts/integration/v1/README.md#application-adapter)**: reads
+  an external system for an application connected to Qory, with keys that a person enters.
+- **[model provider](../contracts/integration/v1/README.md#model-provider)**: lists a
+  provider's model APIs and models. It has no program: the description is a file in
+  [`descriptions/`](../descriptions) of this repository, which is built into Qory Apiary.
 
-The integration contract defines `credential`. A reader expands the roles it knows, and leaves the others as they are.
+The integration contract defines these four roles. A reader expands the roles it knows, and
+leaves the others as they are.
 
 ## The contract in short
 
@@ -111,10 +122,13 @@ layout.
 
 ## Test it
 
-The Go package `github.com/qoryai/integrations/conformance` checks what a program prints:
+The Go package `github.com/qoryai/integrations/conformance` checks what a program prints and
+the description of a model provider:
 
 - `conformance.Description`: what `describe` printed, against the contract's schema and
   the secret rule.
+- `conformance.DataDescription`: the description of a model provider, a file of data that no
+  program prints.
 - `conformance.Credential`: a credential role's answer, against the gateway's schema;
   it also refuses an `apply` entry of the scheme `header` whose `header` is one it
   reserves, as `conformance/headers.json` lists them.
