@@ -480,6 +480,9 @@ change what an existing reader or program relies on, and notes it under Upgradin
   which it checks the answers. In Go, `ApplicationBase`, `ApplicationFS`, `CompileApplication`,
   `ApplicationDocument`, a type for each body, such as `ApplicationStart`, and constants for
   the states, the decisions and the refusal codes.
+- In the application contract, a start without `person` is refused with `403`
+  `person_unknown`, and `503` `unavailable` is the refusal when Qory Apiary could not read or
+  store something: send the request again later.
 - A run can be for a work item that an application started. `explore/v1/inputs.schema.json` has
   `application`, with `name` and `reference`, in place of `ticket`. With it, `by` of
   `instruction` is absent when no person started the work item, and `destinations` may be

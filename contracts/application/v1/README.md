@@ -34,8 +34,9 @@ Requests and answers are signed as those of the
 "The request string" and "Signed answers". Three things differ for an application:
 
 - **The key.** Make an Ed25519 key and keep the private half in the application's settings. All
-  servers of the application can use the same one. A person enters the public half in Qory
-  Apiary, on the form of the connected application, as a JSON Web Key:
+  servers of the application can use the same one. Make another key for each Qory Apiary that
+  the application is connected to. A person enters the public half in Qory Apiary, on the form
+  of the connected application, as a JSON Web Key:
 
   ```json
   {"kty": "OKP", "crv": "Ed25519", "x": "ebVWLo_mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ"}
@@ -129,7 +130,8 @@ A shop wants a product text for a blue mug.
   exists. Qory Apiary looks the reference up before it checks anything in the table under
   [Refusals](#refusals), and does not read the rest of the request.
 - **`input`** is one JSON object. It has no files: send the address of a picture.
-- **`person`** is `sub` of the person's sign-in with Qory. Leave it out for a start by schedule.
+- **`person`** is `sub` of the person's sign-in with Qory. A start without it is refused with
+  `person_unknown`.
 - **The limit** counts the starts of a day in UTC. When none is left, the start is refused, and
   nothing waits in Qory.
 
@@ -163,8 +165,9 @@ entries, so let one server of the application read the feed.
 - **`edits`** are for a person who changed the text before approving: for each changed output, its
   `name` and its whole new `content`. Each becomes the newest version of the output, and that
   version is approved. Only an output of one file, whose content is text or JSON, can be edited.
-- **`person`** must be a member of the organisation. The right to answer comes from the
-  application's permission, so check in the application who may decide.
+- **`person`** must be an active member of the organisation who can open the workspace. The
+  right to answer comes from the application's permission, so check in the application who may
+  decide.
 
 A member can take back the permission to start a process. The work items that exist stay
 readable, and the application can still approve them, with `edits` too, and close them. Refused
@@ -206,11 +209,12 @@ lists: `400`, `401`, `413`, `415` and `429`. An `after` that is no cursor of the
 | `404` | `not_found` | | the workspace, the process or the work item does not exist, or the application may not start the process: one answer for all. For a file, also when the work item has no such version or the version no such file |
 | `400` | `input_invalid` | `at`, when there is a place | `input` breaks the JSON Schema of the process, or is over a limit under [Sizes](#sizes) |
 | `400` | `edit_invalid` | `output`; `at`, when there is a place | an edit is for an output that cannot be edited, or its content breaks the schema of the output or is over 1 MiB |
-| `403` | `person_unknown` | | the person is no member of the organisation |
+| `403` | `person_unknown` | | a start has no `person`, or the person is no active member of the organisation or cannot open the workspace |
 | `403` | `forbidden` | | `request_changes` after a member took back the permission |
 | `409` | `limit_reached` | `resets_at` | no start of the day is left |
 | `409` | `work_item_closed` | | answer and close: the work item is done or closed |
 | `409` | `changed` | | answer: the state is no longer the one of `seen`, or the work item does not wait for the application |
+| `503` | `unavailable` | | Qory Apiary could not read or store something: send the request again later |
 
 `at` is a JSON Pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901)) into `input` or
 into `content` of the edit, such as `/pictures/0`. It is the first place that breaks the schema,
